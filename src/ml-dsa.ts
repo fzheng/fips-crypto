@@ -5,7 +5,7 @@
  *
  * @example
  * ```typescript
- * import { ml_dsa65 } from 'fips-crypto';
+ * import { ml_dsa65 } from 'fips-crypto/auto';
  *
  * // Generate a key pair
  * const { publicKey, secretKey } = await ml_dsa65.keygen();
@@ -21,6 +21,7 @@
 
 import type { MlDsaAlgorithm, MlDsaKeyPair, MlDsaParams } from './types.js';
 import { FipsCryptoError, ErrorCodes } from './types.js';
+import { checkBytes, checkContext, checkSeed } from './bytes.js';
 
 // WASM module will be loaded dynamically
 let wasm: typeof import('../pkg/fips_crypto_wasm.js') | null = null;
@@ -61,18 +62,6 @@ function ensureWasm(): typeof import('../pkg/fips_crypto_wasm.js') {
   return wasm;
 }
 
-/**
- * Validate context length per FIPS 204 (max 255 bytes)
- */
-function validateContext(context?: Uint8Array): void {
-  if (context !== undefined && context.length > 255) {
-    throw new FipsCryptoError(
-      `Context must be at most 255 bytes, got ${context.length}`,
-      ErrorCodes.INVALID_CONTEXT_LENGTH
-    );
-  }
-}
-
 // ============================================================================
 // ML-DSA-44
 // ============================================================================
@@ -99,12 +88,7 @@ export const ml_dsa44: MlDsaAlgorithm = {
   params: ML_DSA_44_PARAMS,
 
   async keygen(seed?: Uint8Array): Promise<MlDsaKeyPair> {
-    if (seed !== undefined && seed.length !== 32) {
-      throw new FipsCryptoError(
-        `Invalid seed length for keygen: expected 32, got ${seed.length}`,
-        ErrorCodes.INVALID_SEED_LENGTH
-      );
-    }
+    checkSeed(seed, 32);
     const w = ensureWasm();
     const result = w.mlDsa44KeyGen(seed) as {
       publicKey: Uint8Array;
@@ -121,7 +105,9 @@ export const ml_dsa44: MlDsaAlgorithm = {
     message: Uint8Array,
     context?: Uint8Array
   ): Promise<Uint8Array> {
-    validateContext(context);
+    checkContext(context);
+    checkBytes(secretKey);
+    checkBytes(message);
     const w = ensureWasm();
     if (secretKey.length !== ML_DSA_44_PARAMS.secretKeyBytes) {
       throw new FipsCryptoError(
@@ -138,7 +124,10 @@ export const ml_dsa44: MlDsaAlgorithm = {
     signature: Uint8Array,
     context?: Uint8Array
   ): Promise<boolean> {
-    validateContext(context);
+    checkContext(context);
+    checkBytes(publicKey);
+    checkBytes(message);
+    checkBytes(signature);
     const w = ensureWasm();
     if (publicKey.length !== ML_DSA_44_PARAMS.publicKeyBytes) {
       throw new FipsCryptoError(
@@ -182,12 +171,7 @@ export const ml_dsa65: MlDsaAlgorithm = {
   params: ML_DSA_65_PARAMS,
 
   async keygen(seed?: Uint8Array): Promise<MlDsaKeyPair> {
-    if (seed !== undefined && seed.length !== 32) {
-      throw new FipsCryptoError(
-        `Invalid seed length for keygen: expected 32, got ${seed.length}`,
-        ErrorCodes.INVALID_SEED_LENGTH
-      );
-    }
+    checkSeed(seed, 32);
     const w = ensureWasm();
     const result = w.mlDsa65KeyGen(seed) as {
       publicKey: Uint8Array;
@@ -204,7 +188,9 @@ export const ml_dsa65: MlDsaAlgorithm = {
     message: Uint8Array,
     context?: Uint8Array
   ): Promise<Uint8Array> {
-    validateContext(context);
+    checkContext(context);
+    checkBytes(secretKey);
+    checkBytes(message);
     const w = ensureWasm();
     if (secretKey.length !== ML_DSA_65_PARAMS.secretKeyBytes) {
       throw new FipsCryptoError(
@@ -221,7 +207,10 @@ export const ml_dsa65: MlDsaAlgorithm = {
     signature: Uint8Array,
     context?: Uint8Array
   ): Promise<boolean> {
-    validateContext(context);
+    checkContext(context);
+    checkBytes(publicKey);
+    checkBytes(message);
+    checkBytes(signature);
     const w = ensureWasm();
     if (publicKey.length !== ML_DSA_65_PARAMS.publicKeyBytes) {
       throw new FipsCryptoError(
@@ -265,12 +254,7 @@ export const ml_dsa87: MlDsaAlgorithm = {
   params: ML_DSA_87_PARAMS,
 
   async keygen(seed?: Uint8Array): Promise<MlDsaKeyPair> {
-    if (seed !== undefined && seed.length !== 32) {
-      throw new FipsCryptoError(
-        `Invalid seed length for keygen: expected 32, got ${seed.length}`,
-        ErrorCodes.INVALID_SEED_LENGTH
-      );
-    }
+    checkSeed(seed, 32);
     const w = ensureWasm();
     const result = w.mlDsa87KeyGen(seed) as {
       publicKey: Uint8Array;
@@ -287,7 +271,9 @@ export const ml_dsa87: MlDsaAlgorithm = {
     message: Uint8Array,
     context?: Uint8Array
   ): Promise<Uint8Array> {
-    validateContext(context);
+    checkContext(context);
+    checkBytes(secretKey);
+    checkBytes(message);
     const w = ensureWasm();
     if (secretKey.length !== ML_DSA_87_PARAMS.secretKeyBytes) {
       throw new FipsCryptoError(
@@ -304,7 +290,10 @@ export const ml_dsa87: MlDsaAlgorithm = {
     signature: Uint8Array,
     context?: Uint8Array
   ): Promise<boolean> {
-    validateContext(context);
+    checkContext(context);
+    checkBytes(publicKey);
+    checkBytes(message);
+    checkBytes(signature);
     const w = ensureWasm();
     if (publicKey.length !== ML_DSA_87_PARAMS.publicKeyBytes) {
       throw new FipsCryptoError(

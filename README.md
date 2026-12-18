@@ -1,6 +1,6 @@
 # fips-crypto
 
-High-performance post-quantum cryptography for JavaScript and TypeScript, powered by Rust + WebAssembly.
+Post-quantum cryptography for JavaScript and TypeScript with a Rust and WebAssembly core. The standard API covers ML-KEM, ML-DSA and SLH-DSA. The optional `fips-crypto/bitcoin` module supports offline experiments with SHRINCS and P2MR.
 
 [![CI](https://github.com/fzheng/fips-crypto/actions/workflows/ci.yml/badge.svg)](https://github.com/fzheng/fips-crypto/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/fips-crypto.svg)](https://www.npmjs.com/package/fips-crypto)
@@ -12,31 +12,44 @@ High-performance post-quantum cryptography for JavaScript and TypeScript, powere
 [![FIPS 205](https://img.shields.io/badge/FIPS%20205-SLH--DSA-blue)](https://csrc.nist.gov/pubs/fips/205/final)
 [![provenance](https://img.shields.io/badge/provenance-sigstore-green)](https://www.npmjs.com/package/fips-crypto)
 
-> **Note:** This package implements the algorithm specifications in FIPS 203, FIPS 204, and FIPS 205. It is **not** a FIPS 140-2 or FIPS 140-3 validated cryptographic module. If your compliance framework requires CMVP-validated modules, this library does not satisfy that requirement.
+**Upgrading from 1.0.0?** Version 2 corrects deterministic key generation for all ML-KEM sets and ML-DSA-44/87. Existing expanded keys remain usable. If you store only seeds, read the [migration guide](docs/MIGRATION.md) before upgrading. Use `fips-crypto/legacy` only for recovery.
+
+> **Compliance** — This package implements algorithms from FIPS 203, 204 and 205. It has no FIPS 140-2 or 140-3 module validation. The experimental Bitcoin and legacy recovery APIs fall outside the FIPS algorithms.
+
+## Bitcoin post-quantum research
+
+**Offline testing only. Never fund draft outputs or use real wallet keys.** As of December 17, 2026, [Waystone](https://delvingbitcoin.org/t/waystone-bitcoin-cryptography-upgrade-proposal/3789) proposes a Bitcoin cryptography upgrade. Its hash-based option is [draft BIP 363 (SHRINCS)](https://github.com/bitcoin/bips/pull/2407). [Draft BIP 360 (P2MR)](https://bips.dev/360/) defines script commitments. Neither is an activated Bitcoin rule. This library provides primitives for testing and does not construct or sign Bitcoin transactions.
+
+```ts
+import { shrincs } from 'fips-crypto/bitcoin';
+
+const message = new TextEncoder().encode('offline experiment');
+const { publicKey, secretKey } = await shrincs.keygen();
+try {
+  const signature = await shrincs.sign(secretKey, message);
+  console.log(await shrincs.verify(publicKey, message, signature)); // true
+} finally {
+  secretKey.fill(0);
+}
+```
+
+SHRINCS v0.2.0 uses 48-byte public keys and 82-byte secret keys. Signing uses the 5,777-byte stateless path. Verification accepts both paths, including compact stateful signatures. Safe stateful signing requires rollback-resistant storage. The separate `p2mr` helpers implement BIP 360 v0.13.0 script commitments and inclusion checks. See [research, draft revisions and API details](docs/BITCOIN.md) and the [runnable example](examples/bitcoin-proposals.mjs).
 
 ## Why post-quantum cryptography matters
 
-Quantum computers running Shor's algorithm will break the classical cryptography that secures today's systems:
-
-- **ECDSA** (Bitcoin, Ethereum, TLS) &mdash; private keys derived from public keys
-- **RSA** (HTTPS, email, code signing) &mdash; factored in polynomial time
-- **ECDH/X25519** (key exchange) &mdash; same elliptic curve vulnerability
-
-NIST finalized three post-quantum standards in 2024 (FIPS 203, 204, 205) to replace these vulnerable primitives. fips-crypto brings all three to JavaScript. See the [quantum-safe wallet example](examples/quantum-safe-wallet.mjs) for a demo of replacing the ECDSA signature primitive in a cryptocurrency-style workflow.
+A sufficiently capable quantum computer running Shor's algorithm could compromise RSA and elliptic-curve systems, including the ECDSA and Schnorr signatures used in Bitcoin. [NIST's December 2026 statement](https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security) reaffirmed confidence in its post-quantum standards and called for faster migration of high-risk systems.
 
 ## Why fips-crypto
 
 - **Standards-focused** &mdash; implements NIST [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) (ML-KEM), [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final) (ML-DSA), and [FIPS 205](https://csrc.nist.gov/pubs/fips/205/final) (SLH-DSA)
-- **Rust + WebAssembly core** &mdash; constant-time-oriented critical paths with Rust-side zeroization of secret material
+- **Rust + WebAssembly core** &mdash; Rust key-pair structs zeroize on drop, subject to [memory and timing limitations](docs/SECURITY-MODEL.md)
 - **TypeScript-first** &mdash; full type definitions, explicit input validation, clear error codes
-- **Tested and benchmarked** &mdash; 970+ tests, 99%+ coverage, cross-implementation compliance vectors
-- **Flexible** &mdash; ESM, CommonJS, auto-init; Node.js CI-tested, browser-compatible via bundlers
+- **Tested and benchmarked** &mdash; NIST ACVP key generation, libbitcoinpqc signatures, Python SHRINCS fixtures and BIP 360 commitments
+- **Flexible** &mdash; ESM, CommonJS, auto-init; Node.js and browser builds tested using installed npm archives
 
-## Try it now
+## Try the standard API
 
-```bash
-npm install fips-crypto
-```
+For unreleased v2 features, [build this checkout](#building-from-source). The published 1.0.0 package lacks the Bitcoin and recovery entry points.
 
 ```ts
 import { ml_kem768, ml_dsa65, slh_dsa_shake_192f } from 'fips-crypto/auto';
@@ -63,12 +76,13 @@ See the [fips-crypto-demo](https://github.com/fzheng/fips-crypto-demo) for an in
 - [Key Encapsulation](examples/key-encapsulation.mjs) — ML-KEM key exchange
 - [Digital Signatures](examples/digital-signatures.mjs) — ML-DSA signing with context binding
 - [Hash-Based Signatures](examples/hash-based-signatures.mjs) — SLH-DSA signing
-- [Quantum-Safe Wallet](examples/quantum-safe-wallet.mjs) — ML-DSA signature replacement in a crypto-style workflow
+- [Bitcoin proposals](examples/bitcoin-proposals.mjs) — offline SHRINCS signatures and P2MR proofs
+- [Wallet simulation](examples/quantum-safe-wallet.mjs) — ML-DSA in a fictional payment protocol
 - [CommonJS Usage](examples/commonjs-usage.cjs) — `require()` with auto-init
 
 ## Performance
 
-Benchmarked on Node.js with Vitest bench (`npm run bench`). Results are operations per second (higher is better).
+The tables below are historical 1.x measurements on Node.js with Vitest bench. Re-run `npm run bench -- --run` on your target system for version 2, including the new key checks and Bitcoin benchmarks. Results are operations per second.
 
 ### ML-KEM (FIPS 203)
 
@@ -104,7 +118,7 @@ npm install && npm run build
 npm run bench
 ```
 
-Results will vary by hardware and Node.js version. The numbers above are representative, not a guarantee.
+Results vary by hardware and Node.js version.
 </details>
 
 ## Supported algorithms
@@ -141,8 +155,10 @@ All 12 parameter sets:
 
 ## Installation
 
+`npm install fips-crypto` installs the published release. For a local v2 build, run `npm pack` after building, then install the resulting tarball in your test project.
+
 ```bash
-npm install fips-crypto
+npm install /path/to/fips-crypto-2.0.0.tgz
 ```
 
 ### Entrypoints
@@ -154,21 +170,27 @@ npm install fips-crypto
 | `fips-crypto/ml-kem` | ML-KEM-only import surface |
 | `fips-crypto/ml-dsa` | ML-DSA-only import surface |
 | `fips-crypto/slh-dsa` | SLH-DSA-only import surface |
+| `fips-crypto/bitcoin` | Experimental `shrincs` and `p2mr` with on-demand loading |
+| `fips-crypto/legacy` | `recoverV1KeyPair` for affected 1.0.0 seeds only |
 
 ### Runtime support
 
 | Runtime | Status | Notes |
 |---------|--------|-------|
 | Node.js 20+ | Supported | CI tested on Linux, macOS, and Windows |
-| Browsers | Compatible | Requires a bundler with WASM support; not yet CI-validated |
+| Browsers | Tested via webpack 5 | Headless Chromium, Firefox and WebKit on macOS. See the [review and limitations](docs/SECURITY-REVIEW.md). |
 | Bun | Untested | Community validation welcome |
 | Deno | Untested | Community validation welcome |
+
+For browsers, use a secure context with Web Crypto. The tested webpack 5 configuration enables `experiments: { asyncWebAssembly: true }`. Serve the generated chunks and the `.wasm` asset from your trusted origin with the WASM MIME type `application/wasm`. The [browser tests](CONTRIBUTING.md#browser-and-release-checks) use a restrictive content security policy. Protect the deployed assets as part of your application. Only the Node loader checks a built-in WASM digest.
 
 ## API
 
 ### Initialization
 
 `fips-crypto/auto` initializes lazily on first use (recommended). Use `import { init } from 'fips-crypto'` and call `await init()` if you need explicit control over when WASM loads.
+
+Use `Uint8Array` inputs. Version 2 snapshots byte arguments before auto-initialization. On 1.0.0, keep inputs unchanged until the promise settles and [review existing usage](docs/MIGRATION.md#mutable-inputs-in-100). Omit seeds for fresh randomness and reserve fixed seeds for tests or recovery. Never reuse seeds between parameter sets or protocols.
 
 ### ML-KEM
 
@@ -199,7 +221,7 @@ params
 
 ### Errors
 
-Invalid inputs throw `FipsCryptoError` with codes: `WASM_NOT_INITIALIZED`, `INVALID_KEY_LENGTH`, `INVALID_CIPHERTEXT_LENGTH`, `INVALID_SIGNATURE_LENGTH`, `INVALID_SEED_LENGTH`, `INVALID_CONTEXT_LENGTH`.
+Standard API length and initialization errors use `FipsCryptoError` with codes `WASM_NOT_INITIALIZED`, `INVALID_KEY_LENGTH`, `INVALID_CIPHERTEXT_LENGTH`, `INVALID_SIGNATURE_LENGTH`, `INVALID_SEED_LENGTH` and `INVALID_CONTEXT_LENGTH`. ML-KEM also raises `INVALID_KEY` for a noncanonical encapsulation key or incorrect embedded public-key hash. Wrong byte-array types raise `TypeError`. The [draft APIs](docs/BITCOIN.md) describe their own verification and error behavior.
 
 ## Algorithm parameters
 
@@ -223,24 +245,24 @@ Invalid inputs throw `FipsCryptoError` with codes: `WASM_NOT_INITIALIZED`, `INVA
 
 | Parameter set | Security | Public key | Secret key | Signature |
 |---------------|----------|------------|------------|-----------|
-| SLH-DSA-SHA2-128s | 128-bit | 32 B | 64 B | 7,856 B |
-| SLH-DSA-SHA2-128f | 128-bit | 32 B | 64 B | 17,088 B |
-| SLH-DSA-SHA2-192s | 192-bit | 48 B | 96 B | 16,224 B |
-| SLH-DSA-SHA2-192f | 192-bit | 48 B | 96 B | 35,664 B |
-| SLH-DSA-SHA2-256s | 256-bit | 64 B | 128 B | 29,792 B |
-| SLH-DSA-SHA2-256f | 256-bit | 64 B | 128 B | 49,856 B |
-| SLH-DSA-SHAKE-128s | 128-bit | 32 B | 64 B | 7,856 B |
-| SLH-DSA-SHAKE-128f | 128-bit | 32 B | 64 B | 17,088 B |
-| SLH-DSA-SHAKE-192s | 192-bit | 48 B | 96 B | 16,224 B |
-| SLH-DSA-SHAKE-192f | 192-bit | 48 B | 96 B | 35,664 B |
-| SLH-DSA-SHAKE-256s | 256-bit | 64 B | 128 B | 29,792 B |
-| SLH-DSA-SHAKE-256f | 256-bit | 64 B | 128 B | 49,856 B |
+| SLH-DSA-SHA2-128s | Cat 1 | 32 B | 64 B | 7,856 B |
+| SLH-DSA-SHA2-128f | Cat 1 | 32 B | 64 B | 17,088 B |
+| SLH-DSA-SHA2-192s | Cat 3 | 48 B | 96 B | 16,224 B |
+| SLH-DSA-SHA2-192f | Cat 3 | 48 B | 96 B | 35,664 B |
+| SLH-DSA-SHA2-256s | Cat 5 | 64 B | 128 B | 29,792 B |
+| SLH-DSA-SHA2-256f | Cat 5 | 64 B | 128 B | 49,856 B |
+| SLH-DSA-SHAKE-128s | Cat 1 | 32 B | 64 B | 7,856 B |
+| SLH-DSA-SHAKE-128f | Cat 1 | 32 B | 64 B | 17,088 B |
+| SLH-DSA-SHAKE-192s | Cat 3 | 48 B | 96 B | 16,224 B |
+| SLH-DSA-SHAKE-192f | Cat 3 | 48 B | 96 B | 35,664 B |
+| SLH-DSA-SHAKE-256s | Cat 5 | 64 B | 128 B | 29,792 B |
+| SLH-DSA-SHAKE-256f | Cat 5 | 64 B | 128 B | 49,856 B |
 
 ## Security
 
-- Rust core keeps security-critical operations branch-regular and fixed-shape
+- The Rust core uses fixed-structure arithmetic where practical. Timing still depends on the runtime and operation.
 - ML-KEM implements implicit rejection during decapsulation
-- Secret-bearing Rust structs and intermediate buffers are zeroized on drop
+- Rust key pairs zeroize on drop. Some intermediate buffers are explicitly cleared.
 - JS `Uint8Array` copies are subject to garbage collection &mdash; not reliably zeroized
 - WASM does not provide the same side-channel guarantees as a hardened native library
 
@@ -249,28 +271,29 @@ For the full threat model, zeroization boundaries, and side-channel analysis, se
 ## Supply chain integrity
 
 ```bash
-npx fips-crypto-verify-integrity   # verify WASM checksums after install
+node ./node_modules/fips-crypto/dist/verify-integrity.cjs   # verify WASM checksums after install
 npm audit signatures               # verify npm provenance via Sigstore
 ```
 
-Every build includes SHA-256 checksums for WASM artifacts. Provenance links each published package to a specific GitHub Actions workflow run. See [SECURITY.md](SECURITY.md) for details.
+The local verifier checks the two WASM binaries and their JS bindings against the included manifests. It assumes a trusted verifier and manifests. Check npm provenance against the expected repository, workflow and commit separately. See [SECURITY.md](SECURITY.md) for details.
 
 ## Validation and testing
 
-- **970+** tests (748 JavaScript/TypeScript + 225 Rust)
-- **99%+** coverage (statements, functions, branches, lines)
-- Cross-implementation compliance vectors for all algorithm families
-- Packed-artifact smoke tests in CI
+- [NIST ACVP](https://github.com/usnistgov/ACVP-Server/tree/c719d09ba78c58c8a2083f0967c23fafb2e088bc/gen-val/json-files) key generation checks for all 18 standard parameter sets
+- Interoperability checks for [libbitcoinpqc](https://github.com/cryptoquick/libbitcoinpqc/tree/616eb293205cd7e3c401e1710114a10dbd9d00b0/tests/vectors) ML-DSA-44 and SLH-DSA-SHA2-128s public keys and signatures
+- Independent draft SHRINCS reference fixtures, P2MR construction vectors and negative tests
+- v1 recovery regressions, Rust unit tests and installed-package smoke tests for CommonJS, ESM and TypeScript
+- [Pre-release security review](docs/SECURITY-REVIEW.md), three browser engines and two-way OpenSSL interoperability for all 18 standard parameter sets
 
 ## Building from source
 
 ```bash
-# Prerequisites: Rust stable, wasm-pack, Node.js 20+
+# Development tools include Rust, wasm-pack and Node.js 26 for interoperability tests
 rustup target add wasm32-unknown-unknown
 
 git clone https://github.com/fzheng/fips-crypto.git
 cd fips-crypto
-npm install
+npm ci
 npm run build
 npm test
 ```
@@ -278,7 +301,12 @@ npm test
 | Command | Description |
 |---------|-------------|
 | `npm run build` | Build Rust/WASM + TypeScript |
-| `npm test` | Run tests |
+| `npm test` | Run the JavaScript and TypeScript tests |
+| `npm run test:vectors` | Run cross-implementation and draft vector tests |
+| `npm run test:pack` | Install a local tarball in a temporary project and test it |
+| `npm run test:browser` | Run [browser checks](CONTRIBUTING.md#browser-and-release-checks) against a packed build |
+| `npm run test:interop` | Compare with native Node.js 26 / OpenSSL |
+| `node examples/bitcoin-proposals.mjs` | Run the offline Bitcoin example |
 | `npm run test:coverage` | Tests with coverage |
 | `cargo test` | Rust tests |
 | `npm run bench` | Benchmarks |

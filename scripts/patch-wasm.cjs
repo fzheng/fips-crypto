@@ -32,16 +32,15 @@
  *      b) Embeds it as a constant in the JS loader
  *      c) Adds a runtime check that verifies the hash before instantiation
  *
- *    If the WASM binary has been modified after build (e.g. by a compromised
- *    CDN, corrupted mirror, or supply-chain attack), the module will throw
- *    immediately instead of executing unknown code.
+ *    This detects corruption or replacement of the binary when the loader
+ *    is trusted. It cannot detect replacement of both the binary and loader.
  *
  * Run automatically as part of `npm run build:wasm`.
  */
 
-const fs = require('fs');
-const path = require('path');
-const crypto = require('crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
 
 // ---------------------------------------------------------------------------
 // Patch 1: Eval-risk mitigation
@@ -51,14 +50,22 @@ const UNSAFE_PATTERN = 'return `Function(${name})`;';
 const SAFE_REPLACEMENT = 'return `[Function ${name}]`;';
 
 ['pkg', 'pkg-node'].forEach(dir => {
-  if (!fs.existsSync(dir)) return;
+  // Keep the patcher usable on a standalone Node build. Both targets are
+  // mandatory when generating or verifying release manifests.
+  if (dir === 'pkg' && !fs.existsSync(dir)) return;
+  if (!fs.lstatSync(dir).isDirectory()) {
+    throw new Error(`Expected a directory: ${dir}`);
+  }
   fs.readdirSync(dir)
     .filter(f => f.endsWith('.js'))
     .forEach(f => {
       const filePath = path.join(dir, f);
+      if (!fs.lstatSync(filePath).isFile()) {
+        throw new Error(`Expected a regular file: ${filePath}`);
+      }
       let content = fs.readFileSync(filePath, 'utf8');
       if (content.includes(UNSAFE_PATTERN)) {
-        content = content.replace(UNSAFE_PATTERN, SAFE_REPLACEMENT);
+        content = content.replaceAll(UNSAFE_PATTERN, SAFE_REPLACEMENT);
         fs.writeFileSync(filePath, content);
         console.log(`Patched debugString in ${filePath}`);
       }
@@ -73,50 +80,37 @@ const NODE_WASM_DIR = 'pkg-node';
 const WASM_FILENAME = 'fips_crypto_wasm_bg.wasm';
 const wasmBinaryPath = path.join(NODE_WASM_DIR, WASM_FILENAME);
 
-if (fs.existsSync(wasmBinaryPath)) {
-  // Compute SHA-256 of the WASM binary at build time
-  const wasmBytes = fs.readFileSync(wasmBinaryPath);
-  const wasmHash = crypto.createHash('sha256').update(wasmBytes).digest('hex');
+const loaderPath = path.join(NODE_WASM_DIR, 'fips_crypto_wasm.js');
+if (!fs.lstatSync(wasmBinaryPath).isFile()) {
+  throw new Error(`Expected a regular file: ${wasmBinaryPath}`);
+}
+const wasmBytes = fs.readFileSync(wasmBinaryPath);
+const wasmHash = crypto.createHash('sha256').update(wasmBytes).digest('hex');
+const content = fs.readFileSync(loaderPath, 'utf8');
 
-  // Find the JS loader file that contains the readFileSync call
-  const loaderFiles = fs.readdirSync(NODE_WASM_DIR)
-    .filter(f => f.endsWith('.js'))
-    .map(f => path.join(NODE_WASM_DIR, f))
-    .filter(f => fs.readFileSync(f, 'utf8').includes('readFileSync(wasmPath)'));
+// Replace the bare readFileSync + Module instantiation with a verified version
+const original = [
+  'const wasmBytes = require(\'fs\').readFileSync(wasmPath);',
+  'const wasmModule = new WebAssembly.Module(wasmBytes);',
+].join('\n');
 
-  let patchedCount = 0;
-  for (const loaderPath of loaderFiles) {
-    let content = fs.readFileSync(loaderPath, 'utf8');
+const patched = [
+  'const wasmBytes = require(\'fs\').readFileSync(wasmPath);',
+  `const __expectedHash = '${wasmHash}';`,
+  'const __actualHash = require(\'crypto\').createHash(\'sha256\').update(wasmBytes).digest(\'hex\');',
+  'if (__actualHash !== __expectedHash) {',
+  '  throw new Error(\'WASM integrity check failed: binary has been tampered with (expected \' + __expectedHash.slice(0, 16) + \'..., got \' + __actualHash.slice(0, 16) + \'...)\');',
+  '}',
+  'const wasmModule = new WebAssembly.Module(wasmBytes);',
+].join('\n');
 
-    // Replace the bare readFileSync + Module instantiation with a verified version
-    const original = [
-      'const wasmBytes = require(\'fs\').readFileSync(wasmPath);',
-      'const wasmModule = new WebAssembly.Module(wasmBytes);',
-    ].join('\n');
-
-    const patched = [
-      'const wasmBytes = require(\'fs\').readFileSync(wasmPath);',
-      `const __expectedHash = '${wasmHash}';`,
-      'const __actualHash = require(\'crypto\').createHash(\'sha256\').update(wasmBytes).digest(\'hex\');',
-      'if (__actualHash !== __expectedHash) {',
-      '  throw new Error(\'WASM integrity check failed: binary has been tampered with (expected \' + __expectedHash.slice(0, 16) + \'..., got \' + __actualHash.slice(0, 16) + \'...)\');',
-      '}',
-      'const wasmModule = new WebAssembly.Module(wasmBytes);',
-    ].join('\n');
-
-    if (content.includes(original)) {
-      content = content.replace(original, patched);
-      fs.writeFileSync(loaderPath, content);
-      console.log(`Embedded WASM integrity check in ${loaderPath} (sha256:${wasmHash.slice(0, 16)}...)`);
-      patchedCount++;
-    }
-  }
-
-  if (loaderFiles.length > 0 && patchedCount === 0) {
-    console.warn(
-      'WARNING: WASM integrity patch (Patch 2) did not match any loader files. ' +
-      'wasm-bindgen output may have changed. The published package will NOT ' +
-      'include runtime WASM integrity verification.'
-    );
-  }
+// Check the actual Node entry point, even if stale loaders are also present.
+// A repeated run accepts only a guard for the current binary.
+const guarded = content.replace(original, patched);
+if (!guarded.includes(patched) || guarded.match(/new WebAssembly\.Module\(/g)?.length !== 1) {
+  throw new Error('Unable to verify the Node WASM integrity guard. Check wasm-bindgen output.');
+}
+if (content !== guarded) {
+  fs.writeFileSync(loaderPath, guarded);
+  console.log(`Embedded WASM integrity check in ${loaderPath} (sha256:${wasmHash.slice(0, 16)}...)`);
 }

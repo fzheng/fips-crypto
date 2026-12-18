@@ -90,13 +90,13 @@ const MLKEM_QINV: i32 = 62209;
 /// achieves both: fqmul(coeff, f) = coeff * R^2/128 * R^{-1} = coeff * R/128 mod q.
 const MLKEM_F: i32 = 1441;
 
-/// Barrett reduction constant for ML-KEM: mu = floor(2^26 / q) = 20159
+/// Barrett reduction constant for ML-KEM: mu = ceil(2^26 / q) = 20159
 const MLKEM_BARRETT_MU: i32 = 20159;
 
 /// Barrett reduction for ML-KEM (FIPS 203).
 ///
 /// Approximates a mod q using the formula:
-///     t = floor(a * mu / 2^26), where mu = floor(2^26 / q)
+///     t = floor(a * mu / 2^26), where mu = ceil(2^26 / q)
 ///     r = a - t * q
 ///
 /// For |a| < 2^15 * q, the result r satisfies a = r (mod q).

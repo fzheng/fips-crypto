@@ -3,56 +3,22 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { execFileSync } = require('child_process');
-
-const ROOT = path.join(__dirname, '..');
-const NPM_BIN = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+const { installPackage, run } = require('./packed-project.cjs');
 const NODE_BIN = process.execPath;
-const CMD_BIN = process.env.ComSpec || 'cmd.exe';
-
-function run(command, args, cwd) {
-  return execFileSync(command, args, {
-    cwd,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-}
 
 function runNode(script, cwd) {
   return run(NODE_BIN, ['-e', script], cwd);
 }
 
-function quoteWindowsArg(arg) {
-  if (arg.length === 0 || /[\s"]/u.test(arg)) {
-    return `"${arg.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/g, '$1$1')}"`;
-  }
-  return arg;
-}
-
-function runNpm(args, cwd) {
-  if (process.platform !== 'win32') {
-    return run(NPM_BIN, args, cwd);
-  }
-
-  const commandLine = [NPM_BIN, ...args].map(quoteWindowsArg).join(' ');
-  return run(CMD_BIN, ['/d', '/s', '/c', commandLine], cwd);
-}
-
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'fips-crypto-pack-smoke-'));
-let tarballPath = null;
 
 try {
-  const tarballName = runNpm(['pack', '--silent'], ROOT).trim();
-  tarballPath = path.join(ROOT, tarballName);
-
-  const projectDir = path.join(tempRoot, 'project');
-  fs.mkdirSync(projectDir, { recursive: true });
-  fs.writeFileSync(
-    path.join(projectDir, 'package.json'),
-    JSON.stringify({ name: 'fips-crypto-pack-smoke', private: true }, null, 2) + '\n',
-  );
-
-  runNpm(['install', '--ignore-scripts', '--no-package-lock', tarballPath], projectDir);
+  const projectDir = installPackage(tempRoot, process.argv[2]);
+  const installedDir = path.join(projectDir, 'node_modules', 'fips-crypto');
+  for (const file of ['docs/BITCOIN.md', 'docs/MIGRATION.md', 'docs/SECURITY-MODEL.md', 'docs/SECURITY-REVIEW.md',
+    'examples/bitcoin-proposals.mjs', 'SECURITY.md', 'CHANGELOG.md', 'CONTRIBUTING.md']) {
+    if (!fs.existsSync(path.join(installedDir, file))) throw new Error(`Missing packed file: ${file}`);
+  }
 
   const cjsOutput = runNode(`
     (async () => {
@@ -101,8 +67,51 @@ try {
     throw new Error(`Unexpected auto-init smoke result: ${autoOutput.trim()}`);
   }
 
+  for (const load of ['require', 'await import']) {
+    runNode(`
+      (async () => {
+        const assert = require('node:assert/strict');
+        const { shrincs, p2mr } = ${load}('fips-crypto/bitcoin');
+        const { recoverV1KeyPair } = ${load}('fips-crypto/legacy');
+        const msg = Uint8Array.of(0x6a);
+        const { publicKey, secretKey } = await shrincs.keygen();
+        const sig = await shrincs.sign(secretKey, msg);
+        assert.equal(await shrincs.verify(publicKey, msg, sig), true);
+        secretKey.fill(0);
+        const output = p2mr.scriptPubKey(await p2mr.leafHash(msg));
+        assert.equal(await p2mr.verifyCommitment(output, msg, p2mr.controlBlock()), true);
+        const recovered = await recoverV1KeyPair('ML-KEM-768', new Uint8Array(64));
+        assert.equal(recovered.publicKey.length, 1184);
+      })().catch((error) => {
+        console.error(error);
+        process.exit(1);
+      });
+    `, projectDir);
+  }
+
+  fs.writeFileSync(path.join(projectDir, 'consumer.mts'), `
+    import { init } from 'fips-crypto';
+    import { ml_kem768 } from 'fips-crypto/auto';
+    import { ml_dsa65 } from 'fips-crypto/ml-dsa';
+    import { ml_kem512 } from 'fips-crypto/ml-kem';
+    import { slh_dsa_sha2_128f } from 'fips-crypto/slh-dsa';
+    import { shrincs, p2mr, type ShrincsTree } from 'fips-crypto/bitcoin';
+    import { recoverV1KeyPair } from 'fips-crypto/legacy';
+    await init();
+    for (const alg of [ml_kem768, ml_dsa65, ml_kem512, slh_dsa_sha2_128f]) await alg.keygen();
+    const tree: ShrincsTree = { shape: 'UXMSS', depth: 3 };
+    const keys = await shrincs.keygen(undefined, tree);
+    const msg = new Uint8Array(32);
+    const sig: Uint8Array = await shrincs.sign(keys.secretKey, msg);
+    const ok: boolean = await shrincs.verify(keys.publicKey, msg, sig);
+    const output: Uint8Array = p2mr.scriptPubKey(await p2mr.leafHash(msg));
+    await recoverV1KeyPair('ML-DSA-44', msg);
+  `);
+  run(NODE_BIN, [require.resolve('typescript/bin/tsc'), '--noEmit', '--strict',
+    '--target', 'ES2022', '--module', 'NodeNext', 'consumer.mts'], projectDir);
+
   const installedPkg = JSON.parse(
-    fs.readFileSync(path.join(projectDir, 'node_modules', 'fips-crypto', 'package.json'), 'utf8'),
+    fs.readFileSync(path.join(installedDir, 'package.json'), 'utf8'),
   );
   const verifyBinRelative = installedPkg.bin?.['fips-crypto-verify-integrity'];
   if (verifyBinRelative !== './dist/verify-integrity.cjs') {
@@ -129,7 +138,4 @@ try {
   console.log('Packed artifact smoke test passed');
 } finally {
   fs.rmSync(tempRoot, { recursive: true, force: true });
-  if (tarballPath && fs.existsSync(tarballPath)) {
-    fs.rmSync(tarballPath, { force: true });
-  }
 }

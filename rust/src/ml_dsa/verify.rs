@@ -1,4 +1,4 @@
-//! ML-DSA Verification -- FIPS 204 Algorithm 3 (ML-DSA.Verify_internal)
+//! ML-DSA Verification -- FIPS 204 Algorithms 3 and 8
 //!
 //! Verifies an ML-DSA signature against a message and public key.
 //!
@@ -36,7 +36,7 @@ fn convert_poly(src: &sampling::DsaPoly) -> DsaPoly {
     dst
 }
 
-/// ML-DSA verification -- FIPS 204 Algorithm 3 (ML-DSA.Verify_internal).
+/// ML-DSA verification -- FIPS 204 Algorithms 3 and 8.
 ///
 /// # Arguments
 /// * `pk` - Public key bytes
@@ -57,11 +57,9 @@ pub fn ml_dsa_verify(
     if context.len() > 255 {
         return Err(JsError::new("Context must be at most 255 bytes"));
     }
-    if pk.len() != params.pk_bytes {
-        return Err(JsError::new("Invalid public key length"));
-    }
-    if signature.len() != params.sig_bytes {
-        return Err(JsError::new("Invalid signature length"));
+    // The JS API checks sizes separately. The primitive follows FIPS 204 §6.3.
+    if pk.len() != params.pk_bytes || signature.len() != params.sig_bytes {
+        return Ok(false);
     }
 
     // Parse pk = rho || t1
@@ -85,7 +83,10 @@ pub fn ml_dsa_verify(
 
     // Decode hints
     let hint_bytes = &signature[c_tilde_len + z_byte_len..];
-    let hint = decode_hints(hint_bytes, params.k, params.omega)?;
+    let Some(hint) = decode_hints(hint_bytes, params.k, params.omega) else {
+        // Algorithm 8 rejects a noncanonical signature without raising an error.
+        return Ok(false);
+    };
 
     // Check ||z||_inf < gamma1 - beta
     let beta = params.beta();
@@ -159,36 +160,34 @@ pub fn ml_dsa_verify(
 /// The hint encoding uses omega + k bytes. For each of the k polynomials,
 /// the positions of non-zero coefficients are listed sequentially, and
 /// the last k bytes contain cumulative position counts.
-fn decode_hints(bytes: &[u8], k: usize, omega: usize) -> Result<DsaPolyVec, JsError> {
+fn decode_hints(bytes: &[u8], k: usize, omega: usize) -> Option<DsaPolyVec> {
     let mut hint = DsaPolyVec::new(k);
     let mut idx = 0;
     for i in 0..k {
         let end = bytes[omega + i] as usize;
         if end < idx || end > omega {
-            return Err(JsError::new("Invalid hint encoding"));
+            return None;
         }
         for j in idx..end {
             if j > idx && bytes[j] <= bytes[j - 1] {
-                return Err(JsError::new("Invalid hint encoding"));
+                return None;
             }
             hint.polys[i].coeffs[bytes[j] as usize] = 1;
         }
         idx = end;
     }
     // Verify remaining bytes between idx and omega are zero
-    for j in idx..omega {
-        if bytes[j] != 0 {
-            return Err(JsError::new("Invalid hint encoding"));
-        }
+    if bytes[idx..omega].iter().any(|&b| b != 0) {
+        return None;
     }
-    Ok(hint)
+    Some(hint)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::ml_dsa::keygen::ml_dsa_keygen;
-    use crate::ml_dsa::params::ML_DSA_44;
+    use crate::ml_dsa::params::{ML_DSA_44, ML_DSA_65, ML_DSA_87};
     use crate::ml_dsa::sign::ml_dsa_sign;
 
     #[test]
@@ -248,18 +247,26 @@ mod tests {
     }
 
     #[test]
-    #[should_panic]
-    fn test_verify_rejects_invalid_pk_length() {
-        // JsError::new panics on non-wasm targets, so we expect a panic
-        let _ = ml_dsa_verify(&[0u8; 100], b"test", &[0u8; 2420], &[], &ML_DSA_44);
+    fn test_decode_hints_requires_canonical_encoding() {
+        // Three index slots followed by two cumulative counts. The same
+        // position may occur in different polynomials, never twice in one.
+        assert!(decode_hints(&[0, 255, 0, 2, 3], 2, 3).is_some());
+        assert!(decode_hints(&[0, 0, 0, 2, 2], 2, 3).is_none()); // duplicate
+        assert!(decode_hints(&[2, 1, 0, 2, 2], 2, 3).is_none()); // out of order
+        assert!(decode_hints(&[0, 0, 0, 1, 0], 2, 3).is_none()); // decreasing count
+        assert!(decode_hints(&[0, 0, 0, 0, 4], 2, 3).is_none()); // too many
+        assert!(decode_hints(&[0, 0, 1, 0, 0], 2, 3).is_none()); // padding
     }
 
     #[test]
-    #[should_panic]
-    fn test_verify_rejects_invalid_sig_length() {
-        // JsError::new panics on non-wasm targets, so we expect a panic
-        let seed = [0x42u8; 32];
-        let keypair = ml_dsa_keygen(Some(&seed), &ML_DSA_44).unwrap();
-        let _ = ml_dsa_verify(&keypair.pk, b"test", &[0u8; 100], &[], &ML_DSA_44);
+    fn test_verify_rejects_invalid_sizes_and_hints() {
+        for p in [&ML_DSA_44, &ML_DSA_65, &ML_DSA_87] {
+            let pk = vec![0; p.pk_bytes];
+            let mut sig = vec![0; p.sig_bytes];
+            assert!(!ml_dsa_verify(&pk[1..], b"test", &sig, &[], p).unwrap());
+            assert!(!ml_dsa_verify(&pk, b"test", &sig[1..], &[], p).unwrap());
+            sig[p.sig_bytes - 1] = (p.omega + 1) as u8;
+            assert!(!ml_dsa_verify(&pk, b"test", &sig, &[], p).unwrap());
+        }
     }
 }

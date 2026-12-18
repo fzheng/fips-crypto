@@ -1,11 +1,11 @@
 /**
- * Test for concurrent initialization of ML-KEM WASM module.
+ * Test concurrent initialization of each WASM module.
  *
  * Covers the `if (wasmInitPromise) return wasmInitPromise` branch
  * by calling initMlKem() twice while the first is still in flight.
  */
 
-import { describe, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 // Mock the WASM module with a delayed import to ensure the concurrent path is hit
 let resolveWasm: (value: unknown) => void;
@@ -15,20 +15,11 @@ vi.mock('../../pkg-node/fips_crypto_wasm.js', () => {
   return wasmPromise;
 });
 
-describe('ML-KEM concurrent init', () => {
-  it('second initMlKem() call returns the same promise (concurrent guard)', async () => {
-    const { initMlKem } = await import('../../src/ml-kem.js');
-
-    // Start first init (will be pending because our mock hasn't resolved)
-    const p1 = initMlKem();
-
-    // Second call should hit the wasmInitPromise branch (line 39)
-    const p2 = initMlKem();
-
-    // Resolve the mock
+describe('concurrent init', () => {
+  it('lets simultaneous callers await each module before the import resolves', async () => {
+    const { initMlKem, initMlDsa, initSlhDsa } = await import('../../src/index.js');
+    const calls = [initMlKem, initMlDsa, initSlhDsa].flatMap(start => [start(), start()]);
     resolveWasm({ default: () => {} });
-
-    // Both should resolve without error
-    await Promise.all([p1, p2]);
+    await expect(Promise.all(calls)).resolves.toEqual(Array(6).fill(undefined));
   });
 });

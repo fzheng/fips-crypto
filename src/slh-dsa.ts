@@ -6,7 +6,7 @@
  *
  * @example
  * ```typescript
- * import { slh_dsa_sha2_192f } from 'fips-crypto';
+ * import { slh_dsa_sha2_192f } from 'fips-crypto/auto';
  *
  * // Generate a key pair
  * const { publicKey, secretKey } = await slh_dsa_sha2_192f.keygen();
@@ -22,6 +22,7 @@
 
 import type { SlhDsaAlgorithm, SlhDsaKeyPair, SlhDsaParams } from './types.js';
 import { FipsCryptoError, ErrorCodes } from './types.js';
+import { checkBytes, checkContext, checkSeed } from './bytes.js';
 
 // WASM module will be loaded dynamically
 let wasm: typeof import('../pkg/fips_crypto_wasm.js') | null = null;
@@ -63,18 +64,6 @@ function ensureWasm(): typeof import('../pkg/fips_crypto_wasm.js') {
 }
 
 /**
- * Validate context length per FIPS 205 (max 255 bytes)
- */
-function validateContext(context?: Uint8Array): void {
-  if (context !== undefined && context.length > 255) {
-    throw new FipsCryptoError(
-      `Context must be at most 255 bytes, got ${context.length}`,
-      ErrorCodes.INVALID_CONTEXT_LENGTH
-    );
-  }
-}
-
-/**
  * Map security level to the n parameter (bytes) for seed validation.
  * SLH-DSA keygen seed must be exactly 3*n bytes.
  */
@@ -106,12 +95,7 @@ function createSlhDsa(
     params,
 
     async keygen(seed?: Uint8Array): Promise<SlhDsaKeyPair> {
-      if (seed !== undefined && seed.length !== seedLength) {
-        throw new FipsCryptoError(
-          `Invalid seed length for keygen: expected ${seedLength}, got ${seed.length}`,
-          ErrorCodes.INVALID_SEED_LENGTH
-        );
-      }
+      checkSeed(seed, seedLength);
       const w = ensureWasm() as Record<string, CallableFunction>;
       const result = w[bindings.keygen](seed) as {
         publicKey: Uint8Array;
@@ -128,7 +112,9 @@ function createSlhDsa(
       message: Uint8Array,
       context?: Uint8Array
     ): Promise<Uint8Array> {
-      validateContext(context);
+      checkContext(context);
+      checkBytes(secretKey);
+      checkBytes(message);
       if (secretKey.length !== params.secretKeyBytes) {
         throw new FipsCryptoError(
           `Invalid secret key length: expected ${params.secretKeyBytes}, got ${secretKey.length}`,
@@ -145,7 +131,10 @@ function createSlhDsa(
       signature: Uint8Array,
       context?: Uint8Array
     ): Promise<boolean> {
-      validateContext(context);
+      checkContext(context);
+      checkBytes(publicKey);
+      checkBytes(message);
+      checkBytes(signature);
       if (publicKey.length !== params.publicKeyBytes) {
         throw new FipsCryptoError(
           `Invalid public key length: expected ${params.publicKeyBytes}, got ${publicKey.length}`,

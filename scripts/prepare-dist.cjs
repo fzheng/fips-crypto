@@ -3,6 +3,7 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 const DIST_DIR = path.join(ROOT, 'dist');
+const wasmModules = ['ml-kem.js', 'ml-dsa.js', 'slh-dsa.js', 'wasm.js'];
 
 function copyFreshDir(srcDir, destDir) {
   fs.rmSync(destDir, { recursive: true, force: true });
@@ -32,7 +33,7 @@ fs.writeFileSync(
   JSON.stringify({ type: 'commonjs' }, null, 2) + '\n',
 );
 
-for (const file of ['ml-kem.js', 'ml-dsa.js', 'slh-dsa.js']) {
+for (const file of wasmModules) {
   replaceInFile(
     path.join(DIST_DIR, 'cjs', file),
     "../pkg/fips_crypto_wasm.js",
@@ -43,7 +44,7 @@ for (const file of ['ml-kem.js', 'ml-dsa.js', 'slh-dsa.js']) {
 // Create Node.js-specific ESM build that uses pkg-node instead of pkg (bundler target).
 // The bundler target uses `import * from ".wasm"` which Node.js cannot handle.
 copyFreshDir(path.join(DIST_DIR, 'esm'), path.join(DIST_DIR, 'node-esm'));
-for (const file of ['ml-kem.js', 'ml-dsa.js', 'slh-dsa.js']) {
+for (const file of wasmModules) {
   replaceInFile(
     path.join(DIST_DIR, 'node-esm', file),
     "../pkg/fips_crypto_wasm.js",

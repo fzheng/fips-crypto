@@ -105,7 +105,10 @@ pnpm-lock.yaml
 # Rust / Cargo
 # -----------------------------------------------------------------------------
 target/
-Cargo.lock
+# The npm package ships compiled WASM. Keep the workspace dependency lock
+# in source control so CI uses the same wasm-bindgen loader as local builds.
+**/Cargo.lock
+!/Cargo.lock
 **/*.rs.bk
 *.pdb
 

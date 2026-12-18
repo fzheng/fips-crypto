@@ -1,8 +1,8 @@
 /**
  * Quantum-Safe Signature Replacement Example
  *
- * Demonstrates how post-quantum signatures (ML-DSA) can replace the ECDSA
- * signature primitive used in Bitcoin and other cryptocurrencies.
+ * Fictional payment protocol using ML-DSA. Bitcoin does not recognize these
+ * transactions or addresses. See bitcoin-proposals.mjs for draft primitives.
  *
  * NOTE: This is a simplified simulation of the signature layer only. A real
  * blockchain migration would also require changes to address derivation,
@@ -80,7 +80,7 @@ console.log(`  TX hash: ${tx1.hash}`);
 const sig1 = await ml_dsa65.sign(alice.secretKey, tx1.encoded);
 console.log(`  Signature: ${sig1.length} bytes (ML-DSA-65)`);
 console.log(`  (Bitcoin ECDSA would be ~71 bytes; ML-DSA-65 is ${sig1.length} bytes)`);
-console.log(`  (Tradeoff: larger signatures, but quantum-safe)`);
+console.log(`  (This is a simulation of a post-quantum signature protocol.)`);
 
 // =============================================================================
 // Step 3: Validator verifies signature AND sender-address binding
@@ -91,7 +91,7 @@ console.log('\n--- Validator Verification ---\n');
 const result1 = await validateTransaction(tx1, sig1, alice.publicKey);
 console.log(`  Signature valid: ${result1.valid}`);
 console.log(`  Address binding: signer key derives 0x${aliceAddr.slice(0, 8)}... = tx.from`);
-console.log('  Transaction accepted into mempool');
+console.log('  Simulation accepted the transaction');
 
 // =============================================================================
 // Step 4: Simulate a block with multiple transactions
@@ -166,7 +166,10 @@ console.log('primitive. In a real blockchain migration, additional protocol-leve
 console.log('changes (address format, serialization, consensus rules) would also');
 console.log('be needed.\n');
 console.log('Key points:');
-console.log("  - ECDSA is vulnerable to Shor's algorithm on a quantum computer");
-console.log('  - ML-DSA resists all known quantum attacks');
+console.log("  - ECDSA is vulnerable to Shor's algorithm on a sufficiently capable quantum computer");
+console.log('  - ML-DSA is designed for post-quantum security');
 console.log('  - Same keygen -> sign -> verify workflow');
 console.log(`  - Tradeoff: larger keys (${alice.publicKey.length}B vs 33B) and signatures (${sig1.length}B vs 71B)`);
+
+alice.secretKey.fill(0);
+bob.secretKey.fill(0);

@@ -5,7 +5,7 @@
  *
  * @example
  * ```typescript
- * import { ml_kem768 } from 'fips-crypto';
+ * import { ml_kem768 } from 'fips-crypto/auto';
  *
  * // Generate a key pair
  * const { publicKey, secretKey } = await ml_kem768.keygen();
@@ -26,6 +26,7 @@ import type {
   MlKemParams,
 } from './types.js';
 import { FipsCryptoError, ErrorCodes } from './types.js';
+import { checkBytes, checkSeed } from './bytes.js';
 
 // WASM module will be loaded dynamically
 let wasm: typeof import('../pkg/fips_crypto_wasm.js') | null = null;
@@ -66,6 +67,18 @@ function ensureWasm(): typeof import('../pkg/fips_crypto_wasm.js') {
   return wasm;
 }
 
+/** Translate the Rust key-check marker without masking RNG or runtime failures. */
+function withKeyCheck<T>(operation: () => T): T {
+  try {
+    return operation();
+  } catch (error) {
+    if (error instanceof Error && error.message === ErrorCodes.INVALID_KEY) {
+      throw new FipsCryptoError('ML-KEM key failed FIPS 203 validation', ErrorCodes.INVALID_KEY);
+    }
+    throw error;
+  }
+}
+
 // ============================================================================
 // ML-KEM-512
 // ============================================================================
@@ -93,12 +106,7 @@ export const ml_kem512: MlKemAlgorithm = {
   params: ML_KEM_512_PARAMS,
 
   async keygen(seed?: Uint8Array): Promise<MlKemKeyPair> {
-    if (seed !== undefined && seed.length !== 64) {
-      throw new FipsCryptoError(
-        `Invalid seed length for keygen: expected 64, got ${seed.length}`,
-        ErrorCodes.INVALID_SEED_LENGTH
-      );
-    }
+    checkSeed(seed, 64);
     const w = ensureWasm();
     const result = w.mlKem512KeyGen(seed) as {
       publicKey: Uint8Array;
@@ -114,12 +122,8 @@ export const ml_kem512: MlKemAlgorithm = {
     publicKey: Uint8Array,
     seed?: Uint8Array
   ): Promise<MlKemEncapsulation> {
-    if (seed !== undefined && seed.length !== 32) {
-      throw new FipsCryptoError(
-        `Invalid seed length for encapsulation: expected 32, got ${seed.length}`,
-        ErrorCodes.INVALID_SEED_LENGTH
-      );
-    }
+    checkSeed(seed, 32, 'encapsulation');
+    checkBytes(publicKey);
     const w = ensureWasm();
     if (publicKey.length !== ML_KEM_512_PARAMS.publicKeyBytes) {
       throw new FipsCryptoError(
@@ -127,7 +131,7 @@ export const ml_kem512: MlKemAlgorithm = {
         ErrorCodes.INVALID_KEY_LENGTH
       );
     }
-    const result = w.mlKem512Encapsulate(publicKey, seed) as {
+    const result = withKeyCheck(() => w.mlKem512Encapsulate(publicKey, seed)) as {
       ciphertext: Uint8Array;
       sharedSecret: Uint8Array;
     };
@@ -141,6 +145,8 @@ export const ml_kem512: MlKemAlgorithm = {
     secretKey: Uint8Array,
     ciphertext: Uint8Array
   ): Promise<Uint8Array> {
+    checkBytes(secretKey);
+    checkBytes(ciphertext);
     const w = ensureWasm();
     if (secretKey.length !== ML_KEM_512_PARAMS.secretKeyBytes) {
       throw new FipsCryptoError(
@@ -154,7 +160,7 @@ export const ml_kem512: MlKemAlgorithm = {
         ErrorCodes.INVALID_CIPHERTEXT_LENGTH
       );
     }
-    return new Uint8Array(w.mlKem512Decapsulate(secretKey, ciphertext));
+    return new Uint8Array(withKeyCheck(() => w.mlKem512Decapsulate(secretKey, ciphertext)));
   },
 };
 
@@ -185,12 +191,7 @@ export const ml_kem768: MlKemAlgorithm = {
   params: ML_KEM_768_PARAMS,
 
   async keygen(seed?: Uint8Array): Promise<MlKemKeyPair> {
-    if (seed !== undefined && seed.length !== 64) {
-      throw new FipsCryptoError(
-        `Invalid seed length for keygen: expected 64, got ${seed.length}`,
-        ErrorCodes.INVALID_SEED_LENGTH
-      );
-    }
+    checkSeed(seed, 64);
     const w = ensureWasm();
     const result = w.mlKem768KeyGen(seed) as {
       publicKey: Uint8Array;
@@ -206,12 +207,8 @@ export const ml_kem768: MlKemAlgorithm = {
     publicKey: Uint8Array,
     seed?: Uint8Array
   ): Promise<MlKemEncapsulation> {
-    if (seed !== undefined && seed.length !== 32) {
-      throw new FipsCryptoError(
-        `Invalid seed length for encapsulation: expected 32, got ${seed.length}`,
-        ErrorCodes.INVALID_SEED_LENGTH
-      );
-    }
+    checkSeed(seed, 32, 'encapsulation');
+    checkBytes(publicKey);
     const w = ensureWasm();
     if (publicKey.length !== ML_KEM_768_PARAMS.publicKeyBytes) {
       throw new FipsCryptoError(
@@ -219,7 +216,7 @@ export const ml_kem768: MlKemAlgorithm = {
         ErrorCodes.INVALID_KEY_LENGTH
       );
     }
-    const result = w.mlKem768Encapsulate(publicKey, seed) as {
+    const result = withKeyCheck(() => w.mlKem768Encapsulate(publicKey, seed)) as {
       ciphertext: Uint8Array;
       sharedSecret: Uint8Array;
     };
@@ -233,6 +230,8 @@ export const ml_kem768: MlKemAlgorithm = {
     secretKey: Uint8Array,
     ciphertext: Uint8Array
   ): Promise<Uint8Array> {
+    checkBytes(secretKey);
+    checkBytes(ciphertext);
     const w = ensureWasm();
     if (secretKey.length !== ML_KEM_768_PARAMS.secretKeyBytes) {
       throw new FipsCryptoError(
@@ -246,7 +245,7 @@ export const ml_kem768: MlKemAlgorithm = {
         ErrorCodes.INVALID_CIPHERTEXT_LENGTH
       );
     }
-    return new Uint8Array(w.mlKem768Decapsulate(secretKey, ciphertext));
+    return new Uint8Array(withKeyCheck(() => w.mlKem768Decapsulate(secretKey, ciphertext)));
   },
 };
 
@@ -277,12 +276,7 @@ export const ml_kem1024: MlKemAlgorithm = {
   params: ML_KEM_1024_PARAMS,
 
   async keygen(seed?: Uint8Array): Promise<MlKemKeyPair> {
-    if (seed !== undefined && seed.length !== 64) {
-      throw new FipsCryptoError(
-        `Invalid seed length for keygen: expected 64, got ${seed.length}`,
-        ErrorCodes.INVALID_SEED_LENGTH
-      );
-    }
+    checkSeed(seed, 64);
     const w = ensureWasm();
     const result = w.mlKem1024KeyGen(seed) as {
       publicKey: Uint8Array;
@@ -298,12 +292,8 @@ export const ml_kem1024: MlKemAlgorithm = {
     publicKey: Uint8Array,
     seed?: Uint8Array
   ): Promise<MlKemEncapsulation> {
-    if (seed !== undefined && seed.length !== 32) {
-      throw new FipsCryptoError(
-        `Invalid seed length for encapsulation: expected 32, got ${seed.length}`,
-        ErrorCodes.INVALID_SEED_LENGTH
-      );
-    }
+    checkSeed(seed, 32, 'encapsulation');
+    checkBytes(publicKey);
     const w = ensureWasm();
     if (publicKey.length !== ML_KEM_1024_PARAMS.publicKeyBytes) {
       throw new FipsCryptoError(
@@ -311,7 +301,7 @@ export const ml_kem1024: MlKemAlgorithm = {
         ErrorCodes.INVALID_KEY_LENGTH
       );
     }
-    const result = w.mlKem1024Encapsulate(publicKey, seed) as {
+    const result = withKeyCheck(() => w.mlKem1024Encapsulate(publicKey, seed)) as {
       ciphertext: Uint8Array;
       sharedSecret: Uint8Array;
     };
@@ -325,6 +315,8 @@ export const ml_kem1024: MlKemAlgorithm = {
     secretKey: Uint8Array,
     ciphertext: Uint8Array
   ): Promise<Uint8Array> {
+    checkBytes(secretKey);
+    checkBytes(ciphertext);
     const w = ensureWasm();
     if (secretKey.length !== ML_KEM_1024_PARAMS.secretKeyBytes) {
       throw new FipsCryptoError(
@@ -338,6 +330,6 @@ export const ml_kem1024: MlKemAlgorithm = {
         ErrorCodes.INVALID_CIPHERTEXT_LENGTH
       );
     }
-    return new Uint8Array(w.mlKem1024Decapsulate(secretKey, ciphertext));
+    return new Uint8Array(withKeyCheck(() => w.mlKem1024Decapsulate(secretKey, ciphertext)));
   },
 };

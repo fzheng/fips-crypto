@@ -1,6 +1,6 @@
 //! # fips-crypto: Post-Quantum Cryptography Library
 //!
-//! A WebAssembly-based implementation of NIST post-quantum cryptography standards.
+//! NIST post-quantum algorithms and experimental Bitcoin signature primitives.
 //!
 //! ## Overview
 //!
@@ -21,9 +21,11 @@
 //!   - Based purely on hash functions (no lattice assumptions)
 //!   - 12 parameter sets with SHA-2 and SHAKE variants
 //!
+//! The separate SHRINCS module targets draft BIP 363, outside FIPS 205.
+//!
 //! ## Security Considerations
 //!
-//! - All secret key material is zeroized on drop using the `zeroize` crate
+//! - Key pair structs use `zeroize` on drop. This cannot erase every copy.
 //! - Constant-time operations are used where possible to prevent timing attacks
 //! - ML-KEM implements implicit rejection for CCA security
 //!
@@ -57,6 +59,9 @@ pub mod ml_dsa;
 
 /// SLH-DSA implementation (FIPS 205)
 pub mod slh_dsa;
+
+/// Experimental draft BIP 363. No Bitcoin consensus or wallet support.
+pub mod shrincs;
 
 // =============================================================================
 // WASM Entry Points

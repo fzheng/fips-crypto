@@ -4,9 +4,16 @@
 
 | Version | Supported |
 |---------|-----------|
+| 2.0.0 (unreleased) | Development |
 | 1.0.x   | Yes       |
 | 0.7.x   | Yes       |
 | < 0.7   | No        |
+
+Before upgrading, review [seed backup compatibility](docs/MIGRATION.md). Version 1.0.0 uses different seed derivations for ML-KEM and ML-DSA-44/87. Version 2 also rejects malformed ML-KEM keys.
+
+The [Bitcoin APIs](docs/BITCOIN.md) target specific draft revisions for offline testing. Never use them to secure real funds. Treat a signature or proof accepted contrary to the pinned specification as a security issue. Please include the draft revision and a minimal reproduction using disposable test data. Never submit live keys, wallet seeds or production secrets.
+
+The [2.0.0 review](docs/SECURITY-REVIEW.md) covers changes before publication. **1.0.0 users of the auto entry point** should keep byte arrays unchanged until the promise settles and read the [buffer reuse guidance](docs/MIGRATION.md#mutable-inputs-in-100).
 
 ## Reporting a Vulnerability
 
@@ -40,7 +47,7 @@ If you discover a security vulnerability in fips-crypto, please report it respon
 
 The following are considered in-scope for security reports:
 
-- **Cryptographic correctness**: Incorrect algorithm output that deviates from FIPS 203/204 specifications
+- **Cryptographic correctness** — Incorrect output or validation against FIPS 203/204/205, the pinned Bitcoin drafts or the v1 recovery mappings
 - **Side-channel leaks**: Timing or other observable differences that leak secret key material
 - **Supply chain tampering**: Modifications to published WASM binaries or JS bindings not matching source
 - **Memory safety**: Issues in the Rust/WASM boundary that could leak or corrupt secret data
@@ -56,33 +63,24 @@ The following are considered in-scope for security reports:
 Every published release includes SHA-256 checksums for all WASM and JS binding files. Verify package integrity after installation:
 
 ```bash
-npx fips-crypto-verify-integrity
+node ./node_modules/fips-crypto/dist/verify-integrity.cjs
 
 # Or from the package directory itself
 npm run verify:integrity
 ```
 
-See [README.md](README.md#supply-chain-integrity) for details.
+The verifier checks both WASM targets and their JavaScript bindings. It requires trusted manifests and verifier code. The built-in runtime check applies only to Node and trusts the loader. Review the origin of the entire package before running its code.
 
 ## Verifying Package Provenance
 
-fips-crypto is published with [npm provenance](https://docs.npmjs.com/generating-provenance-statements), linking each release to a specific GitHub Actions workflow run via Sigstore attestation.
+The release workflow requests [npm provenance](https://docs.npmjs.com/generating-provenance-statements), linking each release to a specific GitHub Actions workflow run via Sigstore attestation.
 
-### Verify with npm CLI (v9.5.0+)
+### Verify with the npm CLI
 
 ```bash
 npm audit signatures
 ```
 
-A successful result confirms the package was built and published by the GitHub Actions workflow in the `fzheng/fips-crypto` repository, not by a compromised token or third party.
+Check the attestation for the expected repository, workflow and commit. A valid signature on a package alone does not establish its source or the security of its code.
 
-### What each verification layer protects against
-
-| Threat | Runtime WASM check | Checksums | Provenance |
-|--------|--------------------|-----------|------------|
-| WASM binary tampered post-install | Yes | Yes | No |
-| CDN/mirror corruption | Yes | Yes | No |
-| Stolen npm token | No | No | Yes |
-| Compromised CI environment | No | No | No |
-
-For a detailed security model, see [docs/SECURITY-MODEL.md](docs/SECURITY-MODEL.md#checksums-vs-provenance-threat-boundaries).
+A package signed by an unexpected workflow or without the expected provenance should be investigated. A compromised build environment or malicious source commit can produce both matching checksums and a valid attestation. See the [security model](docs/SECURITY-MODEL.md#checksums-vs-provenance-threat-boundaries).

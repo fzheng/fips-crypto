@@ -67,14 +67,7 @@ impl Poly {
     /// This guarantees all coefficients end up in [0, q).
     pub fn reduce(&mut self) {
         for coeff in self.coeffs.iter_mut() {
-            // Barrett reduce first to get close to [0, q)
-            *coeff = mlkem_barrett_reduce(*coeff as i32);
-            // Conditional subtraction/addition to normalize to [0, q)
-            let mut c = *coeff;
-            c += (c >> 15) & (MLKEM_Q as i16); // add q if negative
-            c -= MLKEM_Q as i16;
-            c += (c >> 15) & (MLKEM_Q as i16); // add q if negative
-            *coeff = c;
+            *coeff = canonical_coeff(*coeff);
         }
     }
 
@@ -391,17 +384,28 @@ impl Poly {
     }
 }
 
-/// Compress a single coefficient to d bits.
+/// Normalize any signed 16-bit input without division or remainder instructions.
+#[inline]
+fn canonical_coeff(x: i16) -> i16 {
+    let mut c = mlkem_barrett_reduce(i32::from(x));
+    c += (c >> 15) & MLKEM_Q as i16;
+    c -= MLKEM_Q as i16;
+    c + ((c >> 15) & MLKEM_Q as i16)
+}
+
+/// Compress a single coefficient to d bits, d in {1, 4, 5, 10, 11}.
 ///
 /// FIPS 203 Section 4.2.1: Compress_q(x, d) = round(2^d / q * x) mod 2^d.
 /// Implemented as: ((x << d) + q/2) / q, which rounds to nearest integer.
 #[inline]
-fn compress_coeff(x: i16, d: usize) -> i32 {
-    // Normalize to [0, q)
-    let x = (x as i32).rem_euclid(MLKEM_Q);
-    let two_d = 1i32 << d;
-    // Compute round((2^d / q) * x) mod 2^d
-    ((((x as i64) << d) + (MLKEM_Q as i64 / 2)) / (MLKEM_Q as i64)) as i32 & (two_d - 1)
+pub(crate) fn compress_coeff(x: i16, d: usize) -> i32 {
+    // Use a compile-time reciprocal to avoid a potentially variable-time
+    // division of a secret coefficient. The numerator is below 2^23, so
+    // rounding the reciprocal up adds less than 2^-13 < 1/q to the quotient.
+    // This cannot change its floor, including when q divides it exactly.
+    const RECIPROCAL: u64 = (1u64 << 36).div_ceil(MLKEM_Q as u64);
+    let numerator = ((canonical_coeff(x) as u64) << d) + (MLKEM_Q as u64 / 2);
+    ((numerator * RECIPROCAL) >> 36) as i32 & ((1 << d) - 1)
 }
 
 /// Decompress a d-bit value back to a coefficient.
@@ -414,7 +418,7 @@ fn decompress_coeff(x: i16, d: usize) -> i16 {
     let q = MLKEM_Q;
     let two_d = 1i32 << d;
     // Compute round((q / 2^d) * x)
-    (((x * q) + (two_d / 2)) / two_d) as i16
+    (((x * q) + (two_d / 2)) >> d) as i16
 }
 
 /// Sample coefficients using CBD with eta=2.
@@ -738,6 +742,18 @@ mod tests {
                 "reduce() broke congruence for {}",
                 originals[i]
             );
+        }
+    }
+
+    #[test]
+    fn compression_matches_fips_for_every_coefficient_and_width() {
+        for x in i16::MIN..=i16::MAX {
+            let residue = i32::from(x).rem_euclid(MLKEM_Q);
+            assert_eq!(i32::from(canonical_coeff(x)), residue);
+            for d in [1, 4, 5, 10, 11] {
+                let rounded = ((residue << d) + MLKEM_Q / 2) / MLKEM_Q;
+                assert_eq!(compress_coeff(x, d), rounded % (1 << d));
+            }
         }
     }
 

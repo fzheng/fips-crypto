@@ -162,9 +162,9 @@ describe('ErrorCodes', () => {
       expect(codes.length).toBe(uniqueCodes.size);
     });
 
-    it('has exactly 6 error codes', () => {
+    it('has exactly 7 error codes', () => {
       const codes = Object.keys(ErrorCodes);
-      expect(codes.length).toBe(6);
+      expect(codes.length).toBe(7);
     });
   });
 

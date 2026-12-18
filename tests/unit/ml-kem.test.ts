@@ -3,18 +3,25 @@
  *
  * Comprehensive tests for ML-KEM-512, ML-KEM-768, and ML-KEM-1024
  *
- * Note: Functional tests require a working WASM module. If WASM is not available
- * or has issues, functional tests are skipped but parameter validation tests still run.
+ * Functional tests require a built WASM module.
  */
 
+import { createHash } from 'node:crypto';
 import { describe, it, expect, beforeAll } from 'vitest';
 import {
+  ErrorCodes,
+  FipsCryptoError,
   init,
   ml_kem512,
   ml_kem768,
   ml_kem1024,
   initMlKem,
 } from '../../src/index.js';
+
+async function expectInvalidKey(result: Promise<unknown>) {
+  await expect(result).rejects.toBeInstanceOf(FipsCryptoError);
+  await expect(result).rejects.toMatchObject({ code: ErrorCodes.INVALID_KEY });
+}
 
 describe('ML-KEM', () => {
   beforeAll(async () => {
@@ -168,6 +175,34 @@ describe('ML-KEM', () => {
     ] as const;
 
     for (const { name, impl } of variantList) {
+      it(`${name}: checks both packed 12-bit coefficients, excluding the public seed`, async () => {
+        const pk = new Uint8Array(impl.params.publicKeyBytes);
+        const end = pk.length - 32;
+        pk.fill(0xff, end);
+        pk.set([0x00, 0x0d, 0xd0], end - 3); // q - 1 in both positions
+        await expect(impl.encapsulate(pk)).resolves.toHaveProperty('sharedSecret');
+
+        pk.set([0x00, 0x1d, 0xd0], end - 3); // last coefficient == q
+        await expectInvalidKey(impl.encapsulate(pk));
+        pk.set([0x00, 0x0d, 0xd0], end - 3);
+        pk.set([0x01, 0x0d, 0x00]); // first coefficient == q
+        await expectInvalidKey(impl.encapsulate(pk, new Uint8Array(32)));
+      });
+
+      it(`${name}: checks the embedded public key and its hash before decapsulation`, async () => {
+        const { publicKey, secretKey } = await impl.keygen();
+        const { ciphertext, sharedSecret } = await impl.encapsulate(publicKey);
+        const hashStart = secretKey.length - 64;
+        for (const index of [hashStart - publicKey.length, hashStart - 1, hashStart, hashStart + 31]) {
+          const corrupted = secretKey.slice();
+          corrupted[index] ^= 1;
+          await expectInvalidKey(impl.decapsulate(corrupted, ciphertext));
+        }
+        // The final 32 bytes are z, only used for implicit ciphertext rejection.
+        secretKey[hashStart + 32] ^= 1;
+        await expect(impl.decapsulate(secretKey, ciphertext)).resolves.toEqual(sharedSecret);
+      });
+
       it(`${name}: rejects invalid public key length in encapsulate`, async () => {
         const invalidKey = new Uint8Array(100);
         await expect(impl.encapsulate(invalidKey)).rejects.toThrow('Invalid public key length');
@@ -306,8 +341,12 @@ describe('ML-KEM', () => {
         expect(Buffer.from(recoveredSecret).toString('hex'))
           .not.toBe(Buffer.from(sharedSecret).toString('hex'));
 
-        // The recovered secret should still be 32 bytes
-        expect(recoveredSecret.length).toBe(32);
+        // FIPS 203 Algorithm 18 specifies the exact fallback J(z || c).
+        const expected = createHash('shake256', { outputLength: 32 })
+          .update(secretKey.subarray(-32))
+          .update(corruptedCiphertext)
+          .digest();
+        expect(expected.equals(recoveredSecret)).toBe(true);
       });
     }
   });

@@ -9,12 +9,20 @@
 //! 4. Return (c, K)
 
 use crate::ml_kem::MlKemEncapsulation;
-use crate::ml_kem::params::MlKemParams;
+use crate::ml_kem::params::{MlKemParams, Q};
 use crate::primitives::polynomial::{Poly, PolyMat, PolyVec};
 use crate::primitives::random::random_bytes;
 use crate::primitives::sha3::{g, h};
 use wasm_bindgen::JsError;
 use zeroize::Zeroize;
+
+/// FIPS 203 §7.2 modulus check. The final 32 bytes (rho) are unrestricted.
+/// Poly::from_bytes unpacks raw 12-bit values without reducing them modulo q.
+fn valid_modulus(ek: &[u8]) -> bool {
+    ek[..ek.len() - 32].chunks_exact(384).all(|bytes| {
+        Poly::from_bytes(bytes).coeffs.iter().all(|&c| c < Q as i16)
+    })
+}
 
 /// ML-KEM Encapsulation -- FIPS 203 Algorithm 17 (ML-KEM.Encaps_internal).
 ///
@@ -39,6 +47,10 @@ pub fn ml_kem_encapsulate<const K: usize>(
             params.ek_bytes,
             ek.len()
         )));
+    }
+
+    if !valid_modulus(ek) {
+        return Err(JsError::new(super::INVALID_KEY));
     }
 
     // Generate or use provided randomness m
@@ -179,7 +191,7 @@ fn decode_message(m: &[u8; 32]) -> Poly {
     for i in 0..32 {
         for j in 0..8 {
             let bit = (m[i] >> j) & 1;
-            poly.coeffs[8 * i + j] = if bit == 1 { half_q as i16 } else { 0 };
+            poly.coeffs[8 * i + j] = -i16::from(bit) & half_q as i16;
         }
     }
 
@@ -193,6 +205,21 @@ mod tests {
     use crate::ml_kem::params::{
         ML_KEM_512, ML_KEM_768, ML_KEM_1024, MLKEM512_K, MLKEM768_K, MLKEM1024_K,
     };
+
+    #[test]
+    fn test_modulus_boundaries() {
+        let mut ek = vec![0u8; ML_KEM_768.ek_bytes];
+        let end = ek.len() - 32;
+        ek[end..].fill(0xff);
+        // Encode q - 1 (0xd00) in both halves of the last coefficient pair.
+        ek[end - 3..end].copy_from_slice(&[0x00, 0x0d, 0xd0]);
+        assert!(valid_modulus(&ek));
+        ek[end - 3] = 0x01;
+        assert!(!valid_modulus(&ek));
+        ek[end - 3] = 0x00;
+        ek[end - 2] = 0x1d;
+        assert!(!valid_modulus(&ek));
+    }
 
     #[test]
     fn test_encapsulate_mlkem512() {

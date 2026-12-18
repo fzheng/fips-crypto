@@ -11,7 +11,7 @@ use crate::slh_dsa::address::Adrs;
 use crate::slh_dsa::params::SlhDsaParams;
 use crate::slh_dsa::xmss;
 use crate::primitives::random::random_bytes;
-use zeroize::{Zeroize, ZeroizeOnDrop};
+use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 /// SLH-DSA key pair.
 #[derive(Clone, Zeroize, ZeroizeOnDrop)]
@@ -34,7 +34,7 @@ pub fn slh_dsa_keygen(
     let n = params.n;
 
     // Generate or accept 3n bytes of key material
-    let mut key_material = vec![0u8; 3 * n];
+    let mut key_material = Zeroizing::new(vec![0u8; 3 * n]);
     match seed {
         Some(s) if s.len() >= 3 * n => key_material.copy_from_slice(&s[..3 * n]),
         Some(s) => {
@@ -73,9 +73,6 @@ pub fn slh_dsa_keygen(
     sk.extend_from_slice(sk_prf);
     sk.extend_from_slice(pk_seed);
     sk.extend_from_slice(&pk_root);
-
-    // Zeroize intermediate key material
-    key_material.zeroize();
 
     Ok(SlhDsaKeyPair { pk, sk })
 }

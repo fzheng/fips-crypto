@@ -19,6 +19,7 @@ pub mod sign;
 pub mod verify;
 
 use wasm_bindgen::prelude::*;
+use zeroize::Zeroizing;
 
 /// Helper to convert JsValue error to JsError
 fn js_err(e: JsValue) -> JsError {
@@ -33,7 +34,8 @@ macro_rules! slh_dsa_wasm_bindings {
      $params:expr) => {
         #[wasm_bindgen(js_name = $js_keygen)]
         pub fn $keygen_name(seed: Option<Vec<u8>>) -> Result<JsValue, JsError> {
-            let keypair = keygen::slh_dsa_keygen(seed.as_deref(), &$params)
+            let seed = seed.map(Zeroizing::new);
+            let keypair = keygen::slh_dsa_keygen(seed.as_ref().map(|s| s.as_slice()), &$params)
                 .map_err(|e| JsError::new(&e))?;
             let result = js_sys::Object::new();
             js_sys::Reflect::set(
@@ -53,12 +55,13 @@ macro_rules! slh_dsa_wasm_bindings {
 
         #[wasm_bindgen(js_name = $js_sign)]
         pub fn $sign_name(
-            secret_key: &[u8],
+            secret_key: Vec<u8>,
             message: &[u8],
             context: Option<Vec<u8>>,
         ) -> Result<js_sys::Uint8Array, JsError> {
+            let secret_key = Zeroizing::new(secret_key);
             let ctx = context.as_deref().unwrap_or(&[]);
-            let sig = sign::slh_dsa_sign(secret_key, message, ctx, &$params)
+            let sig = sign::slh_dsa_sign(&secret_key, message, ctx, &$params)
                 .map_err(|e| JsError::new(&e))?;
             Ok(js_sys::Uint8Array::from(&sig[..]))
         }

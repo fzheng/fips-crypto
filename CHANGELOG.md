@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### 2.0.0 migration
+
+**Breaking change for seed-only backups.** ML-KEM-512/768/1024 and ML-DSA-44/87 derive different keys from a given seed. Existing valid expanded keys remain usable. Read the [migration guide](docs/MIGRATION.md) before restoring from seeds.
+
+### Added
+
+- `fips-crypto/bitcoin` for offline testing of [draft BIP 363 v0.2.0 and draft BIP 360 v0.13.0](docs/BITCOIN.md). Generate SHRINCS keys, sign statelessly, verify both signature formats and check P2MR script commitments. No stateful signing or Bitcoin transaction support.
+- `fips-crypto/legacy` provides `recoverV1KeyPair` for existing 1.0.0 seed backups.
+- NIST ACVP key generation cases for all 18 parameter sets, libbitcoinpqc public keys and signatures, Python SHRINCS reference fixtures, P2MR vectors, an offline example and benchmarks.
+- Real browser tests with Playwright and webpack, Node.js 26 interoperability tests against OpenSSL, and a [pre-release security review](docs/SECURITY-REVIEW.md).
+
+### Fixed
+
+- ML-KEM key generation includes the FIPS 203 dimension byte and canonicalizes encoded secret coefficients. ML-DSA-44/87 use FIPS 204 bounded sampling.
+- ML-KEM rejects noncanonical encapsulation keys and decapsulation keys with mismatched embedded public-key hashes using `INVALID_KEY`. Invalid ciphertexts of the correct size still trigger implicit rejection.
+- Binary inputs reject non-byte arrays before WASM conversion. Node Buffers and cross-realm Uint8Arrays remain supported.
+- `npm run test:vectors` now runs the vector suites. Packed checks exercise the new subpaths in ESM, CommonJS and TypeScript. The Node build fails if the WASM integrity guard cannot be confirmed.
+
+### Security
+
+- Auto-initializing operations copy bytes before awaiting initialization and clear temporary copies on exit. See the [1.0.0 migration warning](docs/MIGRATION.md#mutable-inputs-in-100).
+- ML-DSA returns `false` for malformed full-length hint encodings and stops before exhausting the signing mask nonce space. ML-KEM coefficient compression avoids division of sensitive inputs.
+- Added drop guards for Rust-owned WASM secrets and selected SLH-DSA intermediates. SHRINCS checks the tag against the exact signature length before copying messages.
+- Tightened integrity manifests and loader checks, updated development dependencies and isolated the release job so it can publish the tested archive by digest.
+
 ## [1.0.0] - 2026-03-25
 
 ### Added

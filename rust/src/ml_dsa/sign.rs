@@ -1,4 +1,4 @@
-//! ML-DSA Signing -- FIPS 204 Algorithm 2 (ML-DSA.Sign_internal)
+//! ML-DSA Signing -- FIPS 204 Algorithms 2 and 7
 //!
 //! Signs a message using the ML-DSA secret key.
 //!
@@ -21,7 +21,15 @@ use crate::ml_dsa::sampling;
 use crate::primitives::random::random_bytes;
 use crate::primitives::sha3::shake256;
 use wasm_bindgen::JsError;
-use zeroize::Zeroize;
+use zeroize::Zeroizing;
+
+/// Each ExpandMask call consumes l consecutive two-byte nonces. Use only
+/// complete ranges so neither the starting offset nor the last nonce wraps.
+/// All parameter sets allow more than the 814 attempts in FIPS 204 Appendix C.
+fn mask_offsets(l: usize) -> impl Iterator<Item = u16> {
+    let attempts = (usize::from(u16::MAX) + 1) / l;
+    (0..attempts).map(move |attempt| (attempt * l) as u16)
+}
 
 /// Convert a sampling::DsaPolyMat to a polynomial::DsaPolyMat
 fn convert_polymat(src: &sampling::DsaPolyMat) -> DsaPolyMat {
@@ -52,7 +60,7 @@ fn convert_polyvec(src: &sampling::DsaPolyVec) -> DsaPolyVec {
     dst
 }
 
-/// ML-DSA signing -- FIPS 204 Algorithm 2 (ML-DSA.Sign_internal).
+/// ML-DSA signing -- FIPS 204 Algorithms 2 and 7.
 ///
 /// # Arguments
 /// * `sk` - Secret key bytes
@@ -83,7 +91,7 @@ pub fn ml_dsa_sign(
 
     // Parse sk = rho || K || tr || s1 || s2 || t0
     let rho: [u8; 32] = sk[0..32].try_into().unwrap();
-    let mut k_bytes: [u8; 32] = sk[32..64].try_into().unwrap();
+    let k_bytes = &sk[32..64];
     let tr: [u8; 64] = sk[64..128].try_into().unwrap();
 
     // Calculate sizes for eta packing
@@ -111,38 +119,38 @@ pub fn ml_dsa_sign(
     let a_hat = convert_polymat(&a_hat_sampling);
 
     // mu = SHAKE256(tr || M'), where M' = 0x00 || len(ctx) || ctx || message
-    let mut mu_input = Vec::new();
+    let mut mu_input = Zeroizing::new(Vec::with_capacity(66 + context.len() + message.len()));
     mu_input.extend_from_slice(&tr);
     mu_input.push(0x00); // domain separator for pure ML-DSA
     mu_input.push(context.len() as u8);
     mu_input.extend_from_slice(context);
     mu_input.extend_from_slice(message);
-    let mu = shake256(&mu_input, 64);
+    let mu = Zeroizing::new(shake256(&mu_input, 64));
 
     // rnd = random 32 bytes (for randomized signing), or override for testing
-    let mut rnd = [0u8; 32];
+    let mut rnd = Zeroizing::new([0u8; 32]);
     match rnd_override {
         Some(r) => rnd.copy_from_slice(r),
         None => {
-            random_bytes(&mut rnd)
+            random_bytes(rnd.as_mut())
                 .map_err(|_| JsError::new("Failed to generate random bytes"))?;
         }
     }
 
     // rho'' = SHAKE256(K || rnd || mu, 64)
-    let mut rho_pp_input = Vec::new();
-    rho_pp_input.extend_from_slice(&k_bytes);
-    rho_pp_input.extend_from_slice(&rnd);
+    let mut rho_pp_input = Zeroizing::new(Vec::with_capacity(128));
+    rho_pp_input.extend_from_slice(k_bytes);
+    rho_pp_input.extend_from_slice(rnd.as_ref());
     rho_pp_input.extend_from_slice(&mu);
-    let mut rho_pp: [u8; 64] = shake256(&rho_pp_input, 64).try_into().unwrap();
+    let mask_seed = Zeroizing::new(shake256(&rho_pp_input, 64));
+    let rho_pp: &[u8; 64] = mask_seed.as_slice().try_into().unwrap();
 
     let beta = params.beta();
-    let mut kappa: u16 = 0;
 
     // Rejection loop
-    loop {
+    for kappa in mask_offsets(params.l) {
         // y = ExpandMask(rho'', kappa)
-        let y_sampling = sampling::expand_mask(&rho_pp, kappa, params.l, params.gamma1);
+        let y_sampling = sampling::expand_mask(rho_pp, kappa, params.l, params.gamma1);
         let y = convert_polyvec(&y_sampling);
 
         // w = A*y in NTT domain, then invNTT
@@ -159,7 +167,7 @@ pub fn ml_dsa_sign(
         }
 
         // c_tilde = SHAKE256(mu || pack_w1(w1))
-        let mut c_input = Vec::new();
+        let mut c_input = Zeroizing::new(Vec::new());
         c_input.extend_from_slice(&mu);
         c_input.extend_from_slice(&w1.pack_w1(params.gamma2));
         let c_tilde = shake256(&c_input, params.c_tilde_bytes());
@@ -183,7 +191,6 @@ pub fn ml_dsa_sign(
 
         // Check ||z||_inf < gamma1 - beta
         if !z.check_norm(params.gamma1 - beta) {
-            kappa += params.l as u16;
             continue;
         }
 
@@ -203,7 +210,6 @@ pub fn ml_dsa_sign(
         }
 
         if !r0.check_norm(params.gamma2 - beta) {
-            kappa += params.l as u16;
             continue;
         }
 
@@ -216,7 +222,6 @@ pub fn ml_dsa_sign(
         }
 
         if !ct0.check_norm(params.gamma2) {
-            kappa += params.l as u16;
             continue;
         }
 
@@ -238,7 +243,6 @@ pub fn ml_dsa_sign(
         }
 
         if hint_ones > params.omega {
-            kappa += params.l as u16;
             continue;
         }
 
@@ -250,15 +254,9 @@ pub fn ml_dsa_sign(
         // Encode hints: for each polynomial, list the positions of 1s
         encode_hints(&hint, params.k, params.omega, &mut sig);
 
-        // Zeroize sensitive intermediate buffers before returning
-        k_bytes.zeroize();
-        rnd.zeroize();
-        rho_pp_input.zeroize();
-        rho_pp.zeroize();
-        mu_input.zeroize();
-
         return Ok(sig);
     }
+    Err(JsError::new("ML-DSA signing failed"))
 }
 
 /// Encode hint vector into the signature per FIPS 204.
@@ -288,6 +286,19 @@ mod tests {
     use crate::ml_dsa::keygen::ml_dsa_keygen;
     use crate::ml_dsa::params::{ML_DSA_44, ML_DSA_65, ML_DSA_87};
     use crate::ml_dsa::verify::ml_dsa_verify;
+
+    #[test]
+    fn test_mask_offsets_consume_disjoint_complete_nonce_ranges() {
+        for p in [&ML_DSA_44, &ML_DSA_65, &ML_DSA_87] {
+            let mut next = 0;
+            for offset in mask_offsets(p.l) {
+                assert_eq!(usize::from(offset), next);
+                next += p.l;
+            }
+            assert!(next / p.l >= 814);
+            assert!(next <= 65536 && next + p.l > 65536);
+        }
+    }
 
     #[test]
     fn test_sign_mldsa44_output_size() {

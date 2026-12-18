@@ -22,11 +22,29 @@ pub use encapsulate::*;
 pub use decapsulate::*;
 
 use wasm_bindgen::prelude::*;
-use zeroize::{Zeroize, ZeroizeOnDrop};
+use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
+
+// Stable marker for the TypeScript wrapper. Preserve unrelated WASM errors.
+const INVALID_KEY: &str = "INVALID_KEY";
 
 /// Helper to convert JsValue error to JsError
 fn js_err(e: JsValue) -> JsError {
     JsError::new(&format!("{:?}", e))
+}
+
+fn keypair_to_js(keypair: MlKemKeyPair) -> Result<JsValue, JsError> {
+    let result = js_sys::Object::new();
+    js_sys::Reflect::set(
+        &result,
+        &JsValue::from_str("publicKey"),
+        &js_sys::Uint8Array::from(&keypair.ek[..]).into(),
+    ).map_err(js_err)?;
+    js_sys::Reflect::set(
+        &result,
+        &JsValue::from_str("secretKey"),
+        &js_sys::Uint8Array::from(&keypair.dk[..]).into(),
+    ).map_err(js_err)?;
+    Ok(result.into())
 }
 
 /// ML-KEM key pair
@@ -54,24 +72,21 @@ pub struct MlKemEncapsulation {
 /// Generate ML-KEM-512 key pair
 #[wasm_bindgen(js_name = mlKem512KeyGen)]
 pub fn ml_kem_512_keygen(seed: Option<Vec<u8>>) -> Result<JsValue, JsError> {
-    let keypair = keygen::ml_kem_keygen::<{ params::MLKEM512_K }>(
-        seed.as_deref(),
+    let seed = seed.map(Zeroizing::new);
+    keypair_to_js(keygen::ml_kem_keygen::<{ params::MLKEM512_K }>(
+        seed.as_deref().map(Vec::as_slice),
         &params::ML_KEM_512,
-    )?;
+    )?)
+}
 
-    let result = js_sys::Object::new();
-    js_sys::Reflect::set(
-        &result,
-        &JsValue::from_str("publicKey"),
-        &js_sys::Uint8Array::from(&keypair.ek[..]).into(),
-    ).map_err(js_err)?;
-    js_sys::Reflect::set(
-        &result,
-        &JsValue::from_str("secretKey"),
-        &js_sys::Uint8Array::from(&keypair.dk[..]).into(),
-    ).map_err(js_err)?;
-
-    Ok(result.into())
+/// Recover an existing ML-KEM-512 key pair from a version 1.0.0 seed.
+#[wasm_bindgen(js_name = mlKem512KeyGenLegacy)]
+pub fn ml_kem_512_keygen_legacy(seed: Vec<u8>) -> Result<JsValue, JsError> {
+    let seed = Zeroizing::new(seed);
+    keypair_to_js(keygen::ml_kem_keygen_legacy::<{ params::MLKEM512_K }>(
+        &seed,
+        &params::ML_KEM_512,
+    )?)
 }
 
 /// ML-KEM-512 encapsulation.
@@ -82,9 +97,10 @@ pub fn ml_kem_512_encapsulate(
     public_key: &[u8],
     seed: Option<Vec<u8>>,
 ) -> Result<JsValue, JsError> {
+    let seed = seed.map(Zeroizing::new);
     let encap = encapsulate::ml_kem_encapsulate::<{ params::MLKEM512_K }>(
         public_key,
-        seed.as_deref(),
+        seed.as_deref().map(Vec::as_slice),
         &params::ML_KEM_512,
     )?;
 
@@ -106,14 +122,15 @@ pub fn ml_kem_512_encapsulate(
 /// ML-KEM-512 decapsulation
 #[wasm_bindgen(js_name = mlKem512Decapsulate)]
 pub fn ml_kem_512_decapsulate(
-    secret_key: &[u8],
+    secret_key: Vec<u8>,
     ciphertext: &[u8],
 ) -> Result<js_sys::Uint8Array, JsError> {
-    let shared_secret = decapsulate::ml_kem_decapsulate::<{ params::MLKEM512_K }>(
-        secret_key,
+    let secret_key = Zeroizing::new(secret_key);
+    let shared_secret = Zeroizing::new(decapsulate::ml_kem_decapsulate::<{ params::MLKEM512_K }>(
+        &secret_key,
         ciphertext,
         &params::ML_KEM_512,
-    )?;
+    )?);
 
     Ok(js_sys::Uint8Array::from(&shared_secret[..]))
 }
@@ -127,24 +144,21 @@ pub fn ml_kem_512_decapsulate(
 /// This is the recommended parameter set for most applications.
 #[wasm_bindgen(js_name = mlKem768KeyGen)]
 pub fn ml_kem_768_keygen(seed: Option<Vec<u8>>) -> Result<JsValue, JsError> {
-    let keypair = keygen::ml_kem_keygen::<{ params::MLKEM768_K }>(
-        seed.as_deref(),
+    let seed = seed.map(Zeroizing::new);
+    keypair_to_js(keygen::ml_kem_keygen::<{ params::MLKEM768_K }>(
+        seed.as_deref().map(Vec::as_slice),
         &params::ML_KEM_768,
-    )?;
+    )?)
+}
 
-    let result = js_sys::Object::new();
-    js_sys::Reflect::set(
-        &result,
-        &JsValue::from_str("publicKey"),
-        &js_sys::Uint8Array::from(&keypair.ek[..]).into(),
-    ).map_err(js_err)?;
-    js_sys::Reflect::set(
-        &result,
-        &JsValue::from_str("secretKey"),
-        &js_sys::Uint8Array::from(&keypair.dk[..]).into(),
-    ).map_err(js_err)?;
-
-    Ok(result.into())
+/// Recover an existing ML-KEM-768 key pair from a version 1.0.0 seed.
+#[wasm_bindgen(js_name = mlKem768KeyGenLegacy)]
+pub fn ml_kem_768_keygen_legacy(seed: Vec<u8>) -> Result<JsValue, JsError> {
+    let seed = Zeroizing::new(seed);
+    keypair_to_js(keygen::ml_kem_keygen_legacy::<{ params::MLKEM768_K }>(
+        &seed,
+        &params::ML_KEM_768,
+    )?)
 }
 
 /// ML-KEM-768 encapsulation.
@@ -155,9 +169,10 @@ pub fn ml_kem_768_encapsulate(
     public_key: &[u8],
     seed: Option<Vec<u8>>,
 ) -> Result<JsValue, JsError> {
+    let seed = seed.map(Zeroizing::new);
     let encap = encapsulate::ml_kem_encapsulate::<{ params::MLKEM768_K }>(
         public_key,
-        seed.as_deref(),
+        seed.as_deref().map(Vec::as_slice),
         &params::ML_KEM_768,
     )?;
 
@@ -179,14 +194,15 @@ pub fn ml_kem_768_encapsulate(
 /// ML-KEM-768 decapsulation
 #[wasm_bindgen(js_name = mlKem768Decapsulate)]
 pub fn ml_kem_768_decapsulate(
-    secret_key: &[u8],
+    secret_key: Vec<u8>,
     ciphertext: &[u8],
 ) -> Result<js_sys::Uint8Array, JsError> {
-    let shared_secret = decapsulate::ml_kem_decapsulate::<{ params::MLKEM768_K }>(
-        secret_key,
+    let secret_key = Zeroizing::new(secret_key);
+    let shared_secret = Zeroizing::new(decapsulate::ml_kem_decapsulate::<{ params::MLKEM768_K }>(
+        &secret_key,
         ciphertext,
         &params::ML_KEM_768,
-    )?;
+    )?);
 
     Ok(js_sys::Uint8Array::from(&shared_secret[..]))
 }
@@ -200,24 +216,21 @@ pub fn ml_kem_768_decapsulate(
 /// Provides the highest security level (Category 5, ~AES-256).
 #[wasm_bindgen(js_name = mlKem1024KeyGen)]
 pub fn ml_kem_1024_keygen(seed: Option<Vec<u8>>) -> Result<JsValue, JsError> {
-    let keypair = keygen::ml_kem_keygen::<{ params::MLKEM1024_K }>(
-        seed.as_deref(),
+    let seed = seed.map(Zeroizing::new);
+    keypair_to_js(keygen::ml_kem_keygen::<{ params::MLKEM1024_K }>(
+        seed.as_deref().map(Vec::as_slice),
         &params::ML_KEM_1024,
-    )?;
+    )?)
+}
 
-    let result = js_sys::Object::new();
-    js_sys::Reflect::set(
-        &result,
-        &JsValue::from_str("publicKey"),
-        &js_sys::Uint8Array::from(&keypair.ek[..]).into(),
-    ).map_err(js_err)?;
-    js_sys::Reflect::set(
-        &result,
-        &JsValue::from_str("secretKey"),
-        &js_sys::Uint8Array::from(&keypair.dk[..]).into(),
-    ).map_err(js_err)?;
-
-    Ok(result.into())
+/// Recover an existing ML-KEM-1024 key pair from a version 1.0.0 seed.
+#[wasm_bindgen(js_name = mlKem1024KeyGenLegacy)]
+pub fn ml_kem_1024_keygen_legacy(seed: Vec<u8>) -> Result<JsValue, JsError> {
+    let seed = Zeroizing::new(seed);
+    keypair_to_js(keygen::ml_kem_keygen_legacy::<{ params::MLKEM1024_K }>(
+        &seed,
+        &params::ML_KEM_1024,
+    )?)
 }
 
 /// ML-KEM-1024 encapsulation.
@@ -228,9 +241,10 @@ pub fn ml_kem_1024_encapsulate(
     public_key: &[u8],
     seed: Option<Vec<u8>>,
 ) -> Result<JsValue, JsError> {
+    let seed = seed.map(Zeroizing::new);
     let encap = encapsulate::ml_kem_encapsulate::<{ params::MLKEM1024_K }>(
         public_key,
-        seed.as_deref(),
+        seed.as_deref().map(Vec::as_slice),
         &params::ML_KEM_1024,
     )?;
 
@@ -252,14 +266,15 @@ pub fn ml_kem_1024_encapsulate(
 /// ML-KEM-1024 decapsulation
 #[wasm_bindgen(js_name = mlKem1024Decapsulate)]
 pub fn ml_kem_1024_decapsulate(
-    secret_key: &[u8],
+    secret_key: Vec<u8>,
     ciphertext: &[u8],
 ) -> Result<js_sys::Uint8Array, JsError> {
-    let shared_secret = decapsulate::ml_kem_decapsulate::<{ params::MLKEM1024_K }>(
-        secret_key,
+    let secret_key = Zeroizing::new(secret_key);
+    let shared_secret = Zeroizing::new(decapsulate::ml_kem_decapsulate::<{ params::MLKEM1024_K }>(
+        &secret_key,
         ciphertext,
         &params::ML_KEM_1024,
-    )?;
+    )?);
 
     Ok(js_sys::Uint8Array::from(&shared_secret[..]))
 }

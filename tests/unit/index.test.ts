@@ -4,6 +4,7 @@
  * Tests for library exports, initialization, and VERSION constant
  */
 
+import pkg from '../../package.json';
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as fipsCrypto from '../../src/index.js';
 import {
@@ -55,8 +56,8 @@ describe('fips-crypto module', () => {
       expect(VERSION).toMatch(/^\d+\.\d+\.\d+$/);
     });
 
-    it('VERSION is 1.0.0', () => {
-      expect(VERSION).toBe('1.0.0');
+    it('VERSION matches package metadata', () => {
+      expect(VERSION).toBe(pkg.version);
     });
   });
 

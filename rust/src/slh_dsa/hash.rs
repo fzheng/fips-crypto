@@ -16,6 +16,7 @@ use crate::slh_dsa::params::{HashFamily, SlhDsaParams};
 use sha2::{Sha256, Sha512, Digest as Sha2Digest};
 use sha3::digest::{Update, ExtendableOutput, XofReader};
 use hmac::{Hmac, Mac};
+use zeroize::Zeroizing;
 
 type HmacSha256 = Hmac<Sha256>;
 type HmacSha512 = Hmac<Sha512>;
@@ -77,9 +78,12 @@ pub fn h_msg(
 // SHAKE Instantiation — FIPS 205 Section 11
 // =============================================================================
 
-fn shake256_output(input: &[u8], out_len: usize) -> Vec<u8> {
+// Absorb slices directly to avoid heap copies of seeds and chain preimages.
+fn shake256_output(parts: &[&[u8]], out_len: usize) -> Vec<u8> {
     let mut hasher = sha3::Shake256::default();
-    hasher.update(input);
+    for part in parts {
+        hasher.update(part);
+    }
     let mut reader = hasher.finalize_xof();
     let mut out = vec![0u8; out_len];
     reader.read(&mut out);
@@ -88,39 +92,22 @@ fn shake256_output(input: &[u8], out_len: usize) -> Vec<u8> {
 
 /// T_l^SHAKE(PK.seed, ADRS, M) = SHAKE256(PK.seed || ADRS || M, 8n)
 fn shake_t_l(pk_seed: &[u8], adrs: &Adrs, m: &[u8], n: usize) -> Vec<u8> {
-    let mut input = Vec::with_capacity(pk_seed.len() + 32 + m.len());
-    input.extend_from_slice(pk_seed);
-    input.extend_from_slice(adrs.as_bytes());
-    input.extend_from_slice(m);
-    shake256_output(&input, n)
+    shake256_output(&[pk_seed, adrs.as_bytes(), m], n)
 }
 
 /// PRF^SHAKE(PK.seed, SK.seed, ADRS) = SHAKE256(PK.seed || ADRS || SK.seed, 8n)
 fn shake_prf(pk_seed: &[u8], sk_seed: &[u8], adrs: &Adrs, n: usize) -> Vec<u8> {
-    let mut input = Vec::with_capacity(pk_seed.len() + 32 + sk_seed.len());
-    input.extend_from_slice(pk_seed);
-    input.extend_from_slice(adrs.as_bytes());
-    input.extend_from_slice(sk_seed);
-    shake256_output(&input, n)
+    shake256_output(&[pk_seed, adrs.as_bytes(), sk_seed], n)
 }
 
 /// PRF_msg^SHAKE(SK.prf, OptRand, M) = SHAKE256(SK.prf || OptRand || M, 8n)
 fn shake_prf_msg(sk_prf: &[u8], opt_rand: &[u8], msg: &[u8], n: usize) -> Vec<u8> {
-    let mut input = Vec::with_capacity(sk_prf.len() + opt_rand.len() + msg.len());
-    input.extend_from_slice(sk_prf);
-    input.extend_from_slice(opt_rand);
-    input.extend_from_slice(msg);
-    shake256_output(&input, n)
+    shake256_output(&[sk_prf, opt_rand, msg], n)
 }
 
 /// H_msg^SHAKE(R, PK.seed, PK.root, M) = SHAKE256(R || PK.seed || PK.root || M, 8m)
 fn shake_h_msg(r: &[u8], pk_seed: &[u8], pk_root: &[u8], msg: &[u8], m: usize) -> Vec<u8> {
-    let mut input = Vec::with_capacity(r.len() + pk_seed.len() + pk_root.len() + msg.len());
-    input.extend_from_slice(r);
-    input.extend_from_slice(pk_seed);
-    input.extend_from_slice(pk_root);
-    input.extend_from_slice(msg);
-    shake256_output(&input, m)
+    shake256_output(&[r, pk_seed, pk_root, msg], m)
 }
 
 // =============================================================================
@@ -174,7 +161,9 @@ fn sha2_t_l(pk_seed: &[u8], adrs: &Adrs, m: &[u8], n: usize) -> Vec<u8> {
         Sha2Digest::update(&mut hasher, &padding);
         Sha2Digest::update(&mut hasher, &adrs_c);
         Sha2Digest::update(&mut hasher, m);
-        hasher.finalize()[..n].to_vec()
+        // Single-block SHA-256 also produces intermediate WOTS+ chain values.
+        let digest = Zeroizing::new(<[u8; 32]>::from(hasher.finalize()));
+        digest[..n].to_vec()
     } else {
         // Multi-block input with n=24 or n=32: use SHA-512
         let padding = vec![0u8; 128 - n]; // SHA-512 block size (128) - n
@@ -198,7 +187,8 @@ fn sha2_prf(pk_seed: &[u8], sk_seed: &[u8], adrs: &Adrs, n: usize) -> Vec<u8> {
     Sha2Digest::update(&mut hasher, &padding);
     Sha2Digest::update(&mut hasher, &adrs_c);
     Sha2Digest::update(&mut hasher, sk_seed);
-    hasher.finalize()[..n].to_vec()
+    let digest = Zeroizing::new(<[u8; 32]>::from(hasher.finalize()));
+    digest[..n].to_vec()
 }
 
 /// PRF_msg^SHA2: HMAC-based message PRF.
@@ -268,6 +258,16 @@ fn sha2_h_msg(
 mod tests {
     use super::*;
     use crate::slh_dsa::params::*;
+
+    #[test]
+    fn shake_prf_msg_matches_concatenated_input_across_blocks() {
+        // Python hashlib.shake_256(b'\x01'*16 + b'\x02'*16 + b'\x03'*256).digest(16)
+        let out = shake_prf_msg(&[1; 16], &[2; 16], &[3; 256], 16);
+        assert_eq!(out, [
+            0x46, 0x05, 0xb1, 0x45, 0x60, 0x22, 0xeb, 0xd9,
+            0xe6, 0x1a, 0xbc, 0xf9, 0xad, 0xd2, 0x94, 0xfa,
+        ]);
+    }
 
     #[test]
     fn test_shake_t_l_output_length() {

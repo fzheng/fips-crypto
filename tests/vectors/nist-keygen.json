@@ -1,0 +1,1070 @@
+{
+  "source": "https://github.com/usnistgov/ACVP-Server/tree/c719d09ba78c58c8a2083f0967c23fafb2e088bc/gen-val/json-files",
+  "attribution": "National Institute of Standards and Technology, ACVP-Server. See README.md § License.",
+  "changes": "2026-12-17. All cases in ML-KEM-keyGen-FIPS203 and ML-DSA-keyGen-FIPS204 and the first case per parameter set in SLH-DSA-keyGen-FIPS205, from internalProjection.json. Seeds use d || z, seed, and skSeed || skPrf || pkSeed respectively. Expected values are SHA-256 digests of the decoded public and secret keys.",
+  "license": "NIST-developed software is provided by NIST as a public service. You may use, copy, and distribute copies of the software in any medium, provided that you keep intact this entire notice. You may improve, modify, and create derivative works of the software or any portion of the software, and you may copy and distribute such modifications or works. Modified works should carry a notice stating that you changed the software and should note the date and nature of any such change. Please explicitly acknowledge the National Institute of Standards and Technology as the source of the software. \n\nNIST-developed software is expressly provided \"AS IS.\" NIST MAKES NO WARRANTY OF ANY KIND, EXPRESS, IMPLIED, IN FACT, OR ARISING BY OPERATION OF LAW, INCLUDING, WITHOUT LIMITATION, THE IMPLIED WARRANTY OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, NON-INFRINGEMENT, AND DATA ACCURACY. NIST NEITHER REPRESENTS NOR WARRANTS THAT THE OPERATION OF THE SOFTWARE WILL BE UNINTERRUPTED OR ERROR-FREE, OR THAT ANY DEFECTS WILL BE CORRECTED. NIST DOES NOT WARRANT OR MAKE ANY REPRESENTATIONS REGARDING THE USE OF THE SOFTWARE OR THE RESULTS THEREOF, INCLUDING BUT NOT LIMITED TO THE CORRECTNESS, ACCURACY, RELIABILITY, OR USEFULNESS OF THE SOFTWARE.\n\nYou are solely responsible for determining the appropriateness of using and distributing the software and you assume all risks associated with its use, including but not limited to the risks and costs of program errors, compliance with applicable laws, damage to or loss of data, programs or equipment, and the unavailability or interruption of operation. This software is not intended to be used in any situation where a failure could cause risk of injury or damage to property. The software developed by NIST employees is not subject to copyright protection within the United States.",
+  "groups": [
+    {
+      "variant": "ML-KEM-512",
+      "tests": [
+        {
+          "tcId": 1,
+          "seed": "65c47c5081a788044013aebd3f969bb255f31333e028c5ea76aeb049ba086a67f79e9f443ea5c7a8e687ab79cf36ac521f40b777bb09730508baf649506e8cec",
+          "sha256PublicKey": "0111e18260fb793ecf34f8475acc1d27bdb25a2efe48f1ef560f3b219b4de3f1",
+          "sha256SecretKey": "94a66988c8ccb82231df74585e06bd4de7af04f7f220fb23a45fe7d6e1c019b1"
+        },
+        {
+          "tcId": 2,
+          "seed": "be84925f8e96f6e4899257144ff7336f9c1e6c12366bc64c17683f13459a6d7b68cedee976d88276870aa704d4780a55d5ddf6d1ca6bd99d6d0938100d7eee31",
+          "sha256PublicKey": "62b448931468ee59a3996250082c6f9301bf1485510c861094a17435c365a858",
+          "sha256SecretKey": "ad17f36b192b84a513d21dad586e237516e3a26a74886e406d85a739a4542b1e"
+        },
+        {
+          "tcId": 3,
+          "seed": "50fb09fd61e5b34050bc250f5ea8fbdf0fd464ee72d7524305f4b6e22820fa628ea756d188f8769a92a3421a4690a95177945ea79cb2aaa6cd91f6d77f45e493",
+          "sha256PublicKey": "cd4b43d8ebf094311045e3c33f081e61500e928b1d1ccf46669ff002e0342a42",
+          "sha256SecretKey": "94914814e07308dbd3628212e6b16b2f7b7f086df7a86f65f8b5474b1f2a9cbc"
+        },
+        {
+          "tcId": 4,
+          "seed": "6f451a86a8e79fb92c8d126eaf2fcda13035c12a2d81590a8cdccd3b32bfb984a8c62d0ef5d1c122f8d81b18fe3f8d3b487d6ba8b84b679d5310576a0a979248",
+          "sha256PublicKey": "7be32e7c9a099366747d79e356f701aaad1d2979b325aa9ebd432b1c588c8f68",
+          "sha256SecretKey": "05e41eb2c51540c5ec5da9e5ef6e38a702139d33ab897715082d22458e8e067b"
+        },
+        {
+          "tcId": 5,
+          "seed": "a510ad3c6b161f9cde7975941eac1be447d7d3c4075e9556039824146d9f9c6e6d3ac41924d4121c4273064da26a357724c509a606ff826a2ad2117e32610fe5",
+          "sha256PublicKey": "a06b324205947a60f5ce6204a4b3e4b0383a4991a1771cc78f55f9117bc872a9",
+          "sha256SecretKey": "51c9708b73d3cb075a68ad784ed44a197882f764443e12c78a579d06701cbda0"
+        },
+        {
+          "tcId": 6,
+          "seed": "feda19f9c8d666b6de1cafa6899a3598efd9cbad7d7dfc813897c18921f22de3d5a8a1f080da9909c555f21b37ee52fda55a6acff728dca0ca99d361df2c0cd0",
+          "sha256PublicKey": "b752bc2bb36a5b5cccf64f7d9b17ac69c5fbdc2a15a68301f28bed9367077bcb",
+          "sha256SecretKey": "32c518e4a1b7c2370281b1a794dbc3a63e7aecff696e7b70d19e1ac6724c5df2"
+        },
+        {
+          "tcId": 7,
+          "seed": "f0899e761c7aa8faa2fb80cb762f1deec77750fb3d4ad89d2b45e21742981b29b030e6874366e23979afe8d9ca41ef3786ebe68f04d664d610e2ddffb321a98a",
+          "sha256PublicKey": "bdc432a0797f763e377759d97e1d93e088e719658cbf1684e31da9236ab332c4",
+          "sha256SecretKey": "8295bf902a194582ea8ffd3ff1d5758d85d9c7b63a567020024bc9917084abba"
+        },
+        {
+          "tcId": 8,
+          "seed": "d9122edfd53939c313f7524a0607ef1d250b67049a39ed35a2fa198ffed75184dbe8488aa0a660c2458401409ddc9b82c9fae0499e7f18219ccf8535fb7f4814",
+          "sha256PublicKey": "09eef39283487a4564c0caaec5f81cbcf62462cf45b9b06183b52954de9f429c",
+          "sha256SecretKey": "b3afe11db10dd1baf34b3502b89c93b93372da23db09000875f03969d50d716e"
+        },
+        {
+          "tcId": 9,
+          "seed": "328fda70a0548c16506e2a42607723b3af8fe9d3e5a73a4dbbbe57e249e6eab24acfec4da010b91c94ec8de55cde4373ca07205e03964f1fdd7b8159702102dd",
+          "sha256PublicKey": "48c851e21550390d3756ca5a94c9e4b7a8fc37e5df86f23c8798d470eea5254d",
+          "sha256SecretKey": "66cdb81022a7743bccbff4130bbea553b7a74080771867120624ab19d3e66f6d"
+        },
+        {
+          "tcId": 10,
+          "seed": "05d8143c32df76eb468296711f9a41e7d61d9784fdcc9b037f804b94957422a2cab9e829650845cf6cbd2e171a5c2d2f78a0616b54cffaed027a4478aee2a875",
+          "sha256PublicKey": "dd74801871384d38fd29f36526e92d6bf6630cc91cd9adb3bd10697de60a9bf1",
+          "sha256SecretKey": "265da6a6323e5e64a09d24ac09711b1296f3dc25c50ae396d1a43671872784a6"
+        },
+        {
+          "tcId": 11,
+          "seed": "b8c2ddb10afe41f18d4da747ad8425e2a81a02b52cfa44a4364e018359018745feee61b82d27b6e530d8f4d3211fd7ea491afb9f9f7035197a0bd8c1e371c982",
+          "sha256PublicKey": "ba6058f4e7117f07d7e2463888d86bd458face19da1792c02ff6f5c8545aee9d",
+          "sha256SecretKey": "c5b95ddab882649df8a85ee121b746a8b3c8508e015634f52636b8f23f6e7127"
+        },
+        {
+          "tcId": 12,
+          "seed": "c717ff53243fa9507ed9c389c8c028151657757c8463866c8de959cd2591f606fdcf0eca804ccf9a428e0a8c6b0f54849f370f29670cb4d5e280a0f4daebdf88",
+          "sha256PublicKey": "322258728bef72fbf45957e8468b8b524839208f794b6cf45e572629c0752d46",
+          "sha256SecretKey": "3e0b545bc72fc3912e7dc8c4a105a43cca1de83f838eae975546ce96c09789e3"
+        },
+        {
+          "tcId": 13,
+          "seed": "a65f3ecd478f0c422716d3fc0b521c55fcdae0a4d2f731185a84587deb7e7a5f1afd07089158610703eca64f2423ae460ef547ff360208ae68d025a896102fcd",
+          "sha256PublicKey": "31ecebc383caf5a5cae9d95be1b69c1594ad9861df1b932b02a260364e75bc93",
+          "sha256SecretKey": "01a4e4519ced2c57926ac885d285d6ee9b2ea7ebb3d53f2c595b78702ab9661d"
+        },
+        {
+          "tcId": 14,
+          "seed": "5ee3ad86596dfb164722fd2343b87ca3e6c44d7da79b7d11914f73ffab79e40d208f14a6d9363588023730c853d48cab143b3d4fa9a189728986bd8ef5fd4d77",
+          "sha256PublicKey": "9801ad54a666acbbc16b0fbecf247e6a03498e70eca7377bd92ddc72a606c580",
+          "sha256SecretKey": "70687e2010966bd79f52c4f384b7e49e042669c809d7a9e8fc368ab5f03883f9"
+        },
+        {
+          "tcId": 15,
+          "seed": "8d7ef4ebe8baf30d6bce3d532dcea46cf801b746f5f7e5eb8988fe31b2337723dbd94774a3a453d687ad6fa1f5fd8d07eba97cc79267c5d4f2978f3c917bbadb",
+          "sha256PublicKey": "f077b38d2569df1b3e042171d2a62ffffed9e5e1b8d8a586b66cb7199c0234cc",
+          "sha256SecretKey": "625696ebb36805eac8262cb21eb8982cbbe46af89425eeb4d457ca77c62f6296"
+        },
+        {
+          "tcId": 16,
+          "seed": "39aae88f63df55253f36d860212724e32e22fc6ea242257ac0a6cfd16cb2f22127d6463184b4ea554920f40890a17b7a470da995b32ded80db6d444e359e4634",
+          "sha256PublicKey": "9a75201caa4fbec441f1bbfe46b883fb107afe1fcb0b9da65cc83dbd743e9cec",
+          "sha256SecretKey": "467fc13ff74114db39f2a17e3ca9010fe25309b56fda5a139ec59543184db141"
+        },
+        {
+          "tcId": 17,
+          "seed": "7f70106fa55f5fb551d183ab7072413725621637c4fbc07e19170c649916c1e76881dc749ac1082a925ee96f428b31997b4f6fd440219b5be5ab31ae89f2133b",
+          "sha256PublicKey": "213b589d59ae1511e07188f6b1c3ea2dce9671eca7b3b14cc715cf46e3807666",
+          "sha256SecretKey": "480a643700a5baf2e33b41ccb3a33aea25fbd7006c5bfdd4ba890ce30e05183e"
+        },
+        {
+          "tcId": 18,
+          "seed": "d44a0c6566a4d9ae0754d1a220e98008459539eb22f074bd964d2b1d15e98e4b5109c24a4935cdc0d6097f7993fa233cfff2e9426dfa939695569b3464b0b886",
+          "sha256PublicKey": "121c9ca71878ff8c26bf0ff350e86a8d6f843f410a0a97b88f682cf9ab9daeb5",
+          "sha256SecretKey": "f8082f524a429d5e9e58ff7207cce74dcad230859167c4ff7ac85bf6d06d61a0"
+        },
+        {
+          "tcId": 19,
+          "seed": "c4cf980569ae305a5b3b47feadbdb636d91700ed1d2b8c590ceb555bff270907584cdb9e1858769becf7f6fad29a3c6123e81956c3e1c3a06eb05ddf4a1c5252",
+          "sha256PublicKey": "c311b7161867833accd516bc28a5d97e2f3fbe3a35a7c8199e268635cc260d8e",
+          "sha256SecretKey": "ea5e7d1aaa0a1cfce748d85c9fa21e99a8d631682343c50c52d5a63bf1e92cb5"
+        },
+        {
+          "tcId": 20,
+          "seed": "916bbf9808a9ce19a4b743bc58ae08f3e5225bd5fb758eb7a6f5e6d9d7389e7895d3f7624d4fcd0557a4200d886e8806808a011cee7ef389cd0de8d6ae25bec5",
+          "sha256PublicKey": "32bfd8a94bd22e90d18dcda3b7a19fcd8885fbeaf2c4166d062a77db0e7aeea6",
+          "sha256SecretKey": "cde76761f5f193a8d45d164674c14a9d7d724076d996b333cf243527c8c21498"
+        },
+        {
+          "tcId": 21,
+          "seed": "a8734eabe751b981116fff0836a561485fe89bfb6761d4e1907edbb173f9deb5dbc82825eb8adf66533452d5e67b22e07b735a1d40332ad0993a36c6b70cb664",
+          "sha256PublicKey": "0751c7f4c6986b1bdc549096f5740fca9956a770b796ddc4680fa5f76987e5fc",
+          "sha256SecretKey": "79a16d99415bb0ce79f506b5ee218f5af5d6418b8906021baebddd06ddd46339"
+        },
+        {
+          "tcId": 22,
+          "seed": "196333f816ee99a1c028aa7110d7c1e3b5c7bdd5b4faf3b35673361fd5151fd35d1a4dd46479adf39280507b3993fb8f8612506cec631167389872c3e12c2210",
+          "sha256PublicKey": "689aa48606d0dab0050cbaf8aab7e87fed2145c11d1fccbba5f9af27cccb84dc",
+          "sha256SecretKey": "33c5cfba5558b2663c9439e1a2ab94634a12580b5eb38c38d1e6076019054959"
+        },
+        {
+          "tcId": 23,
+          "seed": "548720a3eaedbbd0edec6935c717c83c18c8034bc43e3a6b73d73b5be0a608fe2154fd251a5b3bce53e49d3d01c3f718d76100791f243251ac3afe26bb0fb48b",
+          "sha256PublicKey": "5903e136cec43641545fe14a0e0eb1a9035995373398086fb3a3885c7f1ec5b9",
+          "sha256SecretKey": "c028eef84e14d43c599d9a58e921db55eeb87305fb9ca86daf63cd59a9bfc49b"
+        },
+        {
+          "tcId": 24,
+          "seed": "45e6845885ddbcb905db2f92326e1bc64593be2a5d239b5f21ae03a844e54282c68444024168743a9db741dc924b7f9ce27aabfa8f7de989e9c6c1f9175a7146",
+          "sha256PublicKey": "d31bfea941d4bdd3ba4d8d9c2b44f86253710626b4f2edaccd6ebfac960589d7",
+          "sha256SecretKey": "5c94c0358bbbc1885e8d5d3be26a4b25b4789df7abdcc45b2e58fc9d12aee8db"
+        },
+        {
+          "tcId": 25,
+          "seed": "84045ceba01c6bb8d59a48ddae22b9a0cba8e9d58e0182d58876ce4212cc210aa81b6101d064f6ce24c0b96c2e1a54e502e7d36c2e7b7ce6052d4f96eb90788f",
+          "sha256PublicKey": "1d8cde65124cedc5c1139b1e0c3b29a8e0eae820f7d9f10e8a4a1156ef12a2a1",
+          "sha256SecretKey": "cfb22f7f8b414eec14f2f8ef35be37f241b9eb05a6d8b6b8414430f783ce7194"
+        }
+      ]
+    },
+    {
+      "variant": "ML-KEM-768",
+      "tests": [
+        {
+          "tcId": 26,
+          "seed": "662f991d44c84d2580dd89393968ec2ddd33b905195c3596ec5293cd714f78cbc843f5583d31b7593c28859da3a127764d124352b6a7cc5b87d74ffc22894e05",
+          "sha256PublicKey": "1d36fae0368a910719b0a7f18524d0c4d4bad9f531a6b83d1b61ad2c37e1b165",
+          "sha256SecretKey": "c9080ab64d442e821563837d4212f611ee0f7cdeca271e7f9623a4c7dd2c5a6a"
+        },
+        {
+          "tcId": 27,
+          "seed": "114f6e375c8201cc037e3ce2d216cf42f6a7735c4658375fe5ac3c697d4870732c8bf6441a8488118b48fe0c8ec4bd4cd0d10f69642d41089488bbe5948d1402",
+          "sha256PublicKey": "eed5e021198e42d9377bdea151e5058aa6bde31175434d011405f915e6d2015e",
+          "sha256SecretKey": "cb323f4adfbd38964ad902f6870a79994015a1ef9eeb06c590b138a48ceaa530"
+        },
+        {
+          "tcId": 28,
+          "seed": "92bbf95a83e6494061199c47099b877aa68d53c37f4c7cae42387f6a678a097b923142ef7c4672bc48c6b51f0da085c858da7eb2e215e1d4ab75a1f6a2920617",
+          "sha256PublicKey": "331b01df9d17e15b27eb3f1c1d0a79335a0fb04512b1940fadca5932778bef5a",
+          "sha256SecretKey": "63d6a9ac4990d802b1dd09b319ec56b6678a15d6340bbc4aa0e8d8480010b111"
+        },
+        {
+          "tcId": 29,
+          "seed": "531b7e627e2be83b40ad507a7f8e11459aa8db96a84ec43e044f4edeac75e99b63faacb6b7122621d7dc0cf0e2c6a027edf06b1753eeaf00d23674a54dbf174c",
+          "sha256PublicKey": "92cc9a0a22681710b935828eea08a863526d27520264f95016ce2a6e6979cea5",
+          "sha256SecretKey": "9d1a3e6f41fbd25c2ae49aff09169ffea53cf9e239d77e2b7c1e040fec9e75ae"
+        },
+        {
+          "tcId": 30,
+          "seed": "8bcba68f629f130611d7898860cce7a192d0f7924afb3fd21a59e42d8a9ae914d05fd876654f1dc7635a64a4005c6178b546807da1e56163410cde7f67776076",
+          "sha256PublicKey": "d8b30e54dde5303c938fda8c3efa672ec9eb0ab9c22933c18be68e6eda5beaba",
+          "sha256SecretKey": "ce2dbd3c2aaf3dce00c054236e356a44c1a2f4f855ff7c855b659bfb9a784ec8"
+        },
+        {
+          "tcId": 31,
+          "seed": "7fb618d3bff26da13835760dea00e6a7078281acb82fb50201a57a240cf4faa8bfa1d122f670353c4ae97b1ea571777d454033bd2ca4c250d90e44f52eb78ab4",
+          "sha256PublicKey": "b6dd2ddc01b72765208673482a4cec3c9c15d1d19a8ee4ce3baeab1e5b7af0c2",
+          "sha256SecretKey": "782a6fc3a844b9978a5071e55efba96e9057f4148349723ea3341187ed1742e4"
+        },
+        {
+          "tcId": 32,
+          "seed": "0c79d10e79cfd685cf25afab7ff08662b5206ef91d92a09848fea90fa306b86192e4978af8f1e76fb5d29283c3a32bf6cb57ccf10005eba404c900613e8b5861",
+          "sha256PublicKey": "3dc8ab595d8605bb3b865224fdd0187ba90c76c37807d4a733d6e980162e5ea1",
+          "sha256SecretKey": "3e70344c3bcfe8b7b91260979bbe7869622c49a34025645bf179ebfec845230a"
+        },
+        {
+          "tcId": 33,
+          "seed": "c157fea18108bab7fe31d996a97be4d2c95daa0d03c10569ef2fae825b8f46e8f1ae4fb967b145f13649b8e075d78ee19e2e02a6d42fde10106653c6f9f001b6",
+          "sha256PublicKey": "dcd515c4f6381ecab6e45f21e62a30a1fa73a09cb6af0cb0b86deebeee07b6ed",
+          "sha256SecretKey": "4af736bcc851efd39046ba2ff55e8545d9626c6c6e6c7b3fa12852208867a789"
+        },
+        {
+          "tcId": 34,
+          "seed": "80edff61585231407a381f48d7b190298903fa54b5ccd9ae45790475d5095a4effb528686f47f620a9e5bab769559f6ae97e719e002c15a9556ea94e73db2634",
+          "sha256PublicKey": "fb1720e44127d7f1b9b59c1c4e0258c427978da445dcce1d4c94771e4da55af8",
+          "sha256SecretKey": "c6b475aa39cf620caab0b33664802b1c3d964ead4f5d15ee6e43896dc6be554a"
+        },
+        {
+          "tcId": 35,
+          "seed": "0677f80207bb889e1417500be78802d80dbad28a5b2881a11d69bd59030ae675cba0f431f2619fd4722e94af1c9a4fc28652a1d105442ffba9eb64a790fbcda8",
+          "sha256PublicKey": "eeff6a9e7f23236647ff48ad283969bea79d5e2cee2fbf2b807bb17d169c891b",
+          "sha256SecretKey": "d39637314d9ee702e60abf89f93d318c63fd09ae79891085cb4cc8c11ab5df91"
+        },
+        {
+          "tcId": 36,
+          "seed": "a8df11d19423f4fb08153dadd3ff4b041b6422c03956e52a81cc4ebd7eaa7c4f6eaa71ad05e4c4ef64bd116933639ba6135b9aedaec3711a8c16b5591358b819",
+          "sha256PublicKey": "e5509901fe4d1748b15bf4c6f62bed156ebbd685b67ea580c2f81997eaeb1722",
+          "sha256SecretKey": "f5d4126361c5bbbb38965c6f0eb8adcd8c731fe9687c1b299c235002d6de4cfd"
+        },
+        {
+          "tcId": 37,
+          "seed": "05b53114d7238275820915b9a2662ddd118c5b6538b14b1c8021bf4927554becafe320b143948f212eb6dd76d745bef225542fedddba10256674a96744b12c60",
+          "sha256PublicKey": "876f659b36d65df381dc6c109a6a123d1d8df214651140fcfc710e31f5419ded",
+          "sha256SecretKey": "59cc8dffccf9b16316c4443793abda4dbc17d443d224a1edb32cb448ae0e54fc"
+        },
+        {
+          "tcId": 38,
+          "seed": "9e33411fb5fe3606c02f85584e977478f59b9dc4c287cfa41a62b5ed18e6515c345b87563f95c28ab42d9f2293c96388238d8b9f1c4ca7258a80b47889eb335f",
+          "sha256PublicKey": "9586f0e50f91d1908438922a9070318d5ba153ac5fc9e6082a1f34c032322b7f",
+          "sha256SecretKey": "3f5939d5127f152f28e864736dab321c046bbf859eb3b8782ef63a7b834f5219"
+        },
+        {
+          "tcId": 39,
+          "seed": "a5e7688433fd9d9ddc227876004809e55796fa33e682edfec3f1e299894c676844ddc33d59ef4288f0d02c7defed109913e997cd3d2a9e6925c17475858d6d08",
+          "sha256PublicKey": "d36942f8d565ba76ee7b68b4b3a3b7cebd1a29786cd06c6fc3197cd88204ec3d",
+          "sha256SecretKey": "41b35dca10d643f03fe734f2622c3f2c3129ab5a494f281f901ba44a583a2cc0"
+        },
+        {
+          "tcId": 40,
+          "seed": "296bf8be309f9d18412370f68fe6a572fef76a953132691a132ec4b8747df1c3db2d23a735f51041f732ab893e457f71f272a3add28fb84c122db340e1954bed",
+          "sha256PublicKey": "19fc2a83c51aca0273b7ddedc094513c225ef9c1502bba986f4385d25c16a997",
+          "sha256SecretKey": "d3344f0447642ee238b8e57e93cde4a01d78000b5b9a015072782b7561cc51c2"
+        },
+        {
+          "tcId": 41,
+          "seed": "99b0ce4dcaba873788eb53f8b99d7ec4f9f9763ee9bb529806b2e3ed40cebac0b5e8b498202629efde4a27a66701a0e568854768a35e5d4d49ee73f3a96682b0",
+          "sha256PublicKey": "dd9694407fcf798a51bea2801cc7f2b3e7de26cfa202f357600a20ee63df3a22",
+          "sha256SecretKey": "92cf9d005bbeb30bc3a50fc194b491dbe9fd12f41c5258d17c8b2e95a361f3fc"
+        },
+        {
+          "tcId": 42,
+          "seed": "21c866846f6efca3b9a2266113bfaf0f0fe5f42284a90e6573d0272acb708756390893d12ee7cf3e3d7f48add5a8e9a135a3316bc8028ab59a956c3eac392302",
+          "sha256PublicKey": "a6b60bd7261049789010b0c3317759db1573bd8c8bcd974fce253dbb6b3498dc",
+          "sha256SecretKey": "63ce051b4ae2d56f707b9d3be4aa44437f85d37ecdc92f37b6f07e884007da7a"
+        },
+        {
+          "tcId": 43,
+          "seed": "19eccaf34db7b9199dc1360868773f5b5a7ca174f6246785936ef9c27e467341a869d222d04454b846843aa6e289232cb96ce8941aeff7eb0f9a38a170009dd8",
+          "sha256PublicKey": "60742493859ac82ba058f63ac520a4000867a13aedb19f8f3d37c990844a89b1",
+          "sha256SecretKey": "66ae9c2225ca3f88be7e6163a307bcac1414d0307bdeceb8e9765e1c7328f212"
+        },
+        {
+          "tcId": 44,
+          "seed": "a6e39af434974110a54812652e5dff4c6ff93973f5c58e62401ca4e5ecdae422f80dec3c0bbe94e634d87b4859596aaba981a9aa7ed0c79220a6b3c87d76e920",
+          "sha256PublicKey": "3ded5ded36b919cd7153cb68dbb60753bf21bb354853a7b19626518342c91af6",
+          "sha256SecretKey": "e1788cd1936815adfdfd88d791a3a6f6e43d33d8ee0630b595e2dce1cd1a0473"
+        },
+        {
+          "tcId": 45,
+          "seed": "1a06564f6b8d5a1bd957c65d8b0730f9f4d51280dde3d08eac352f5fe8712f072a5e1bb29ce8b59bb3c8a7190d1d38c28b5693c160fd8636b9f23820280de381",
+          "sha256PublicKey": "835597940261f5bf3c238d168e31b78dc7f29bd0025f0db49fcf97ef838fc9a6",
+          "sha256SecretKey": "62957732646902d9e583cfd1e0a403a504dcdd8fec39839d03fed99c5e46d194"
+        },
+        {
+          "tcId": 46,
+          "seed": "962c8d594c094c92f0367e0f08345650784d9134cb04a7f5272bf2c36b72ad0519b0382bc982a26712c1d6716101c860cda483ba8308e1cf5756dcef715f54c7",
+          "sha256PublicKey": "b0f10b3c4b4ab365411d9ad92331db8b5dfd3a4ec00ef68da9287f41f437bea2",
+          "sha256SecretKey": "5286c700753ad755c0102bc1790506b8ea5e841899e5f43c52c552b4db7e2770"
+        },
+        {
+          "tcId": 47,
+          "seed": "1b281393eb8be7cf6019b337df740e19e87f2165f6c3b5542628494d58fb153d967d2c2b3fd4170ed2573844c58f7f499a8cc326968ba047545267029ab92799",
+          "sha256PublicKey": "c92d9e243710ea6502b08a75fb3bee7b3377742a8a7127e8d99ad47ad9b7fec6",
+          "sha256SecretKey": "b2ebdaa25f44c8a30fddfd4819e49c2253874963d1ed3c7ecf06350d81642b2f"
+        },
+        {
+          "tcId": 48,
+          "seed": "1842e6ab2d15ce9684640beea7539e7a6dea8a42cd8974c0e61f6ec870d3a78c40923dbd66889afb8a5e9db71d25ec97ed6c61758e706956004d33c81158f522",
+          "sha256PublicKey": "0c9bf6aba7b18cd6af0b39671900a36fa9bcf82aa39abf5a89510c25e3c06929",
+          "sha256SecretKey": "5dbe7a8d82d17366a0f639d48e4ab3d6f56adfc9a18d05473fffc31891bd9a0e"
+        },
+        {
+          "tcId": 49,
+          "seed": "65f820b9982a4b43da17a6daa599e97f2def8d1b4be0573bb7a032dd9b3b1faac74be80da3db359b1093df8e3dbf4e9badc1e3b5baf7194e06c495cec65cd7b9",
+          "sha256PublicKey": "94bd0d9c561e225f45d67f881391b0fbf4ef7db32fda659038d3b387f4cc49f1",
+          "sha256SecretKey": "f0fbf9868051711d7905763e2cabaed29d09cda1022d913df2e1571f2eda6347"
+        },
+        {
+          "tcId": 50,
+          "seed": "a972829490a4ed8ca265753cd2b3ce1acfcf42845052a3caafeee8ce86168526c63984da391e3693b1e664a604953cc600bbb500e22b5b2d4cbbb3c6389f7306",
+          "sha256PublicKey": "9a93712fb94e4c9dbb6d7c2c6c2dfa8739cc2e7fedec070f024b8203f80d8bed",
+          "sha256SecretKey": "23885bacb2d95fec9a86455b041e020db4af9e7516786fee86a9c0c6267cb8fe"
+        }
+      ]
+    },
+    {
+      "variant": "ML-KEM-1024",
+      "tests": [
+        {
+          "tcId": 51,
+          "seed": "7c8871d318c2c067887104c7e51c86d10f91ce1ebbfdc1c05584468e878d1114ef0634e59c78932b723a17fd4053a08b61ceaa9abef3b2b16e0d4babee33a2a0",
+          "sha256PublicKey": "0dd1df69dfe2385da4c63d10126fac981f52e36658bdc95e1c718c6a34294fc7",
+          "sha256SecretKey": "f0b9dd13cd09c85eccf703eb9df8f5e9576d21a8c6e30225e18c0021384d043f"
+        },
+        {
+          "tcId": 52,
+          "seed": "cd659c44257ffb2ed8a6e6b6870913318190cdce705cb1ed4de7ca4464a566bdc00782a62ba4cccdc05a9e1ee8e17e5f9bffd9cb6d798d500cc8e9f14dbb8877",
+          "sha256PublicKey": "2ff887ec63c61ef12c7f048a8ff7c0ba8a3fbe629477497a45c5582fb32e316f",
+          "sha256SecretKey": "317aa3cd6dc97261d471c704c08746b85f6304eed14311e20aa1fb3b30e3aed3"
+        },
+        {
+          "tcId": 53,
+          "seed": "ed7c6ac984fd503268ae7bca690c37ce70ecccd39c17fcc472c8befec797b0fee92de587b66abbc532b2b7d03b4e69b3ba9e304c68a270d20321343fc383e420",
+          "sha256PublicKey": "5ce66520bf1f9c442f83a5fe54df0447df983073a9b2fa4885e846af3bb06368",
+          "sha256SecretKey": "50bed9ab2dab302515eb1aec04d99f4e3e0a08602cdae461dfada752ed4d07dc"
+        },
+        {
+          "tcId": 54,
+          "seed": "d09815d0e6b69bd9755c1bf0ffae12d65dbc60c8fd41f5c52ca6e6bf210bc2016d262d08c0b5c856b8395f09a98b50d395b2a783b3e5c0fda1d686ae0d5312d4",
+          "sha256PublicKey": "ccb973192249ce861826aa0daa5923c91f331f4f001c8cb3a0a73758a0b410e4",
+          "sha256SecretKey": "548994c7660bebc25deed5fa8dd13ad34e9301be87a879b2b343a575b0a012ef"
+        },
+        {
+          "tcId": 55,
+          "seed": "b746de354037ba3ab5fc7f36abfcfced616cab97d9e9c327eec6f5a61d555d6e799d9325b3b7ce3d3fcb292d90aa5dea5803b781f7b8d94a6b91ed0f75f906df",
+          "sha256PublicKey": "10b7acaf2bfadc46299d618b604a9ad08adbfd2ccb1d1efff773e3040423d76f",
+          "sha256SecretKey": "35512a30b4fd6c1c0e769d85c174a515b9c253d3fb59c07e49fb3e335d1060a4"
+        },
+        {
+          "tcId": 56,
+          "seed": "a3e3040b6648f50633aa38c6622b4bc937184bf726c3b66225b41d5a7fe19dcb46b2a7845c32a8d2097730a3c5371c55f3f2a57ff769c34b68613e0e1bff7d63",
+          "sha256PublicKey": "0efeac7dd483cab0d1793b659a6946e3bb98792b1a53c0d8c38f1a29ced6ac74",
+          "sha256SecretKey": "eb2cb2e93e7f46f9b08c58a882141d9b673fa49103196947838034ab6cdde8e4"
+        },
+        {
+          "tcId": 57,
+          "seed": "eabcb248065acbfa7451a22b77dbbfab9c5748379255c13b45c0fcae5063715caf5cbf3024489566e67c267ff6ea580bf6ef3c1d13e35eaaecd6909cc0b1779a",
+          "sha256PublicKey": "22dc05402fe4692084aa3d61095591fe47402ddaa56a773701e0577ec6e04025",
+          "sha256SecretKey": "86278b22eb85157ae3b065439216dd15404d639c9d59b3a51cb2c937946c21d1"
+        },
+        {
+          "tcId": 58,
+          "seed": "1036c502c1c39afb4a201c19dfdea612487592177a15074a08ff4822589d317d49b985bdece3a060ee43f19729c5566191a7f2406a68bb96f4b1e56124883e3b",
+          "sha256PublicKey": "3a872c350e6b2663712d4d1aa61703452d2bbe0cec27b9c8571629183bf4a7bb",
+          "sha256SecretKey": "9279125f5c4073ca10c90a85b58b3e7d0326d34ef4203c85578bcc2774392ac6"
+        },
+        {
+          "tcId": 59,
+          "seed": "9f686310e11dcfef64385e84ec12c037676726f75507d0a8eea45a28dfa7c04e55198faf2577003ae0edd40ed38c0e7fe9541c45dbc2212e178988e157afdc38",
+          "sha256PublicKey": "29b34a8882084b7d08b56d2b0c9d2ae394208d1d28d7ee3223af0ebc390ea05e",
+          "sha256SecretKey": "6027bcdaba87628ee49881ee7fa763987aecc4d3082f4f8a0f77b648377b4cc0"
+        },
+        {
+          "tcId": 60,
+          "seed": "5d340f40699be6997e132b82cfb505f11cc8db03eec8177af8d750621a5a2a8059a944c0ad952f01831fc3d950e7facef85f15a0d377dba1f4bcd6999c6ab942",
+          "sha256PublicKey": "b3de1550e0e1c7b3379d3474b26b3c9a1b009a66d31041bce9aa5a0cb15c4f32",
+          "sha256SecretKey": "9141d2c9578fc46d76fce55d558fa7c779eb0d6e2e4bad8fb05ad9906b545ebe"
+        },
+        {
+          "tcId": 61,
+          "seed": "ea50f8cf6390de2414f61f300e07984ede69fcf9f0cf5e195e7736b85a497f21683ecfeb236a1411342e1e07bbe8eac03e18d8741fb6b6ba3b1b3977a2135233",
+          "sha256PublicKey": "8e2c46056a9251ef32eb5ad5a24479c8c9bee8dcf6cf4407b9b90503dd52974a",
+          "sha256SecretKey": "432b925a72c601db2121cd014a7fd8a03b3cea700fd2f86a1b59b28375677ede"
+        },
+        {
+          "tcId": 62,
+          "seed": "67fc5faea3fcee5a226ec55cdd92b589dd079e1212488f4b0ad41bab97f5f53e6bebc134bdf3af605ed71a7d5fc382de6bc2eb115260f028311da2525d4c313d",
+          "sha256PublicKey": "82079349c186369a22c2c7ed6644d5ea8f750b5ecf65ce53fab6837ed3e42864",
+          "sha256SecretKey": "6c0976c401d1f706a8abfd6ce3bc4f82b3ab9dbebb11f959dfe35e7e495b0385"
+        },
+        {
+          "tcId": 63,
+          "seed": "afc1052618e899da8b6528a66a16656be86e3583c8c9d7b38bf108241a0e81394f826c83cd1f05a0102821175fca69015d547f193c80fe1c45d3461d88a903ac",
+          "sha256PublicKey": "604ef19df6cfb8bc89b622e0ac2ab0098ded6376f8a9d97331ea4061a40e2c45",
+          "sha256SecretKey": "93f7f5f40c8569b9a4ad06ddede4d6437ca6639bce1a652e267c58684d056450"
+        },
+        {
+          "tcId": 64,
+          "seed": "5d78c65fbea8a6aba6b8f0960a0aa78e2be4067f9473b65cddead4e580bdc7c2ee434e6c1daa2ea00b589a4de87e312837e7bf627b16dcace4e40aec49b20440",
+          "sha256PublicKey": "12ed958bed1ac84740d6645e7a40bb92d041e208f7cee043df0a076bb3e453eb",
+          "sha256SecretKey": "5f1c4b4e27c4f7bff7d5a94129276cfb37ff63b9aa7506c553634ac6b01533f6"
+        },
+        {
+          "tcId": 65,
+          "seed": "5396167b08611914ec4b31cb92d45db8f756de5af4053350af37e96a590bab96ea6c499cc6b1d241d6f640ba84668203c5c97e2c2bbbc49d32dc2ddaa2f00b2d",
+          "sha256PublicKey": "15d382b60b6400d7991733f661347c12f34ec4eefb96e14e9be28e21ece16405",
+          "sha256SecretKey": "d8efd298f423e5fdc0779adb1c9db3161929f80ebcf4f57ff01b1c8c4f8d0835"
+        },
+        {
+          "tcId": 66,
+          "seed": "c76ca5364b892bae8bd7cf8b232a8c82114d54d0b3ade171d740ba1e102bac42bab8daa91c6010db23547fe7b5073c630974d33c3d8760a115c2975c644e020a",
+          "sha256PublicKey": "14b234dd8b2ea8446e82a225a4d4b7bcc7ffdbeb20e72a5c118a00f92bf69d68",
+          "sha256SecretKey": "6ba07d9fb21425b8a880e660ec4365b1cf5e562c5ed4a73453e7277d76b85f36"
+        },
+        {
+          "tcId": 67,
+          "seed": "ef9a503a2a5b09d9bbd86564462953bff68f623b5684d49ce53154871f2ea931471a5e43e1fa741fb18a66d10c1e4e66512d9612033ae54dde31349e7abb6421",
+          "sha256PublicKey": "5d896be4a698d93687042f1adee3b1bf2990fb3ed5aab57d7c4da20578653cbf",
+          "sha256SecretKey": "d7175f91053129520fdf90304c742155fc3be5f20f5eb83a4335a06d9c69ab97"
+        },
+        {
+          "tcId": 68,
+          "seed": "94f0ed89f86ecda68ebe09540975a1e88b8781d911b344486cb95bc82d670a7abb9f20410965a9b20ba0005ae375e9d716d18d163f5df6b532f6eea120d9468e",
+          "sha256PublicKey": "8a68d7ac12e5bb8f7a85f1afcfd53acc2a9243da8fb202f017a3dea1f677f19b",
+          "sha256SecretKey": "ebfc6873c379255cb8ed38455b7ede6925f0e748b125f33fb365edcda330b874"
+        },
+        {
+          "tcId": 69,
+          "seed": "6f3351bad5901575c94aaebbccd88319c48fac6d0fe6572c941d04b9191d2136683c797816529698168caeea9359f1f750a959b2b12318e9ac680d6c292c0178",
+          "sha256PublicKey": "ea80ed92a01022b54b8dc4ce85bbac23a3c1bd5109d7edde35b9bac9b63dff77",
+          "sha256SecretKey": "397eb9c9f8f258e0f11116ebe373bbe7375e602937894e7ffa4172b90b457df9"
+        },
+        {
+          "tcId": 70,
+          "seed": "eb25206071214bc918f0730271c068ad2778f8c832e1638b4b335509bcc751d1da8c3dc870a957648b1ef2b5ec3b5b86265f1aae1e0bc929ee9009c885d7e70a",
+          "sha256PublicKey": "abf6d518a28e70fac4f70a67f8e7bc3879bfeb0efe37bb8777047d16d7084853",
+          "sha256SecretKey": "fb524f54fdf4f2b3c3887b843239492a894a87ecb1dcfa674c73bd7b6d46dc8a"
+        },
+        {
+          "tcId": 71,
+          "seed": "6719928ba3f8c84310bc64ee0f7620cb0f6ac31b1fdb5a3bf4751a98886575ab724a1d035532967c88086f752aec602a33c006e5ab0f23851ce8be3974504b80",
+          "sha256PublicKey": "8993ca572caae3d093190846cd164410714230b77f4e92aaa0707e235d086d14",
+          "sha256SecretKey": "e7f47d91a2b620ee82fc5dbe71a40f791f66bbceccdb09877859012bd05272ca"
+        },
+        {
+          "tcId": 72,
+          "seed": "463111fa92a98b84ad02b97735e8327686b2d8bcdf068066132159b1fcae3c9a640af606039532c110fc4c5c293550703b848f944a41433c37158fc46b9b81f9",
+          "sha256PublicKey": "673a0be39ab95d8a5350cae15868cc8f52fc94de9ce8a1417f8fb27f6aa4c9fc",
+          "sha256SecretKey": "2db4f9df650a8fedb13a284255cfa3d8033d82d59145f9ccfc96b0f52bc82a77"
+        },
+        {
+          "tcId": 73,
+          "seed": "7c89e4c2449de8124d9877ac5e80dff9d94ba4eb10659eb5211c134d616a60db06c324df553ac45a3190e2409a8280545a40eac752673aa1693afc09f719a32f",
+          "sha256PublicKey": "3766fa065f9790e0e3a05f90d3d5621ae10bd6c1c879c1e2069bee336cef2bb5",
+          "sha256SecretKey": "da7f5b818c2aae672eb4431860a586d5879a0c016e34f18916cb6431412865f4"
+        },
+        {
+          "tcId": 74,
+          "seed": "37f027a28ab91806540684b35b8a052730150e46ec8975038ad243b9adb5c8c9375ccaa204cc97d841ccd31382a3f4e08832ebc4487f7102922c6e219159d327",
+          "sha256PublicKey": "8c51e5dbff89cf0df4807da9ded1cf08fdffceca044af96467582d6f5b6f7a24",
+          "sha256SecretKey": "d2dab304c675a34eb805086a8a75e489d0f8945a129494dd108609ec3b12e78f"
+        },
+        {
+          "tcId": 75,
+          "seed": "2a10e009e654f118eea350b3342fb8dbd66a9f2434887e5aa7797aa4d0bce08f7f5d5d48863355f728ec09761380c4e635bdcb5588853c8858673c3b4c1905f7",
+          "sha256PublicKey": "d75ca1c953afc90a6874d783e2b05c7311f3a3348c7958c507adb146b23166c1",
+          "sha256SecretKey": "2ea2184f706dc3749c7e768b0c39b4b9cdf7edb605e29d9ab416b4af0170ff19"
+        }
+      ]
+    },
+    {
+      "variant": "ML-DSA-44",
+      "tests": [
+        {
+          "tcId": 1,
+          "seed": "0b12fa1c4d28bc2ee27d7973ae400991b26c7d97497b4f4eef66d2d945bdd22b",
+          "sha256PublicKey": "a7c7d2055af14cf83f371b775bdc826a1f4c06ff753a141a9e99d15ddf27086b",
+          "sha256SecretKey": "502286ec7f96bab99160a05371903f64c4d01eff35a2f45fb35c261c7560a029"
+        },
+        {
+          "tcId": 2,
+          "seed": "21af7298d287596664e79a241a173ec07d57985a32378df23e3a345c79ffe3fe",
+          "sha256PublicKey": "e3188778938f475abfef7ba8e2e8b7e5d140ae9d7bf6e95d2182894c1c5d02e3",
+          "sha256SecretKey": "e7f1f0e5945079a3d50455e0bbfc7c6d1177261d251dae954fc4ced8a85ce18e"
+        },
+        {
+          "tcId": 3,
+          "seed": "ff38d4029f9aa035d85a61d7f5a85104a3638ffd3aa8784b7154e4e57667b677",
+          "sha256PublicKey": "67b797e5e2a61fa0f19f5b4afc1cb40859281d2a43f005a49a82c572c18f15ed",
+          "sha256SecretKey": "60983c98382f8c70c6f3ae90db1904f444bab712fbb637a5d91e548119641293"
+        },
+        {
+          "tcId": 4,
+          "seed": "70e87711162f505bde3e9439ba4bf825ba87af04e57ca56e4b76b12b6904ffd3",
+          "sha256PublicKey": "55e96e098ba6c3ddad1f8761465ce64fbee586056627e92ae67db32fc34c21ad",
+          "sha256SecretKey": "a1bfdb2c24e23fc8653d9b5a0311b8591b2caecc7ae95a65efe8c2274f5296b1"
+        },
+        {
+          "tcId": 5,
+          "seed": "c48b7cb9a520ebe24a46398f48c28a3b6d0a45364232827dbd4b3d9f2c01a92b",
+          "sha256PublicKey": "b56329e3c9d07862ca49022acf9f804bc4bac4ad067e4b75d3f4f8c51a88d180",
+          "sha256SecretKey": "7a00eddbf20a78bacc3caf771cc8b50e8cd7499ea9a53f19261565460bd3a3cd"
+        },
+        {
+          "tcId": 6,
+          "seed": "ce842d155fa5e46eb8ad0f2366aaf8b9f9a32a3ae4a6e5f2a0dc5f898ea38f5a",
+          "sha256PublicKey": "490d89146bfc2b3fa48462462d142fe10e408d1d4f7163ad842371efe369ceab",
+          "sha256SecretKey": "615dbcd5b5b7196d0383bdaaa396574a3b2f30e310da70de6d7b02af5fdbd40a"
+        },
+        {
+          "tcId": 7,
+          "seed": "dd20e849affbd62dd00af6635590e21fe79bcab69bc6b99627fddfc5d4860f07",
+          "sha256PublicKey": "e84c8b9f93399710e6771097b0ef9efeae219b2d1b273d9953bfeb078ea38e09",
+          "sha256SecretKey": "03306d1af563e0272efd22604275caf08200b441ee6e25ea92f4866c581018ef"
+        },
+        {
+          "tcId": 8,
+          "seed": "0003a61db44ab662f13f3b6b8b2438da28816adca1e8ecad7b5a762890b9d860",
+          "sha256PublicKey": "5d096e1b2b5834ceb94a584da4ecdf24b9d0b0fce1aa3dc6c6e345a1eaacd050",
+          "sha256SecretKey": "1b0339f2846e121db12f05ff416332c3cad9acd8aeb23ea65b3e4f76451162a2"
+        },
+        {
+          "tcId": 9,
+          "seed": "b3623b5836c963436f0070d2f5cd7be105aa09d028dfc55b7155528a277679aa",
+          "sha256PublicKey": "399fb2970038ba20228c7283784aa3fee226d1be5ccffe44dad32781c4bda4b0",
+          "sha256SecretKey": "a1ecfcde1d40e9811f6d70757084d2c84252a0f644c70a4b71709239bbdb2ab4"
+        },
+        {
+          "tcId": 10,
+          "seed": "9f0f048b614050b2b6e3eea626aad677e435413cd90464cad9cbcf5056ff11e5",
+          "sha256PublicKey": "2d07b6268631b5bdd0962cd5f711e7d76bb943ee86b94d0184ac60c1b574e4af",
+          "sha256SecretKey": "858442ccafaea454caa2407c24daed18c3699a3b8b0700018f3b6959f4603c8a"
+        },
+        {
+          "tcId": 11,
+          "seed": "3bf0dd5127539b6c52556e058ca963fcda277b11df0a4b7382093a6546e35856",
+          "sha256PublicKey": "000341902674881b56de088fc6ec28e7f4bb808c9dbf856ca8d2e90416d8753d",
+          "sha256SecretKey": "904432fce50e1b1e11ef3e067707bb3cece183bcbc4f507870bd952c2f19ca95"
+        },
+        {
+          "tcId": 12,
+          "seed": "e3b5b214803301635639af3041c6a06037f6975d63e047c8b1506ab5c279f9d7",
+          "sha256PublicKey": "d1f4d701666979e2db3d39c6a834693245e2e4bea476b679480efd37aeb8cce6",
+          "sha256SecretKey": "0f91ad85b1e24202bf2a398936b1e0a39bf72a24de11f33f7c6303ef590a5472"
+        },
+        {
+          "tcId": 13,
+          "seed": "4c6bd3fcd5c3e0ad63f70ed0f32a70cf7e3caccdf95d234926b8c2964626c24e",
+          "sha256PublicKey": "a59554324cb1f1cd654c0e4aa58a2055e83d525146f9af5413dc8084bbcaf613",
+          "sha256SecretKey": "6f283a19e2de0e748d80a993de519c00a50dbf81939ad136b48c98561ff16297"
+        },
+        {
+          "tcId": 14,
+          "seed": "71349572c941d39ee8521b427d5fb9e5cb9c623f99c98a3ecd00653caf83607c",
+          "sha256PublicKey": "068929a73aa0d9f361eb468ca8a5741831cae436391b7e2a7ea2a35316d0e60f",
+          "sha256SecretKey": "8e01f9f43be2d50558b2d503aed5a36b83ed0f9d31f1fd6d14ed52ac490f532b"
+        },
+        {
+          "tcId": 15,
+          "seed": "3483590d4fe916a102c7e098176757854b9fff1941bd3bcb5e25306dbd6826cd",
+          "sha256PublicKey": "e2451d34b2cb95cdc9a9d2dd7f0b0632c411cc1f4081f7a904ae79e5127b69c8",
+          "sha256SecretKey": "e63a8474e5a31b44f37cf03a5dbfd8127cb51a33a50476ad75d820e1a07493f1"
+        },
+        {
+          "tcId": 16,
+          "seed": "8591afd8e5a79903a3cf78468eab701cc8789a74c2c843075961ddffe32b44ad",
+          "sha256PublicKey": "0b720dc42c9e8ed506c21449d0d12427fffba4685bcbbd1c16ea80d7080b3baf",
+          "sha256SecretKey": "d1d972b603b0a11301b412dc67971de69855355925e8de573ed1945f8bdeb63d"
+        },
+        {
+          "tcId": 17,
+          "seed": "269535de00a2770aebe568f03df0200e6d516883c218bce9413bfaadd44e28d8",
+          "sha256PublicKey": "39c34190ff01e4cab194b7ba39e7d6f15e06a965135d1616a1257f21f14360a2",
+          "sha256SecretKey": "112dd9c7c80779f1159725a82d4b7d200790497613691ec9e325e19ebade2008"
+        },
+        {
+          "tcId": 18,
+          "seed": "f1aec216dbe8326d2dcce9e4c906976c0227d8504f6a59e9ab11c6320fa4d6d4",
+          "sha256PublicKey": "e97807ee074ef56fae7978094cda119d9be92dc9db5144e06bf9635809c80399",
+          "sha256SecretKey": "060c73c901735fe4080234266f2445558ec4b05038c5ac33f6e64f7ba7b38694"
+        },
+        {
+          "tcId": 19,
+          "seed": "c54d6a8f00a4492df67f6cbf3d48ef6081194a96721ba0c1553bdcfd9b51d016",
+          "sha256PublicKey": "c4357d50115c16e2dd982453ec51a5e9e6d95f6ac0f72a61093c884f5748dc66",
+          "sha256SecretKey": "b7d385b89705e5e7b70d7e8fa41dddc2da4ad815c5795c2677f47d292dcc39ff"
+        },
+        {
+          "tcId": 20,
+          "seed": "2f70797019aaed7982c098c77450c16a9c5e5ca3343076579102f49c7458ed69",
+          "sha256PublicKey": "a7481eba92e8a582b90849d15aed0012c92f50ab2ebfed6dc5812595fcd7f73e",
+          "sha256SecretKey": "260d0f96d67a049dd9c4a099a2c2bc8a6bbfc766ff0d0dea9b1c4fedfcfe886c"
+        },
+        {
+          "tcId": 21,
+          "seed": "f73a6081da0e26c03fc83aa741fde00adc59f214b222a6abbf8fa7ac65dc7ca2",
+          "sha256PublicKey": "6a35af6e8e027b90c49b18a764e7bb319f8763c8cd4ec198d80ea8e97b843113",
+          "sha256SecretKey": "aafc0015b13fd9a0c324ad40c2767a0c7412cd5af509a3549150fa2f3e302d64"
+        },
+        {
+          "tcId": 22,
+          "seed": "28262221cdca7ba06fc7364a14716f97c4ac60868fae47ebcfa5f7ad2821a2be",
+          "sha256PublicKey": "d675006914d0364e3f151cd4e2bf1a0b1906090dedc59e962e8df50e6d9f5622",
+          "sha256SecretKey": "d8e2bab7d8fde081fb746b16d66b4f12e85e8a2c9377c8e4767e94c7447978bb"
+        },
+        {
+          "tcId": 23,
+          "seed": "6c9b3997ac4117157deb3c0f630252c6a181785a6011d06a9da43f8eda50026c",
+          "sha256PublicKey": "f5b99c5dcd36b560647bbe988944220168fb94882acac4e20f251227fdb75b58",
+          "sha256SecretKey": "197ed7ef4b16795262a7dd0f2abf1ebde65c6b5b5d4f7539c88cbef2b1e9e61a"
+        },
+        {
+          "tcId": 24,
+          "seed": "aede4de4efa7b50411cc1be88efac351aecb24d10edd28c48ad68ad6942d0006",
+          "sha256PublicKey": "a93276efddf7ca26a29f336034307a04dac620c7a578e02f785e5ffc60bea6b8",
+          "sha256SecretKey": "0a24f7ccc9148d89c4d92b6f527098e8c2c5dea5cce98344c7e7e83c801cfe4e"
+        },
+        {
+          "tcId": 25,
+          "seed": "57c63a38b46d5a50a9e0d1bc9c00be36672071d30565549b9ae69af06bc36555",
+          "sha256PublicKey": "acf0dc34275502667d0e235ef3d18bf87ba36f2d0cd6750b24c80b3babee078b",
+          "sha256SecretKey": "598faa167c1d270c103fcffc05c438c8c1f18582ac32407be87ad5a83c1b789c"
+        }
+      ]
+    },
+    {
+      "variant": "ML-DSA-65",
+      "tests": [
+        {
+          "tcId": 26,
+          "seed": "89fa68c4fb91ef4b99881feec9c101b9b58387d20ac49067fcd0948ee63abdf7",
+          "sha256PublicKey": "2e1ce7bf4fa9e8fe95222ee73e72656b3fda0c15b5f0fc0f5906f4a20254c9e7",
+          "sha256SecretKey": "62d32c82bfb6a82dd8f657c3436b52cdc3101fc93df813d15c3ae6fd35508ad8"
+        },
+        {
+          "tcId": 27,
+          "seed": "27ccee12fe2bd8bb77367ecd5c81f479c095a190508fb17df51d0b1cb5454772",
+          "sha256PublicKey": "49962f4f7bf85e6d002861111a38052d827a09a86f218002de15a890260911dc",
+          "sha256SecretKey": "8b8fdc6513553ba7455ce09826e1714dbb14884252eeff69a760df2a64f14158"
+        },
+        {
+          "tcId": 28,
+          "seed": "c2d49092e5f46f6ff2850e02456a8722a261111089d3123af6781787e9ef1b5f",
+          "sha256PublicKey": "d5d3e239a8418da1b29845a569c0efcd5a93cdb5d889f02ba34ce7edf4c73198",
+          "sha256SecretKey": "161e43350d423a4b5835c1cbde426624d2f84dd2dc05cdd1742c60fbc22c8a88"
+        },
+        {
+          "tcId": 29,
+          "seed": "d6bfc9675554b24232733b8613c6e453c99fbe6bdb6a5f36028feb5f834a88b8",
+          "sha256PublicKey": "5089f116c3cdfc9e7e6781a46405463519231d6bebcf6d3c744d355b92c82375",
+          "sha256SecretKey": "ba1bda7c0bd5d64def8082d875b8d5ade36af91c29b4428500044a5d8d8b16b6"
+        },
+        {
+          "tcId": 30,
+          "seed": "f9fae18b4ca8c24c6f6963a124aeec53e68ddf12bbe45308583abac0784825db",
+          "sha256PublicKey": "32da4e9b26ad6d2bef4bb5bb5bfab4958cfdccc8b75767ea3b8b550d37949e7e",
+          "sha256SecretKey": "8d026cb76cc63212d20ad0b72d2f3d0fa0facb462f71b37d25184a94ec070d19"
+        },
+        {
+          "tcId": 31,
+          "seed": "76a6e7e3208f1b34ebf492ee865d4c0b08fffc183a91050b9510069db695e998",
+          "sha256PublicKey": "c78a0293c199a7de79f357b406474e4106895e720a2cf7aa41c5c3fb13d21195",
+          "sha256SecretKey": "b78874753e9ae547e9e4d587c789322e892157d3db977a6e41fde186cd68e2c9"
+        },
+        {
+          "tcId": 32,
+          "seed": "e9f5ac73b3d84453e32f1b9a4ff59c425183bf51309e52489010a998ecc4bda3",
+          "sha256PublicKey": "bbc8532b08a30b548cdae388abfef56af279de59b55a5b18d1663e732dbb3d07",
+          "sha256SecretKey": "684aeb9a696ea7a88e6b5b0106b3d44e7d4781fda7ba8368b5e508fdf56505fb"
+        },
+        {
+          "tcId": 33,
+          "seed": "54d318aa1c16db54b1cea4f5d780a063b16605f450036a3870415496ca33acb3",
+          "sha256PublicKey": "3f2704d9d7a7aa9ec4a390323ead431e73ba9cf2e5391edd1b9b385534b38521",
+          "sha256SecretKey": "926a3ad1eab0d28d295f877ea8e4f67744e120d29b20acf0f1e50218c199b7ff"
+        },
+        {
+          "tcId": 34,
+          "seed": "4b3db49986a49db468c8a779300b52f768c98c71930e8c687d0d21d388420cbc",
+          "sha256PublicKey": "3d3c76405898c77e1413c67db18012adee3cc4ba721e1fc4ad1eb4df1a55892d",
+          "sha256SecretKey": "2405ac50d2015562ce51674a5cc060c8a8d11863f6bc72dfcf86fd63057d0bd9"
+        },
+        {
+          "tcId": 35,
+          "seed": "20181e8827e307793953a068621e9dcc011abd892be27fcbbbe22af10918f226",
+          "sha256PublicKey": "297910bf24f6685ac631a80f9faa2cbc1320196b0bf7a6adcfaad219296a50e8",
+          "sha256SecretKey": "2e527f961bd67c5b62a233db17383cada46295f291651839e4be1ca41313abbf"
+        },
+        {
+          "tcId": 36,
+          "seed": "58807c3665df887435849c0912a2a73a0f1d253de5072689847f22729f592129",
+          "sha256PublicKey": "5f5dcde12ee798442111637e3bbd573bc79a51c8801ff4ce4a334989c7f09324",
+          "sha256SecretKey": "06e91720371b04f68a65f1743d552e728ef0b8554f97944dc88a0165e68194f3"
+        },
+        {
+          "tcId": 37,
+          "seed": "80a668ac03139afb64d07cea8349b12afa673bc20c78d4f003600f048c3f157b",
+          "sha256PublicKey": "5a89a63637c8f70fd3e1d8df31be30127b462125c139d05f46a73384d095c2c6",
+          "sha256SecretKey": "6c222cbcdf3821fbeca12b9d94e390658af1836b9072b7ae20412b336e4e284f"
+        },
+        {
+          "tcId": 38,
+          "seed": "78ba409d9766ba6b885820497162494b5ed254d3dba9d01f2b3b92afdea54e48",
+          "sha256PublicKey": "ef562c79aec492904c7fb2a77cad75273ad5cb37ad9f350891670fbbe61a7a6e",
+          "sha256SecretKey": "b7afac7159e2628047be6470666ca27b73103fde5564d57b99d4c2bd1a7298d4"
+        },
+        {
+          "tcId": 39,
+          "seed": "aa6393231779fc9550226c85ef5edf48e2f53684de5ced259f810fa16e845db3",
+          "sha256PublicKey": "8dde0431a2cbb7f37ccd25accb64e143d66eeac0dcef4927155e7c1ab6eb34eb",
+          "sha256SecretKey": "4daf8d1e77c91cb52b72b97b845e17b68e97e59e21a9026754cfcbc6272ead44"
+        },
+        {
+          "tcId": 40,
+          "seed": "fbfdadb74f6599bd39ad2f6f1bb3c14bbff8841cf7afc4eb6bf9bffbb0d6cf5b",
+          "sha256PublicKey": "88f8513a791ab462029b70ced9b824ef54b213ef6a7864bc7bca6cabc822723d",
+          "sha256SecretKey": "b4d8c721f14ad6d17568efcb315207f40fb8f96e022aecacbb174278b583a15c"
+        },
+        {
+          "tcId": 41,
+          "seed": "25969d6ee92a10d43ff0925e4fce4f4419e1ef2c36f6270fdab8691ac6725609",
+          "sha256PublicKey": "8a11c2172e700672b27de2ad813c7f4cf75cb3d86f489b584bf9bbda4b9b2ae3",
+          "sha256SecretKey": "5a54b63f3802bfc2e96ada5ee0a5523f9614b5a09f8cc0d37409b2effe2b067f"
+        },
+        {
+          "tcId": 42,
+          "seed": "716cce3e0af132667645af91dc84f3a46ad5a4600724eb35830c7652d71c6a43",
+          "sha256PublicKey": "d537f51818b0b9f941a432e45afcdd336db8918c6c8208af01daf9a2063dd0d7",
+          "sha256SecretKey": "e142fdbf2687a4368f47fb1f6e6c42ea42ae09b17403da3ab437b25eead2b4f8"
+        },
+        {
+          "tcId": 43,
+          "seed": "f98b8acc90bf7d889040c5dc1413de04e661e5e48747d481f68348fcc3a4a840",
+          "sha256PublicKey": "7a49b2e0dbf1f48ccbdff556d11c57e67d4de8dcaebbfd4797a29e3b11c94837",
+          "sha256SecretKey": "b82368b811cf8cfc45e63859bb9309047534a59eb78cdfef2f31eb96104a7429"
+        },
+        {
+          "tcId": 44,
+          "seed": "3005f7fd77c5d3162fc75cc7148fb331c9d81229b6a9293f143ac56d696e949f",
+          "sha256PublicKey": "000ef72b8c2aece16666d4e9c680ca91abc82ce197dd6d1e5aea65ddf4a47ee6",
+          "sha256SecretKey": "3e51a12d11be5c944dab12ee6e963c58ddf472aa2332f4ef1bb059ee8956588f"
+        },
+        {
+          "tcId": 45,
+          "seed": "b4e3867d36d4da44157d09542fe3a65c34cd352b1bd980d3e809d0af07f62b6c",
+          "sha256PublicKey": "2c94a614c0c36761ed0da59e28e1a61fa0b2adc27f8215af4ee2b579fa0fd64b",
+          "sha256SecretKey": "79d0810c8fd0df1d087c4aae5d642558bf8a6053a2073226a9e77e4de8fdd5d9"
+        },
+        {
+          "tcId": 46,
+          "seed": "87565cfc6990da44fe362b28e6a78cf12aa2db214f2a14deb179ca5945b616de",
+          "sha256PublicKey": "08233aa3b24d7e2ca5ac5317ce45f3fd4632eb459391b876e2baeb6a0be8398a",
+          "sha256SecretKey": "b7df4021179d15b13e6af4cbd791d45986e61bf224fa26c66f0fcbe93ee274ac"
+        },
+        {
+          "tcId": 47,
+          "seed": "7150d647561b665fed53c5c048d2f98804c3d8630974bcac072082bbb39f95f7",
+          "sha256PublicKey": "5196d3cda1046cfab60a137f1557c1bfd2fe08ce9feead1a8fb4a8ffa791f6a7",
+          "sha256SecretKey": "65774627e78d1fd458c4822f576b55ed1b6f4e759ddd1dcd8e65318eee0c1eb5"
+        },
+        {
+          "tcId": 48,
+          "seed": "075da62c712ec7982559ff5881caf769786ea550a29b462fc444798b5ee16ef7",
+          "sha256PublicKey": "76dcdab74ce8d3f804013377fd6b6c1bc95c617ab50bb43333944633d929c36d",
+          "sha256SecretKey": "d6bea050b25cb2aaf9fe4a7d2e9a7f13bb5069584e0737c12f5ca205e1d5f5a9"
+        },
+        {
+          "tcId": 49,
+          "seed": "24b1f0768182aaf406bf57f097e49eb608f89189e38264b24b11148fe8752f4a",
+          "sha256PublicKey": "684118395c1ea21a3e0baebe5beaeeae895f49192c57e8a7224643049c3271ac",
+          "sha256SecretKey": "188596e39767110d11557819a1257e999a2b5cc50871eb3c2765b9f70343639d"
+        },
+        {
+          "tcId": 50,
+          "seed": "6062322d961a19858409b169d1c93c28bc237a076aa2ad08c590ae87311c5552",
+          "sha256PublicKey": "c5515ae7a9c9bf63fc3731640deb9eb47c6f3fe045da3ccb45497a18ac9e2a81",
+          "sha256SecretKey": "427d2bd2dfa59e829fa5dd05497b3ef1a158b0dda2aa307448f7cfd57b38c8a7"
+        }
+      ]
+    },
+    {
+      "variant": "ML-DSA-87",
+      "tests": [
+        {
+          "tcId": 51,
+          "seed": "8998d24ac3c5bc14f7a882db264ad148bda19ca0245b5ff3619c23886eaae8e8",
+          "sha256PublicKey": "50fd0cb1bdcec5db75098c5acfd140cd0cf09ebae89b761fab699e549b81f8ef",
+          "sha256SecretKey": "5a4eab3182818d36036fdfc369f8019d136fc404e687f40f65169b5606132ff8"
+        },
+        {
+          "tcId": 52,
+          "seed": "d698fa936dab984ba0edf571fb8bb036d6a2752e0f933b2d88e0ef547db30e8d",
+          "sha256PublicKey": "3990a7742c381a9436079282de1334249713b2a158a3bf7399851c30b50d4d2f",
+          "sha256SecretKey": "70db127851724b15f5ff9353a7a925f8eee2d6142f6eb456c6130282d3ddbac6"
+        },
+        {
+          "tcId": 53,
+          "seed": "0b9be8ee4b9d8d41abef5f6ca7382b9929b7c528130590d24770d3dfa85d11b7",
+          "sha256PublicKey": "b68f6af17438303125ea132dd73ec8ea4460557f9431528b093d6a8e3735e2ab",
+          "sha256SecretKey": "78e7057ecb35d966ea43d2e49e44034495cc18c1b2a048e81215a89d0e662647"
+        },
+        {
+          "tcId": 54,
+          "seed": "169dd036b35f23bf28a775a60cbb7e162fd5e76f8ad637b1b9d500eb9e0c4af2",
+          "sha256PublicKey": "9ba62ecf1f1371784d2473fa6b1c8b5f1083a8dd4b474eda46491e448d81cf7a",
+          "sha256SecretKey": "38b7a79271ecfc109390e95ddf89730c2853c2c349cb460f7de2047be23a7fac"
+        },
+        {
+          "tcId": 55,
+          "seed": "a4ff5f2bc90c865a02da572f33c5eded263cc42e250e4385c2677b708412af97",
+          "sha256PublicKey": "3989c9ad9ac36b2941f6cbb86ada63e11ba2c7df3284e42d1f6fff47d58f5fdc",
+          "sha256SecretKey": "11d703eceacdf1f80e5a50b5aa1f0141069c934466d618714506ef06d0fca059"
+        },
+        {
+          "tcId": 56,
+          "seed": "2016d85ecb59b23f662b375b5a297126fc8435a4f88d695a46effffb68b994e9",
+          "sha256PublicKey": "ad701595a9c78030fdfed87b9ca5db5dfd4be0f06168d696b44de5639c156ae5",
+          "sha256SecretKey": "ed5a1c21e0b07ebc288aa455eb43458a0a15708703deb006c4ab943454e16033"
+        },
+        {
+          "tcId": 57,
+          "seed": "ad33bb46ea90de9e864bff1cbb69c84886e6d48e53291298b714a0f1de012b62",
+          "sha256PublicKey": "e9863a5de55d68d44d0c7c5c8293d4930cb7f97aa75948fab5c7e3306db5ff94",
+          "sha256SecretKey": "5835683493a40d99cdad261da355a67dc0f957f3a571f3315916e64c86f0baef"
+        },
+        {
+          "tcId": 58,
+          "seed": "d7b66cac1cb60cc7324b4fd29fe902238ac36497e321a85062ceca8cfb34aea5",
+          "sha256PublicKey": "2027f172ffb4c2c7eef05791cc0e1af36707e172f0b04aa2f931a63966d4f26b",
+          "sha256SecretKey": "8d55e645bd5b9a1efd085b77504a40625c5805d9ff48bae6b3662deba6d5359c"
+        },
+        {
+          "tcId": 59,
+          "seed": "8fe31fdf44facd10f32b9d5f97d2e82caadf18d4f0a6b9ce47c9d79aca49ea58",
+          "sha256PublicKey": "32cfa96723971d411de316247e5fd59734cce68e44312ad5d10877350ba9af4a",
+          "sha256SecretKey": "b266330df45bb1a2adfd344cba69241b3df5debd665d640b450da65c675e1fff"
+        },
+        {
+          "tcId": 60,
+          "seed": "9530e1e7cad99103e7a3ce8dc16d3673924fad59d0520edde47790e068806008",
+          "sha256PublicKey": "8556500463d7e3a42b5220d2fb45b44223d2b55554939718927d8e44fb8de9e2",
+          "sha256SecretKey": "cf4a051797eeff1d1f9518ab51ad48a4d3ebd52ec141725d577c9debc2ea4e83"
+        },
+        {
+          "tcId": 61,
+          "seed": "81b40f397e00b7e0b258bfc02011e8f820428051d5a4983860a02285ab2df82e",
+          "sha256PublicKey": "13a02cff85e77e5c1c42739c0dfcee99add1580da8d653f05e52c0ea8331ebda",
+          "sha256SecretKey": "e967236818bd238532a33df261b41e69aad4eed981df96e50513864bda6357b1"
+        },
+        {
+          "tcId": 62,
+          "seed": "7529e2ffb598c3cb3fe3f05c0c66559d974783ab31e5bded9a9d870e69cc259c",
+          "sha256PublicKey": "1775d60926224516b1e01d35014b9c6b385d37c4f3888cfa704d0acbfb21b767",
+          "sha256SecretKey": "a7935b1c4131cbd6762b6bc4b592214b2cd929eea0f890a3eb871e58615d73f5"
+        },
+        {
+          "tcId": 63,
+          "seed": "4717c20099523ecd43a586aae47b773e02533592e523ee1701331709c6c1a434",
+          "sha256PublicKey": "2b87592fe163a802f81c4738a6358f35d18980700194ecdf39461d7a4922b9b1",
+          "sha256SecretKey": "226306ddc2a196eefc4f616b5d6b6ac6145068218d59403ae9803e0fe1a17844"
+        },
+        {
+          "tcId": 64,
+          "seed": "dc712910123f7be062035cb5bfde5d20a4aa007656ca67882c0f3cbb5dc9c166",
+          "sha256PublicKey": "bc9c4f5e700d19e85310748823a3b7723a5105e58bdd4ac322ee33bcc092d75f",
+          "sha256SecretKey": "7fb853ae759e1a862494fb2da4b7e77a3d49a420b6dce717478a63e8400486f9"
+        },
+        {
+          "tcId": 65,
+          "seed": "c9add82c3188b1db8736a09ec9e73c0b7f2bc8107934424200731a5faf1723e4",
+          "sha256PublicKey": "7596ce283399ad6fa6b4bc477a6246fcd21deb38b584522ba888a5d19c4bb410",
+          "sha256SecretKey": "e17fe3740b17d15850698ce9bdbe4ff34bde20a4702be9d53c90a9876800d753"
+        },
+        {
+          "tcId": 66,
+          "seed": "f62af2887f3b13687a9a59a06b415a2e76312abeebf2006a43bfd8aace3505e1",
+          "sha256PublicKey": "86d26354e9fb719bdb1ff8160d9171c55652a822dd43a9a409e9d603b8952e72",
+          "sha256SecretKey": "d15546becb01a4bf5b766752c72812aa9605d735a3ac46cb8f995b113295fade"
+        },
+        {
+          "tcId": 67,
+          "seed": "81e823a648285268b22e3ea9d99dc937df52b0f471cb04e248c139e30b3ad1c7",
+          "sha256PublicKey": "e57c06bca317ca322854749c1e928349f07daccafe04aa94d704c54d487870ee",
+          "sha256SecretKey": "87f36c30d560cc116621ca347db039afb4bb5bf495fc2eb35c211e0c58f79ff5"
+        },
+        {
+          "tcId": 68,
+          "seed": "33f57343bb32122098ef67a67c6044770f55fa1d2ea3415c3968a5c6f9dc424a",
+          "sha256PublicKey": "c26bcccfd82f02345d4581b1cd456af510ade0ebfb38fd2d2f2e2c21106de6aa",
+          "sha256SecretKey": "91456ff159718f62f36790bfb1f99ad0f916cbb2b6d454a499586a8db0d55843"
+        },
+        {
+          "tcId": 69,
+          "seed": "af6785ddccb955bfbbc7351b2ad180f8a2a245d8148e392aa225ca58a5f867e4",
+          "sha256PublicKey": "26f8cf07ba53c836617c6d836a626cb35b3d8d86a90bacd85dd858223096e43e",
+          "sha256SecretKey": "cdb215c8b43630d9df6eece39a467fee52f89ce32b533f39e8f120a12131e1cb"
+        },
+        {
+          "tcId": 70,
+          "seed": "0c4e1943e92b249c8d7b7f0c31aa977cdd65e9711f0526f0f956d840539942b1",
+          "sha256PublicKey": "d39cd2ada971a0f700850b730728c744978bb625d954802cfb1b83520e9f3995",
+          "sha256SecretKey": "463903b480c038a866d554290ffa1f5531cce7259f00cb815ce04d660b37a2ce"
+        },
+        {
+          "tcId": 71,
+          "seed": "a5c5581003e53ca0ae73b94d5f4b572aca1b170f266c30c262513a206c0c17d6",
+          "sha256PublicKey": "48643f62c0dadaa534cf63cdd9249b64ffc3e36e864c5293827fbe71a076fef6",
+          "sha256SecretKey": "52fe47bacfa4ab8640c1b3b10ae5a6a8c5d55d1233a41d7ef51b86c24f8955ec"
+        },
+        {
+          "tcId": 72,
+          "seed": "776eb44945408f5b16b105bf73f7ee8bbb9c4e77757d50add4d00d1f1b933a96",
+          "sha256PublicKey": "2cc4af889dbe844a099aacdfc9dfc1fb66c12f4b270409f7c0707a981872c373",
+          "sha256SecretKey": "7d9a240514893de4651e3c9d1e38666cc000de2c57826e0643358e188de53a0b"
+        },
+        {
+          "tcId": 73,
+          "seed": "a85a372469109b0e618c641cc590e61fddd6c4c0d6096372144662c261fcf9b6",
+          "sha256PublicKey": "2ae0a896774d3ee8144153b84317c3b9bd60e0822f1371f8dd8f2069445c43fe",
+          "sha256SecretKey": "7e43de3ea2d82a1fdd978bf86dff3b161dbce4aac209fbffe843f1cc9caa76ab"
+        },
+        {
+          "tcId": 74,
+          "seed": "1fc6243dbb7681de0f153a797be9765628ee2d750975d0c83d1ba14aea956f3d",
+          "sha256PublicKey": "6a563fa3e6f21359f7969ab1165b8d654ceebb20251e2fd6d0ee492a0d278d89",
+          "sha256SecretKey": "4a39d1c18e15974c8fb75b662b7a34f9efb873b5c0b4f23065df8f2b8b746478"
+        },
+        {
+          "tcId": 75,
+          "seed": "cee17c7f75b2bb40165d89604830737a831146c179c798edb30b248581e9fb72",
+          "sha256PublicKey": "49b56c89ba1b34371ff61b3b318d289327a8f0579a41fcf18fb5715b5d8da59e",
+          "sha256SecretKey": "38eb8afa54fa489e3f3f2e8526f10158d8e48c55f04a06ae37bf71628133f743"
+        }
+      ]
+    },
+    {
+      "variant": "SLH-DSA-SHA2-128s",
+      "tests": [
+        {
+          "tcId": 1,
+          "seed": "1010a04fbdbbe331ef54e52b4e58bcb00a7334ac5998af386cd155d989d6246c50db57e8f03f02b7c670e4611f07c8cf",
+          "sha256PublicKey": "1b81680d683498ceecb740fad5a33de5bbf63e49a241008ebdafb26447be9b82",
+          "sha256SecretKey": "f59a4129b39ada25735df2658e91db5db2eaf171b9e7504dec5d9455390a2596"
+        }
+      ]
+    },
+    {
+      "variant": "SLH-DSA-SHAKE-128s",
+      "tests": [
+        {
+          "tcId": 11,
+          "seed": "c13b555bad20c172b8702e3089583b24be3132e870df144768c86f9cf7c0300554196874e067b61054299203378df038",
+          "sha256PublicKey": "c5046588a25e288f7d3f3097e9ff6d3f1dfa4315f3e061e566aeaa9c1f7cb7bb",
+          "sha256SecretKey": "a6f1d036c84bd7f792f787a59d12b23002afbd3880181c0545930108d1bbc7ef"
+        }
+      ]
+    },
+    {
+      "variant": "SLH-DSA-SHA2-128f",
+      "tests": [
+        {
+          "tcId": 21,
+          "seed": "e5a7e79dc46b94bde6cbffc93ecad53c2598a43798e5e2b37ce6554ee2e0b94a0fe9f62e3bfe273ba8e205bf8b4d8e24",
+          "sha256PublicKey": "34882da3bd979aeafabcee7836fb847c918fa99744944a41d97c17928519b1ab",
+          "sha256SecretKey": "5eaa51a619207997a21c9a5ec0b5ef1b8279ddc2933ca2fd189d7c8b90f026b2"
+        }
+      ]
+    },
+    {
+      "variant": "SLH-DSA-SHAKE-128f",
+      "tests": [
+        {
+          "tcId": 31,
+          "seed": "f90d489f34b126b49fa16c118464c33a59bb92c38104a17ec8a779a284f1c8814da13165d75c1ab54de5ef827cd52e57",
+          "sha256PublicKey": "711d9a9781c9e8da13b73b52194b682d53f5988752c7f2cdafc3aaebff2329ee",
+          "sha256SecretKey": "b5e18adf88360c79218cd8176894aa2f3a8433941605e89b5a9e16de3b800911"
+        }
+      ]
+    },
+    {
+      "variant": "SLH-DSA-SHA2-192s",
+      "tests": [
+        {
+          "tcId": 41,
+          "seed": "d08bb6f89d7de5cd278a63db307e7b1e03b451581f4c96d2fc2a0a9952b69f67b0d6f36f9ffb7b187b5950b1a717c96cdab8eb6860170221ce520c3a8eb37b0b1c5a2dc4af309f50",
+          "sha256PublicKey": "4f098a0fda9f704d863187283c0cab47899759fec0a4d5cd049abbdda9e15f47",
+          "sha256SecretKey": "dcfb2a099f772deeae08c6690f24454b8c98b9300c5565d29df68254b14d1933"
+        }
+      ]
+    },
+    {
+      "variant": "SLH-DSA-SHAKE-192s",
+      "tests": [
+        {
+          "tcId": 51,
+          "seed": "4714a7bfa4ddbcf724a11b7cd6006b664b9e9f533a487115e5f3a9ea93b669d91175fcb484f614893b5e8ac276aa9a76fb6f1c24674cc50cdb8827f5b9c4005c6ef76358d2d8e1b8",
+          "sha256PublicKey": "32a4a71d6758eecea91a58e813575d2a03a4a4a10f38f6e0658e18d3beca09a8",
+          "sha256SecretKey": "8dfb674eccba73b21eabc0562ca579ebb9a91c960d8f167e39163cae62d4113e"
+        }
+      ]
+    },
+    {
+      "variant": "SLH-DSA-SHA2-192f",
+      "tests": [
+        {
+          "tcId": 61,
+          "seed": "b27ae7a63b7a295414c67ed07a71de294ca8b787ab3e7296faef2a73b959ddd85927461b7d55139cdb371fb2392bed800df84829bdde95a709996f8c9a2a8cf7af25b8380426cf4a",
+          "sha256PublicKey": "94e1bfed2bc2eb7615c4728436d95abb57ce2cb6bb35cff9abb4f5d8c0b23d5a",
+          "sha256SecretKey": "89390bb105fcdd07af8d97729daf5285be07520bde5febd54ff1bd8c9e9939a8"
+        }
+      ]
+    },
+    {
+      "variant": "SLH-DSA-SHAKE-192f",
+      "tests": [
+        {
+          "tcId": 71,
+          "seed": "34ce82763faca5c55561f7c757403f752965b3de6a244299d376fcb8fa65f0c8191c7a9b0d16f468a0b84f34503c9c744bba54e1d3ef9f8725f5147641f6ef7417b8969c3a42e82f",
+          "sha256PublicKey": "c02ea6146c61bb23c90414a5f73eec55e51460aec4d667a8425e92b4de545ae4",
+          "sha256SecretKey": "3a556cabaf33844d992efd61578e054205693e229c68e91da79e2cd6a2d053b5"
+        }
+      ]
+    },
+    {
+      "variant": "SLH-DSA-SHA2-256s",
+      "tests": [
+        {
+          "tcId": 81,
+          "seed": "d4466e3880072adab7912c3f611586dfab5a1eb795ac29346dbb3ebc78a99886c5353a37929df10759c1563b51f6b220d9181f9fd048247038059561ec0b2c79350173f770e5b16b2399f47885602d12ba18c1e41af0dc814a496e128b1cd7e2",
+          "sha256PublicKey": "0051e60135e2d448c327cffc6d54f7ff2b6f8116ed942e2a238219b33188c3e4",
+          "sha256SecretKey": "64f15fcd90508acbfebe770f6d6f095c716d23cc1885e3b2912574dca5c44ce3"
+        }
+      ]
+    },
+    {
+      "variant": "SLH-DSA-SHAKE-256s",
+      "tests": [
+        {
+          "tcId": 91,
+          "seed": "ff5f8fb96649e664d83377719c089390af3372b8ce8fb1cdb5bc309ffa4c5b9c3efb56e7b995742825b3e54f49c262beea0e448d0acd9c583895a7d43f73d7550251db115f174d2470af15cc57a75ed71f4a28a9d544cffee9dbf3ffe1788f52",
+          "sha256PublicKey": "271f17cb02a4a83092700acfd0ef3e41469f53ba6380bb92efc61eb3514bcedd",
+          "sha256SecretKey": "fdf046954d338faf27c54aaa271b70449096a6c0121beabe9930bb288f2f9aee"
+        }
+      ]
+    },
+    {
+      "variant": "SLH-DSA-SHA2-256f",
+      "tests": [
+        {
+          "tcId": 101,
+          "seed": "c4711bde138615ea3fb84b813eef63b512f375956fac116688f95331282325644ba9e6cd1b3ee36c195b76bd61bfaee3a40d9fce630adb99a08306984c59b3f9b3d367c8b4df405782060f5b302fe1074a715540a5a44ee0af79a71ce176e7a0",
+          "sha256PublicKey": "b9c931700e41fe819e81a4b805ffcddaf4b1836d8a6442e372d10d9a6bdba14d",
+          "sha256SecretKey": "bd7ddb83f0611af846aceb9ed1896fe19910a35202b030726f542b4ca2fb9828"
+        }
+      ]
+    },
+    {
+      "variant": "SLH-DSA-SHAKE-256f",
+      "tests": [
+        {
+          "tcId": 111,
+          "seed": "8d2961b709d8e78fc87292d681889c88b3a641ff2b8b7d478fd80c09560a838be6d7ce3422c74210f9aa6d694b4e02543f8fcd664094bea369e0fc8d7cfbc538d435bd344b6c021bcb24de12b5b59857c26132fd17dd1fbc8b252a453af3fd53",
+          "sha256PublicKey": "1280b4c486db223f3911fc5f06c2d7e171462711e85f8b02df16c51648ccf9c5",
+          "sha256SecretKey": "0f7ab453b40ea3a1d8db07a4dd87652cde7132379dc1c3422329b3d6833793ba"
+        }
+      ]
+    }
+  ]
+}

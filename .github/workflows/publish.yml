@@ -6,55 +6,87 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
-  publish:
-    name: Build & Publish to npm
+  build:
+    name: Build and test release archive
     runs-on: ubuntu-latest
+    outputs:
+      sha256: ${{ steps.pack.outputs.sha256 }}
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          targets: wasm32-unknown-unknown
+          persist-credentials: false
 
-      - name: Cache cargo
-        uses: actions/cache@v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ runner.os }}-cargo-publish-${{ hashFiles('**/Cargo.lock', '**/Cargo.toml') }}
+          node-version: '26.15.1'
+          package-manager-cache: false
 
-      - name: Install wasm-pack
-        run: cargo install wasm-pack
+      - name: Check release tag and package identity
+        run: |
+          node -e 'const p = require("./package.json"); if (p.name !== "fips-crypto" || process.env.GITHUB_REF_NAME !== "v" + p.version) process.exit(1)'
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Install build tools
+        run: |
+          rustup toolchain install 1.97.1 --profile minimal --target wasm32-unknown-unknown
+          rustup default 1.97.1
+          cargo install wasm-pack --locked --version 0.14.0
+          npm ci --ignore-scripts
+          node_modules/.bin/playwright install --with-deps --only-shell chromium firefox webkit
+
+      - name: Build from lockfiles
+        run: |
+          cargo fetch --locked
+          RUSTFLAGS="--remap-path-prefix=$HOME/.cargo=/cargo --remap-path-prefix=$PWD=/src" npm run build
+          git diff --exit-code -- Cargo.lock package-lock.json
+
+      - name: Check implementation and bindings
+        run: |
+          cargo test --locked --release
+          npm run lint
+          npm run test:coverage
+          npm run test:interop
+          npm run verify:integrity
+
+      - name: Pack once and test that archive
+        id: pack
+        run: |
+          mv "$(npm pack --ignore-scripts --silent)" release.tgz
+          checksum=$(sha256sum release.tgz | cut -d' ' -f1)
+          npm run test:pack -- ./release.tgz
+          npm run test:browser -- ./release.tgz
+          echo "sha256=$checksum" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          node-version: 22
-          registry-url: https://registry.npmjs.org
+          name: npm-release
+          path: release.tgz
+          if-no-files-found: error
+          retention-days: 1
 
-      - name: Install dependencies
-        run: npm install
+  publish:
+    name: Publish tested archive to npm
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '26.15.1'
+          package-manager-cache: false
 
-      - name: Build WASM + TypeScript
-        run: npm run build
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: npm-release
 
-      - name: Run tests
-        run: npm run test:coverage
-
-      - name: Verify integrity
-        run: npm run verify:integrity
-
-      - name: Smoke test packed artifact
-        run: npm run test:pack
-
-      # Uses npm OIDC trusted publishing — no long-lived NPM_TOKEN secret needed.
-      # Configured at npmjs.com: Settings > Publishing access > Trusted publishing.
-      # The id-token: write permission (line 9) enables the GitHub OIDC provider.
-      - name: Publish with provenance
-        run: npm publish --provenance --access public
+      # npm trusted publishing uses OIDC. This job runs no project or lifecycle scripts.
+      - name: Check archive digest and publish with provenance
+        env:
+          EXPECTED_SHA256: ${{ needs.build.outputs.sha256 }}
+        run: |
+          [[ "$EXPECTED_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          echo "$EXPECTED_SHA256  release.tgz" | sha256sum --check -
+          npm publish ./release.tgz --ignore-scripts --provenance --access public --registry=https://registry.npmjs.org/

@@ -1,272 +1,269 @@
 /**
- * Tests for build scripts (generate-checksums, verify-integrity, patch-wasm).
- *
- * IMPORTANT: Tests that verify tamper detection work on isolated copies of
- * the artifact directories, not the real pkg/ or dist/ trees. This prevents
- * flaky failures when other test files (e.g. package-artifacts.test.ts) read
- * the same files concurrently.
+ * Run the real build scripts and installed CLI against isolated copies.
+ * No test should modify the artifacts used by other test workers.
  */
-
-import { describe, it, expect } from 'vitest';
-import { execSync } from 'child_process';
-import { readFileSync, writeFileSync, existsSync, rmSync, cpSync } from 'fs';
-import { join } from 'path';
-import { createHash } from 'crypto';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import {
+  cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const ROOT = join(__dirname, '..', '..');
+const WASM = 'fips_crypto_wasm_bg.wasm';
+const LOADER = 'fips_crypto_wasm.js';
+const BINDINGS = 'fips_crypto_wasm_bg.js';
+const MANIFEST = 'checksums.sha256';
+const VERIFY = 'verify-integrity.cjs';
+const GENERATE = 'generate-checksums.cjs';
+const PATCH = 'patch-wasm.cjs';
+let dir: string;
 
-/**
- * Verify checksums in a given directory. Returns { ok, output }.
- * This avoids shelling out to verify-integrity.cjs (which uses __dirname)
- * and lets us point at an isolated temp copy for tamper tests.
- */
-function verifyDir(dirPath: string): { ok: boolean; output: string } {
-  const checksumPath = join(dirPath, 'checksums.sha256');
-  if (!existsSync(checksumPath)) {
-    return { ok: true, output: `[SKIP] checksums.sha256 not found` };
-  }
-  const checksums = JSON.parse(readFileSync(checksumPath, 'utf8'));
-  const lines: string[] = [];
-  let hasErrors = false;
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), 'fips-crypto-scripts-'));
+});
 
-  for (const [file, expectedHash] of Object.entries(checksums)) {
-    const filePath = join(dirPath, file);
-    if (!existsSync(filePath)) {
-      lines.push(`[FAIL] ${file}: FILE MISSING`);
-      hasErrors = true;
-      continue;
-    }
-    const actual = createHash('sha256').update(readFileSync(filePath)).digest('hex');
-    if (actual === expectedHash) {
-      lines.push(`[OK]   ${file}`);
-    } else {
-      lines.push(`[FAIL] ${file}: HASH MISMATCH`);
-      lines.push(`       expected: ${expectedHash}`);
-      lines.push(`       actual:   ${actual}`);
-      hasErrors = true;
-    }
+afterEach(() => {
+  rmSync(dir, { recursive: true, force: true });
+});
+
+function copyTargets(destination: string) {
+  for (const name of ['pkg', 'pkg-node']) {
+    cpSync(join(ROOT, name), join(destination, name), { recursive: true });
   }
-  if (hasErrors) {
-    lines.push('INTEGRITY CHECK FAILED');
+}
+
+function copyBuild() {
+  copyTargets(dir);
+  mkdirSync(join(dir, 'scripts'));
+  for (const name of [GENERATE, VERIFY, PATCH]) {
+    cpSync(join(ROOT, 'scripts', name), join(dir, 'scripts', name));
   }
-  return { ok: !hasErrors, output: lines.join('\n') };
+}
+
+function run(...parts: string[]) {
+  const result = spawnSync(process.execPath, [join(dir, ...parts)], {
+    cwd: dir,
+    encoding: 'utf8',
+  });
+  if (result.error) throw result.error;
+  return { status: result.status, output: result.stdout + result.stderr };
+}
+
+function digest(file: string) {
+  return createHash('sha256').update(readFileSync(file)).digest('hex');
 }
 
 describe('scripts/generate-checksums.cjs', () => {
-  it('generates checksums.sha256 in pkg/', () => {
-    const checksumPath = join(ROOT, 'pkg', 'checksums.sha256');
-    expect(existsSync(checksumPath)).toBe(true);
+  beforeEach(copyBuild);
 
-    const checksums = JSON.parse(readFileSync(checksumPath, 'utf8'));
-    expect(checksums).toHaveProperty('fips_crypto_wasm_bg.wasm');
-    expect(checksums).toHaveProperty('fips_crypto_wasm_bg.js');
-    expect(checksums).toHaveProperty('fips_crypto_wasm.js');
-  });
-
-  it('generates checksums.sha256 in pkg-node/', () => {
-    const checksumPath = join(ROOT, 'pkg-node', 'checksums.sha256');
-    expect(existsSync(checksumPath)).toBe(true);
-
-    const checksums = JSON.parse(readFileSync(checksumPath, 'utf8'));
-    expect(checksums).toHaveProperty('fips_crypto_wasm_bg.wasm');
-    expect(checksums).toHaveProperty('fips_crypto_wasm.js');
-  });
-
-  it('checksums are valid SHA-256 hex strings (64 chars)', () => {
-    const checksumPath = join(ROOT, 'pkg', 'checksums.sha256');
-    const checksums = JSON.parse(readFileSync(checksumPath, 'utf8'));
-
-    for (const [, hash] of Object.entries(checksums)) {
-      expect(typeof hash).toBe('string');
-      expect(hash).toMatch(/^[a-f0-9]{64}$/);
-    }
-  });
-
-  it('checksums match actual file hashes', () => {
-    const checksumPath = join(ROOT, 'pkg', 'checksums.sha256');
-    const checksums = JSON.parse(readFileSync(checksumPath, 'utf8'));
-
-    for (const [file, expectedHash] of Object.entries(checksums)) {
-      const filePath = join(ROOT, 'pkg', file);
-      const content = readFileSync(filePath);
-      const actualHash = createHash('sha256').update(content).digest('hex');
-      expect(actualHash).toBe(expectedHash);
-    }
-  });
-
-  it('re-running generate-checksums produces same output', () => {
-    const checksumPath = join(ROOT, 'pkg', 'checksums.sha256');
-    const before = readFileSync(checksumPath, 'utf8');
-
-    execSync('node scripts/generate-checksums.cjs', { cwd: ROOT });
-
-    const after = readFileSync(checksumPath, 'utf8');
+  it.each([
+    ['pkg', [WASM, BINDINGS, LOADER]],
+    ['pkg-node', [WASM, LOADER]],
+  ] as const)('generates a reproducible, complete manifest for %s', (target, files) => {
+    const path = join(dir, target, MANIFEST);
+    const before = readFileSync(path, 'utf8');
+    rmSync(path);
+    expect(run('scripts', GENERATE).status).toBe(0);
+    const after = readFileSync(path, 'utf8');
     expect(after).toBe(before);
+    expect(JSON.parse(after)).toEqual(Object.fromEntries(
+      files.map(file => [file, digest(join(dir, target, file))]),
+    ));
+  });
+
+  it.each([
+    ['pkg', BINDINGS],
+    ['pkg-node', WASM],
+    ['pkg-node', LOADER],
+  ])('does not rewrite either manifest when %s/%s is missing', (target, file) => {
+    const path = join(dir, 'pkg', MANIFEST);
+    writeFileSync(path, 'original');
+    rmSync(join(dir, target, file));
+    const result = run('scripts', GENERATE);
+    expect(result.status).toBe(1);
+    expect(result.output).toContain(file);
+    expect(readFileSync(path, 'utf8')).toBe('original');
+  });
+
+  it.skipIf(process.platform === 'win32')('refuses to overwrite a linked manifest', () => {
+    const path = join(dir, 'pkg-node', MANIFEST);
+    const outside = join(dir, 'other-file');
+    writeFileSync(outside, 'original');
+    rmSync(path);
+    symlinkSync(outside, path);
+    expect(run('scripts', GENERATE).status).toBe(1);
+    expect(readFileSync(outside, 'utf8')).toBe('original');
   });
 });
 
 describe('scripts/verify-integrity.cjs', () => {
-  it('exits 0 when checksums are valid', () => {
-    const result = execSync('node scripts/verify-integrity.cjs', {
-      cwd: ROOT,
-      encoding: 'utf8',
-    });
-    expect(result).toContain('All checksums verified OK');
-    expect(result).toContain('[OK]');
+  beforeEach(() => {
+    const dist = join(dir, 'dist');
+    copyTargets(dist);
+    cpSync(join(ROOT, 'scripts', VERIFY), join(dist, VERIFY));
   });
 
-  it('output contains OK for each verified file', () => {
-    const result = execSync('node scripts/verify-integrity.cjs', {
-      cwd: ROOT,
-      encoding: 'utf8',
-    });
-    expect(result).toContain('[OK]   fips_crypto_wasm_bg.wasm');
-    expect(result).toContain('[OK]   fips_crypto_wasm_bg.js');
-    expect(result).toContain('[OK]   fips_crypto_wasm.js');
-  });
+  function expectFailure(reason?: string) {
+    const result = run('dist', VERIFY);
+    expect(result.status).toBe(1);
+    expect(result.output).toContain('[FAIL]');
+    expect(result.output).toContain('INTEGRITY CHECK FAILED');
+    expect(result.output).not.toContain('All checksums verified OK');
+    if (reason) expect(result.output).toContain(reason);
+  }
 
-  // Tamper-detection tests run against isolated copies to avoid flaky
-  // interactions with other test files reading pkg/ concurrently.
-  it('detects tampered file (exits non-zero)', () => {
-    const tmpDir = join(ROOT, 'tmp-tamper-test-exit');
-    try {
-      cpSync(join(ROOT, 'pkg'), tmpDir, { recursive: true });
-
-      const wasmPath = join(tmpDir, 'fips_crypto_wasm_bg.wasm');
-      const tampered = Buffer.from(readFileSync(wasmPath));
-      tampered[0] ^= 0xff;
-      writeFileSync(wasmPath, tampered);
-
-      const { ok } = verifyDir(tmpDir);
-      expect(ok).toBe(false);
-    } finally {
-      rmSync(tmpDir, { recursive: true, force: true });
+  it('verifies both installed targets without source artifacts', () => {
+    const result = run('dist', VERIFY);
+    expect(result.status).toBe(0);
+    expect(result.output).toContain('All checksums verified OK');
+    expect(result.output.match(/\[OK\]/g)).toHaveLength(5);
+    for (const file of [WASM, LOADER, BINDINGS]) {
+      expect(result.output).toContain(`[OK]   ${file}`);
     }
   });
 
-  it('reports HASH MISMATCH for tampered files', () => {
-    const tmpDir = join(ROOT, 'tmp-tamper-test-mismatch');
-    try {
-      cpSync(join(ROOT, 'pkg'), tmpDir, { recursive: true });
-
-      const wasmPath = join(tmpDir, 'fips_crypto_wasm_bg.wasm');
-      const tampered = Buffer.from(readFileSync(wasmPath));
-      tampered[0] ^= 0xff;
-      writeFileSync(wasmPath, tampered);
-
-      const { output } = verifyDir(tmpDir);
-      expect(output).toContain('[FAIL]');
-      expect(output).toContain('HASH MISMATCH');
-      expect(output).toContain('INTEGRITY CHECK FAILED');
-    } finally {
-      rmSync(tmpDir, { recursive: true, force: true });
-    }
+  it('checks source build artifacts too when present', () => {
+    copyBuild();
+    expect(run('scripts', VERIFY).status).toBe(0);
+    writeFileSync(join(dir, 'pkg-node', LOADER), '// changed');
+    expectFailure('HASH MISMATCH');
   });
 
-  it('skips directories without checksums.sha256', () => {
-    const tmpDir = join(ROOT, 'tmp-tamper-test-skip');
-    try {
-      cpSync(join(ROOT, 'pkg'), tmpDir, { recursive: true });
-      rmSync(join(tmpDir, 'checksums.sha256'));
+  it.each(['pkg', 'pkg-node'])('fails if dist/%s is missing despite valid sources', target => {
+    copyBuild();
+    rmSync(join(dir, 'dist', target), { recursive: true });
+    expectFailure(target);
+  });
 
-      const { output } = verifyDir(tmpDir);
-      expect(output).toContain('[SKIP]');
-    } finally {
-      rmSync(tmpDir, { recursive: true, force: true });
-    }
+  it('fails if both manifests are missing', () => {
+    for (const name of ['pkg', 'pkg-node']) rmSync(join(dir, 'dist', name, MANIFEST));
+    expectFailure(MANIFEST);
+  });
+
+  it('fails if only the Node manifest is missing', () => {
+    rmSync(join(dir, 'dist', 'pkg-node', MANIFEST));
+    expectFailure(MANIFEST);
+  });
+
+  it.each(['invalid JSON', '{}', '[]', 'null'])('rejects manifest %s', text => {
+    writeFileSync(join(dir, 'dist', 'pkg', MANIFEST), text);
+    expectFailure();
+  });
+
+  it('rejects a manifest that omits the WASM digest', () => {
+    const path = join(dir, 'dist', 'pkg', MANIFEST);
+    const manifest = JSON.parse(readFileSync(path, 'utf8'));
+    delete manifest[WASM];
+    writeFileSync(path, JSON.stringify(manifest));
+    expectFailure('Invalid or incomplete');
+  });
+
+  it('rejects an unexpected path even if its digest is correct', () => {
+    const path = join(dir, 'dist', 'pkg', MANIFEST);
+    const manifest = JSON.parse(readFileSync(path, 'utf8'));
+    manifest['../' + VERIFY] = digest(join(dir, 'dist', VERIFY));
+    writeFileSync(path, JSON.stringify(manifest));
+    expectFailure('Invalid or incomplete');
+  });
+
+  it.each([false, '0'.repeat(63), 'z'.repeat(64)])('rejects invalid digest %s', value => {
+    const path = join(dir, 'dist', 'pkg-node', MANIFEST);
+    const manifest = JSON.parse(readFileSync(path, 'utf8'));
+    manifest[WASM] = value;
+    writeFileSync(path, JSON.stringify(manifest));
+    expectFailure('Invalid or incomplete');
+  });
+
+  it('fails when a required file is missing', () => {
+    rmSync(join(dir, 'dist', 'pkg', BINDINGS));
+    expectFailure(BINDINGS);
+  });
+
+  it('rejects an untracked binding in the package', () => {
+    writeFileSync(join(dir, 'dist', 'pkg', 'extra.js'), '// unexpected');
+    expectFailure('Unexpected JavaScript or WASM file');
+  });
+
+  it('fails when a file was changed', () => {
+    writeFileSync(join(dir, 'dist', 'pkg', WASM), 'changed');
+    expectFailure('HASH MISMATCH');
+  });
+
+  it.skipIf(process.platform === 'win32')('rejects symlinks to matching files', () => {
+    const path = join(dir, 'dist', 'pkg-node', WASM);
+    cpSync(path, join(dir, WASM));
+    rmSync(path);
+    symlinkSync(join(dir, WASM), path);
+    expectFailure('Expected a regular file');
   });
 });
 
 describe('scripts/patch-wasm.cjs', () => {
-  const UNSAFE = 'return `Function(${name})`;';
-  const SAFE   = 'return `[Function ${name}]`;';
+  beforeEach(copyBuild);
 
-  it('no eval-like pattern in pkg/ JS files (bundler target)', () => {
-    const bgJs = join(ROOT, 'pkg', 'fips_crypto_wasm_bg.js');
-    const content = readFileSync(bgJs, 'utf8');
-    expect(content).not.toContain(UNSAFE);
-    expect(content).toContain(SAFE);
-  });
-
-  it('no eval-like pattern in pkg-node/ JS files (nodejs target)', () => {
-    const nodeJs = join(ROOT, 'pkg-node', 'fips_crypto_wasm.js');
-    const content = readFileSync(nodeJs, 'utf8');
-    expect(content).not.toContain(UNSAFE);
-    expect(content).toContain(SAFE);
-  });
-
-  it('no eval-like pattern in dist/pkg/ (published bundler artifact)', () => {
-    const bgJs = join(ROOT, 'dist', 'pkg', 'fips_crypto_wasm_bg.js');
-    if (existsSync(bgJs)) {
-      const content = readFileSync(bgJs, 'utf8');
-      expect(content).not.toContain(UNSAFE);
+  it.each([
+    ['pkg', BINDINGS],
+    ['pkg-node', LOADER],
+  ])('removes eval-like debug strings from %s/%s and its published copy', (target, name) => {
+    const safe = 'return `[Function ${name}]`;';
+    const unsafe = 'return `Function(${name})`;';
+    for (const base of [dir, join(ROOT, 'dist')]) {
+      const content = readFileSync(join(base, target, name), 'utf8');
+      expect(content).not.toContain(unsafe);
+      expect(content).toContain(safe);
     }
   });
 
-  it('no eval-like pattern in dist/pkg-node/ (published nodejs artifact)', () => {
-    const nodeJs = join(ROOT, 'dist', 'pkg-node', 'fips_crypto_wasm.js');
-    if (existsSync(nodeJs)) {
-      const content = readFileSync(nodeJs, 'utf8');
-      expect(content).not.toContain(UNSAFE);
+  it('embeds the current hash before instantiation and can run again unchanged', () => {
+    const loader = join(dir, 'pkg-node', LOADER);
+    const original = readFileSync(loader, 'utf8');
+    const hash = digest(join(dir, 'pkg-node', WASM));
+    expect(original).toContain(`const __expectedHash = '${hash}'`);
+    expect(original).toContain('WASM integrity check failed');
+    // Simulate fresh wasm-bindgen output by removing only the inserted guard.
+    const bare = original.replace(/const __expectedHash = [\s\S]*?(?=const wasmModule = )/, '');
+    expect(bare).not.toContain('__expectedHash');
+    writeFileSync(loader, bare);
+    for (let i = 0; i < 2; i++) {
+      expect(run('scripts', PATCH).status).toBe(0);
+      expect(readFileSync(loader, 'utf8')).toBe(original);
     }
   });
 
-  it('re-running patch-wasm is idempotent', () => {
-    const nodeJs = join(ROOT, 'pkg-node', 'fips_crypto_wasm.js');
-    const before = readFileSync(nodeJs, 'utf8');
-
-    execSync('node scripts/patch-wasm.cjs', { cwd: ROOT });
-
-    const after = readFileSync(nodeJs, 'utf8');
-    expect(after).toBe(before);
+  it('blocks a build if the real Node loader changes even with an old copy present', () => {
+    const loader = join(dir, 'pkg-node', LOADER);
+    cpSync(loader, join(dir, 'pkg-node', 'stale.js'));
+    writeFileSync(loader, '// unknown loader');
+    const result = run('scripts', PATCH);
+    expect(result.status).toBe(1);
+    expect(result.output).toContain('Unable to verify the Node WASM integrity guard');
   });
 
-  it('embeds a WASM integrity check in pkg-node/ loader', () => {
-    const nodeJs = join(ROOT, 'pkg-node', 'fips_crypto_wasm.js');
-    const content = readFileSync(nodeJs, 'utf8');
-    expect(content).toContain('__expectedHash');
-    expect(content).toContain('WASM integrity check failed');
+  it('rejects a second unguarded instantiation in the Node loader', () => {
+    const loader = join(dir, 'pkg-node', LOADER);
+    writeFileSync(loader, readFileSync(loader, 'utf8') + '\nnew WebAssembly.Module(wasmBytes);');
+    const result = run('scripts', PATCH);
+    expect(result.status).toBe(1);
+    expect(result.output).toContain('Unable to verify the Node WASM integrity guard');
   });
 
-  it('embedded hash matches the actual WASM binary', () => {
-    const nodeJs = join(ROOT, 'pkg-node', 'fips_crypto_wasm.js');
-    const content = readFileSync(nodeJs, 'utf8');
-    const match = content.match(/const __expectedHash = '([a-f0-9]{64})'/);
-    expect(match).not.toBeNull();
-    const embeddedHash = match![1];
-
-    const wasmPath = join(ROOT, 'pkg-node', 'fips_crypto_wasm_bg.wasm');
-    const wasmBytes = readFileSync(wasmPath);
-    const actualHash = createHash('sha256').update(wasmBytes).digest('hex');
-    expect(actualHash).toBe(embeddedHash);
+  it('blocks a build if the Node binary is missing', () => {
+    rmSync(join(dir, 'pkg-node', WASM));
+    const result = run('scripts', PATCH);
+    expect(result.status).toBe(1);
+    expect(result.output).toContain(WASM);
   });
 
-  // Tamper test runs against an isolated copy of pkg-node/.
-  it('tampered WASM binary is rejected at load time', () => {
-    const tmpDir = join(ROOT, 'tmp-tamper-test-wasm');
-    try {
-      cpSync(join(ROOT, 'pkg-node'), join(tmpDir, 'pkg-node'), { recursive: true });
-
-      const wasmPath = join(tmpDir, 'pkg-node', 'fips_crypto_wasm_bg.wasm');
-      const tampered = Buffer.from(readFileSync(wasmPath));
-      tampered[0] ^= 0xff;
-      writeFileSync(wasmPath, tampered);
-
-      let threw = false;
-      try {
-        execSync(`node -e "require('./pkg-node/fips_crypto_wasm.js')"`, {
-          cwd: tmpDir,
-          encoding: 'utf8',
-          stdio: 'pipe',
-        });
-      } catch (e) {
-        threw = true;
-        const stderr = (e as { stderr: string }).stderr || '';
-        expect(stderr).toContain('WASM integrity check failed');
-      }
-      expect(threw).toBe(true);
-    } finally {
-      rmSync(tmpDir, { recursive: true, force: true });
-    }
+  it('rejects a changed binary both when rechecking the guard and at load time', () => {
+    writeFileSync(join(dir, 'pkg-node', WASM), 'changed');
+    const patch = run('scripts', PATCH);
+    expect(patch.status).toBe(1);
+    expect(patch.output).toContain('Unable to verify the Node WASM integrity guard');
+    const load = run('pkg-node', LOADER);
+    expect(load.status).toBe(1);
+    expect(load.output).toContain('WASM integrity check failed');
   });
 });

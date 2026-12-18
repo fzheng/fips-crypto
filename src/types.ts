@@ -117,7 +117,7 @@ export interface MlKemParams {
  *
  * @example
  * ```typescript
- * import { ml_kem768 } from 'fips-crypto';
+ * import { ml_kem768 } from 'fips-crypto/auto';
  *
  * // Use the algorithm
  * const { publicKey, secretKey } = await ml_kem768.keygen();
@@ -133,6 +133,7 @@ export interface MlKemAlgorithm {
    * Generate a new key pair.
    *
    * @param seed - Optional 64-byte seed for deterministic generation (testing only)
+   * @remarks To recover 1.0.0 seeds, use recoverV1KeyPair from fips-crypto/legacy.
    * @returns Promise resolving to the key pair
    * @throws {FipsCryptoError} If WASM is not initialized or seed is invalid
    */
@@ -144,7 +145,7 @@ export interface MlKemAlgorithm {
    * @param publicKey - Recipient's public key
    * @param seed - Optional 32-byte seed for deterministic encapsulation (testing only)
    * @returns Promise resolving to ciphertext and shared secret
-   * @throws {FipsCryptoError} If public key length is invalid
+   * @throws {FipsCryptoError} If the public key length or coefficient encoding is invalid
    */
   encapsulate(
     publicKey: Uint8Array,
@@ -157,7 +158,7 @@ export interface MlKemAlgorithm {
    * @param secretKey - Your secret key
    * @param ciphertext - The ciphertext from encapsulation
    * @returns Promise resolving to 32-byte shared secret
-   * @throws {FipsCryptoError} If key or ciphertext length is invalid
+   * @throws {FipsCryptoError} If lengths or the embedded public-key hash are invalid
    */
   decapsulate(secretKey: Uint8Array, ciphertext: Uint8Array): Promise<Uint8Array>;
 
@@ -209,7 +210,8 @@ export interface MlDsaAlgorithm {
   /**
    * Generate a new key pair.
    *
-   * @param seed - Optional seed for deterministic generation
+   * @param seed - Optional 32-byte test seed for deterministic generation
+   * @remarks To recover 1.0.0 ML-DSA-44 or ML-DSA-87 seeds, use fips-crypto/legacy.
    * @returns Promise resolving to the key pair
    */
   keygen(seed?: Uint8Array): Promise<MlDsaKeyPair>;
@@ -402,6 +404,8 @@ export const ErrorCodes = {
   WASM_NOT_INITIALIZED: 'WASM_NOT_INITIALIZED',
   /** Key has wrong length for the algorithm */
   INVALID_KEY_LENGTH: 'INVALID_KEY_LENGTH',
+  /** Correctly sized key failed the algorithm's internal checks */
+  INVALID_KEY: 'INVALID_KEY',
   /** Ciphertext has wrong length for the algorithm */
   INVALID_CIPHERTEXT_LENGTH: 'INVALID_CIPHERTEXT_LENGTH',
   /** Signature has wrong length for the algorithm */

@@ -13,7 +13,7 @@ use crate::slh_dsa::hash::{h_msg, prf_msg};
 use crate::slh_dsa::hypertree;
 use crate::slh_dsa::params::SlhDsaParams;
 use crate::primitives::random::random_bytes;
-use zeroize::Zeroize;
+use zeroize::Zeroizing;
 
 /// FIPS 205 Algorithm 18: SLH-DSA Signing.
 ///
@@ -24,6 +24,18 @@ pub fn slh_dsa_sign(
     message: &[u8],
     context: &[u8],
     params: &SlhDsaParams,
+) -> Result<Vec<u8>, String> {
+    sign_with_randomizer(sk, message, context, params, None)
+}
+
+/// The public FIPS signing API always requests fresh randomness. The SHRINCS
+/// draft also specifies a caller-supplied OptRand for its stateless component.
+pub(crate) fn sign_with_randomizer(
+    sk: &[u8],
+    message: &[u8],
+    context: &[u8],
+    params: &SlhDsaParams,
+    randomizer: Option<&[u8]>,
 ) -> Result<Vec<u8>, String> {
     let n = params.n;
 
@@ -49,26 +61,31 @@ pub fn slh_dsa_sign(
     let pk_root = &sk[3 * n..4 * n];
 
     // Generate randomizer R = PRF_msg(SK.prf, OptRand, M')
-    // OptRand = random n bytes (hedged signing)
-    let mut opt_rand = vec![0u8; n];
-    random_bytes(&mut opt_rand)
-        .map_err(|_| "Failed to generate random bytes".to_string())?;
+    let mut opt_rand = Zeroizing::new(vec![0u8; n]);
+    match randomizer {
+        Some(bytes) if bytes.len() == n => opt_rand.copy_from_slice(bytes),
+        Some(_) => return Err("Invalid OptRand length".into()),
+        None => random_bytes(&mut opt_rand)
+            .map_err(|_| "Failed to generate random bytes".to_string())?,
+    }
 
-    // M' = 0x01 || len(ctx) || ctx || message  (pure signing with context)
+    // M' = 0x00 || len(ctx) || ctx || message  (pure signing with context)
     // Per FIPS 205 Section 9.2
-    let mut m_prime = Vec::with_capacity(2 + context.len() + message.len());
+    let mut m_prime = Zeroizing::new(Vec::with_capacity(2 + context.len() + message.len()));
     m_prime.push(0x00); // domain separator for pure SLH-DSA
     m_prime.push(context.len() as u8);
     m_prime.extend_from_slice(context);
     m_prime.extend_from_slice(message);
 
     let r = prf_msg(sk_prf, &opt_rand, &m_prime, params);
+    drop(opt_rand);
 
     // Compute message digest: digest = H_msg(R, PK.seed, PK.root, M')
     let digest = h_msg(&r, pk_seed, pk_root, &m_prime, params);
+    drop(m_prime);
 
     // Split digest into FORS message (md), tree index, and leaf index
-    // md = first floor(k*a / 8) bytes
+    // md = first ceil(k*a / 8) bytes
     // tree index and leaf index from remaining bytes
     let (md, idx_tree, idx_leaf) = split_digest(&digest, params);
 
@@ -98,10 +115,6 @@ pub fn slh_dsa_sign(
     sig.extend_from_slice(&r);
     sig.extend_from_slice(&sig_fors);
     sig.extend_from_slice(&sig_ht);
-
-    // Zeroize sensitive intermediates
-    opt_rand.zeroize();
-    m_prime.zeroize();
 
     Ok(sig)
 }

@@ -14,6 +14,7 @@
 use crate::slh_dsa::address::{Adrs, AdrsType};
 use crate::slh_dsa::hash::{prf, t_l};
 use crate::slh_dsa::params::SlhDsaParams;
+use zeroize::Zeroizing;
 
 /// FIPS 205 Algorithm 1: Chaining function.
 ///
@@ -44,12 +45,14 @@ pub fn chain(
         return x.to_vec();
     }
 
-    let mut tmp = x.to_vec();
+    // Earlier chain values are secret. Clear each one when replacing it
+    // and transfer only the final value to the caller.
+    let mut tmp = Zeroizing::new(x.to_vec());
     for j in i..(i + s) {
         adrs.set_hash_address(j);
-        tmp = t_l(pk_seed, adrs, &tmp, params);
+        tmp = Zeroizing::new(t_l(pk_seed, adrs, &tmp, params));
     }
-    tmp
+    core::mem::take(&mut *tmp)
 }
 
 /// Convert an n-byte message to base-w representation with appended checksum.
@@ -150,7 +153,7 @@ pub fn wots_pk_gen(
         adrs.set_key_pair_address(sk_adrs_kp);
         adrs.set_chain_address(i as u32);
         adrs.set_hash_address(0);
-        let sk_i = prf(pk_seed, sk_seed, adrs, params);
+        let sk_i = Zeroizing::new(prf(pk_seed, sk_seed, adrs, params));
 
         // Step 2: Chain each secret value w-1 times using WotsHash address type.
         adrs.set_type(AdrsType::WotsHash);
@@ -206,7 +209,7 @@ pub fn wots_sign(
         adrs.set_key_pair_address(sk_adrs_kp);
         adrs.set_chain_address(i as u32);
         adrs.set_hash_address(0);
-        let sk_i = prf(pk_seed, sk_seed, adrs, params);
+        let sk_i = Zeroizing::new(prf(pk_seed, sk_seed, adrs, params));
 
         // Chain sk[i] for msg[i] steps
         adrs.set_type(AdrsType::WotsHash);

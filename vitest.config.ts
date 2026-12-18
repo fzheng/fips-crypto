@@ -1,5 +1,5 @@
 import { defineConfig } from 'vitest/config';
-import { resolve } from 'path';
+import { fileURLToPath } from 'node:url';
 
 export default defineConfig({
   test: {
@@ -26,8 +26,8 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      'fips-crypto': resolve(__dirname, './src'),
-      '../pkg/fips_crypto_wasm.js': resolve(__dirname, './pkg-node/fips_crypto_wasm.js'),
+      'fips-crypto': fileURLToPath(new URL('./src', import.meta.url)),
+      '../pkg/fips_crypto_wasm.js': fileURLToPath(new URL('./pkg-node/fips_crypto_wasm.js', import.meta.url)),
     },
   },
 });

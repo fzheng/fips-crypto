@@ -1,70 +1,85 @@
 #!/usr/bin/env node
 
 /**
- * Verify integrity of WASM and JS files against stored checksums.
- * Run: npm run verify:integrity
+ * Verify both WASM targets and their JavaScript loaders. This file is also
+ * shipped as dist/verify-integrity.cjs, so it must stay self-contained.
  */
 
-const fs = require('fs');
-const crypto = require('crypto');
-const path = require('path');
+const fs = require('node:fs');
+const crypto = require('node:crypto');
+const path = require('node:path');
 
-const candidateDirs = [
-  { name: 'pkg', path: path.join(__dirname, '..', 'pkg') },
-  { name: 'pkg-node', path: path.join(__dirname, '..', 'pkg-node') },
-  { name: 'dist/pkg', path: path.join(__dirname, '..', 'dist', 'pkg') },
-  { name: 'dist/pkg-node', path: path.join(__dirname, '..', 'dist', 'pkg-node') },
-  { name: 'dist/pkg', path: path.join(__dirname, 'pkg') },
-  { name: 'dist/pkg-node', path: path.join(__dirname, 'pkg-node') },
-];
+// Never use filenames supplied by the manifest to access the filesystem.
+const TARGETS = {
+  pkg: ['fips_crypto_wasm_bg.wasm', 'fips_crypto_wasm_bg.js', 'fips_crypto_wasm.js'],
+  'pkg-node': ['fips_crypto_wasm_bg.wasm', 'fips_crypto_wasm.js'],
+};
 
-const seen = new Set();
-const dirs = candidateDirs.filter((dir) => {
-  const resolved = path.resolve(dir.path);
-  if (seen.has(resolved)) {
-    return false;
+function readFile(file) {
+  if (!fs.lstatSync(file).isFile()) {
+    throw new Error(`Expected a regular file: ${file}`);
   }
-  seen.add(resolved);
-  return true;
-});
+  return fs.readFileSync(file);
+}
 
-let hasErrors = false;
+function hashFiles(dir, files) {
+  if (!fs.lstatSync(dir).isDirectory()) {
+    throw new Error(`Expected a directory: ${dir}`);
+  }
+  // A newly generated binding must be added to the allowlist before shipping.
+  if (fs.readdirSync(dir).some(name => /\.(?:[cm]?js|wasm)$/i.test(name) && !files.includes(name))) {
+    throw new Error(`Unexpected JavaScript or WASM file in ${dir}`);
+  }
+  return Object.fromEntries(files.map(file => [
+    file, crypto.createHash('sha256').update(readFile(path.join(dir, file))).digest('hex'),
+  ]));
+}
 
-for (const dir of dirs) {
-  const checksumPath = path.join(dir.path, 'checksums.sha256');
-  if (!fs.existsSync(checksumPath)) {
-    console.log(`[SKIP] ${dir.name}/checksums.sha256 not found`);
-    continue;
+function verify(dir, files) {
+  const actual = hashFiles(dir, files);
+  const expected = JSON.parse(readFile(path.join(dir, 'checksums.sha256')).toString('utf8'));
+  if (!expected || typeof expected !== 'object' || Array.isArray(expected) ||
+      Object.keys(expected).length !== files.length ||
+      !files.every(file => Object.hasOwn(expected, file) &&
+        typeof expected[file] === 'string' && /^[0-9a-f]{64}$/.test(expected[file]))) {
+    throw new Error('Invalid or incomplete checksums.sha256');
   }
 
-  const checksums = JSON.parse(fs.readFileSync(checksumPath, 'utf8'));
-  console.log(`\nVerifying ${dir.name}/:`);
-
-  for (const [file, expectedHash] of Object.entries(checksums)) {
-    const filePath = path.join(dir.path, file);
-    if (!fs.existsSync(filePath)) {
-      console.log(`  [FAIL] ${file}: FILE MISSING`);
-      hasErrors = true;
-      continue;
+  for (const file of files) {
+    if (actual[file] !== expected[file]) {
+      throw new Error(`${file}: HASH MISMATCH (expected ${expected[file]}, got ${actual[file]})`);
     }
-
-    const content = fs.readFileSync(filePath);
-    const actualHash = crypto.createHash('sha256').update(content).digest('hex');
-
-    if (actualHash === expectedHash) {
-      console.log(`  [OK]   ${file}`);
-    } else {
-      console.log(`  [FAIL] ${file}: HASH MISMATCH`);
-      console.log(`         expected: ${expectedHash}`);
-      console.log(`         actual:   ${actualHash}`);
-      hasErrors = true;
-    }
+    console.log(`  [OK]   ${file}`);
   }
 }
 
-if (hasErrors) {
-  console.log('\nINTEGRITY CHECK FAILED - files may have been tampered with');
-  process.exit(1);
-} else {
+function main() {
+  const root = path.resolve(__dirname, '..');
+  const dist = path.join(root, 'dist');
+  // An installed package has only dist/. A source build may also have the
+  // original targets, which must be complete if either one is present.
+  const bases = [dist];
+  if (Object.keys(TARGETS).some(name => fs.existsSync(path.join(root, name)))) {
+    bases.push(root);
+  }
+
+  for (const base of bases) {
+    for (const [name, files] of Object.entries(TARGETS)) {
+      const dir = path.join(base, name);
+      console.log(`\nVerifying ${path.relative(root, dir)}/:`);
+      verify(dir, files);
+    }
+  }
   console.log('\nAll checksums verified OK');
 }
+
+if (require.main === module) {
+  try {
+    main();
+  } catch (error) {
+    console.error(`  [FAIL] ${error.message}\nINTEGRITY CHECK FAILED`);
+    process.exitCode = 1;
+  }
+}
+
+module.exports = { TARGETS, hashFiles };

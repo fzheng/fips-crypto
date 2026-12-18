@@ -18,7 +18,7 @@ use crate::primitives::polynomial::{Poly, PolyMat, PolyVec};
 use crate::primitives::random::random_bytes;
 use crate::primitives::sha3::{g, h};
 use wasm_bindgen::JsError;
-use zeroize::Zeroize;
+use zeroize::{Zeroize, Zeroizing};
 
 /// ML-KEM key generation -- FIPS 203 Algorithm 16 (ML-KEM.KeyGen_internal).
 ///
@@ -57,62 +57,63 @@ pub fn ml_kem_keygen<const K: usize>(
         }
     }
 
-    let result = {
-        // Split into d (32 bytes) and z (32 bytes)
-        let d = &d_z[..32];
-        let z = &d_z[32..64];
-
-        // Generate internal keys using K-PKE.KeyGen
-        k_pke_keygen::<K>(d, params).map(|(ek_pke, mut dk_pke)| {
-            // Compute H(ek)
-            let h_ek = h(&ek_pke);
-
-            // Construct the encapsulation key (just the PKE public key)
-            let ek = ek_pke.clone();
-
-            // Construct the decapsulation key: dk_pke || ek || H(ek) || z
-            // This structure allows decapsulation to:
-            // - Decrypt with dk_pke
-            // - Re-encrypt with ek for ciphertext comparison
-            // - Use H(ek) in the G hash derivation
-            // - Use z for implicit rejection
-            let mut dk = Vec::with_capacity(params.dk_bytes);
-            dk.extend_from_slice(&dk_pke);
-            dk.extend_from_slice(&ek_pke);
-            dk.extend_from_slice(&h_ek);
-            dk.extend_from_slice(z);
-
-            dk_pke.zeroize();
-
-            MlKemKeyPair { ek, dk }
-        })
-    };
-
+    let result = derive_keypair::<K>(&d_z, params, SeedMapping::Fips203);
     d_z.zeroize();
     result
 }
 
+/// Recover an existing version 1.0.0 key using the old untagged G(d).
+pub(super) fn ml_kem_keygen_legacy<const K: usize>(
+    seed: &[u8],
+    params: &MlKemParams,
+) -> Result<MlKemKeyPair, JsError> {
+    let seed = seed.try_into().map_err(|_| JsError::new("Expected a 64-byte recovery seed"))?;
+    derive_keypair::<K>(seed, params, SeedMapping::LegacyV1)
+}
+
+enum SeedMapping {
+    Fips203,
+    LegacyV1,
+}
+
+fn derive_keypair<const K: usize>(
+    seed: &[u8; 64],
+    params: &MlKemParams,
+    mapping: SeedMapping,
+) -> Result<MlKemKeyPair, JsError> {
+    let (d, z) = seed.split_at(32);
+    let (ek, mut dk_pke) = k_pke_keygen::<K>(d, params, mapping)?;
+    // Construct dk = dk_pke || ek || H(ek) || z.
+    let mut dk = Vec::with_capacity(params.dk_bytes);
+    dk.extend_from_slice(&dk_pke);
+    dk.extend_from_slice(&ek);
+    dk.extend_from_slice(&h(&ek));
+    dk.extend_from_slice(z);
+    dk_pke.zeroize();
+    Ok(MlKemKeyPair { ek, dk })
+}
+
 /// K-PKE Key Generation -- FIPS 203 Algorithm 13 (K-PKE.KeyGen).
 ///
-/// Generates the internal PKE key pair used by ML-KEM:
-/// 1. Derive (rho, sigma) = G(d) where rho seeds matrix A, sigma seeds secrets
-/// 2. Sample matrix A_hat from rho (already in NTT form via SampleNTT)
-/// 3. Sample secret vector s and error vector e using CBD_eta1(sigma, ...)
-/// 4. Compute t_hat = A_hat * s_hat + e_hat in NTT domain
-/// 5. Encode ek = t_hat || rho and dk = s_hat
+/// G(d || k) derives rho for the matrix A and sigma for the secret and error.
+/// The recovery-only entry point supplies d without the dimension byte.
 ///
-/// The to_mont() call after mul_vec is critical: basemul computes
-/// a_i * b_i * R^{-1} for each coefficient pair, so A * s has an extra
-/// R^{-1} factor. Calling to_mont() multiplies every coefficient by R
-/// (via fqmul with R^2), which cancels the R^{-1}. This ensures
-/// t_hat = A * s + e is in proper NTT form, consistent with the
-/// representation of A and e.
+/// The to_mont() call after mul_vec cancels the R^{-1} factor from basemul
+/// so that A * s and e have the same Montgomery scaling.
 fn k_pke_keygen<const K: usize>(
     d: &[u8],
     params: &MlKemParams,
+    mapping: SeedMapping,
 ) -> Result<(Vec<u8>, Vec<u8>), JsError> {
-    // (rho, sigma) <- G(d)
-    let mut g_output = g(d);
+    let mut g_output = match mapping {
+        SeedMapping::Fips203 => {
+            let mut tagged = Zeroizing::new([0u8; 33]);
+            tagged[..32].copy_from_slice(d);
+            tagged[32] = K as u8;
+            g(tagged.as_ref())
+        }
+        SeedMapping::LegacyV1 => g(d),
+    };
     let rho = &g_output[..32];
     let sigma = &g_output[32..64];
 
@@ -150,7 +151,11 @@ fn k_pke_keygen<const K: usize>(
     let mut ek_pke = t_hat.to_bytes();
     ek_pke.extend_from_slice(rho);
 
-    // Encode secret key: s (in NTT form)
+    // Barrett reduction in the NTT may leave q for a zero residue. FIPS 203
+    // ByteEncode_12 requires 0. Recovery preserves the exact v1.0.0 encoding.
+    if matches!(mapping, SeedMapping::Fips203) {
+        s_hat.reduce();
+    }
     let dk_pke = s_hat.to_bytes();
 
     g_output.zeroize();
@@ -248,18 +253,20 @@ mod tests {
 
     #[test]
     fn test_keygen_ek_has_rho() {
-        // Verify last 32 bytes of ek match rho (derived from G(d))
+        // Verify last 32 bytes of ek match rho (derived from G(d || k)).
         let seed = [0x77u8; 64];
         let d = &seed[..32];
         let keypair = ml_kem_keygen::<MLKEM768_K>(Some(&seed), &ML_KEM_768).unwrap();
 
-        // rho is the first 32 bytes of G(d)
-        use crate::primitives::sha3::g;
-        let g_output = g(d);
+        let g_output = g(&[d, &[MLKEM768_K as u8]].concat());
         let rho = &g_output[..32];
 
         // Last 32 bytes of ek should be rho
         let ek_rho = &keypair.ek[keypair.ek.len() - 32..];
         assert_eq!(ek_rho, rho, "Last 32 bytes of ek should be rho");
+
+        let legacy = ml_kem_keygen_legacy::<MLKEM768_K>(&seed, &ML_KEM_768).unwrap();
+        assert_eq!(&legacy.ek[legacy.ek.len() - 32..], &g(d)[..32]);
+        assert_ne!(legacy.ek, keypair.ek);
     }
 }

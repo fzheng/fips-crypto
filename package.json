@@ -1,7 +1,7 @@
 {
   "name": "fips-crypto",
-  "version": "1.0.0",
-  "description": "Post-quantum cryptography library implementing FIPS 203 (ML-KEM), FIPS 204 (ML-DSA), and FIPS 205 (SLH-DSA) with Rust/WASM, typed APIs, integrity checks, and Rust-side secret zeroization.",
+  "version": "2.0.0",
+  "description": "Rust/WASM post-quantum cryptography for TypeScript and JavaScript. ML-KEM, ML-DSA, SLH-DSA and experimental Bitcoin SHRINCS (draft BIP 363) and P2MR (draft BIP 360).",
   "type": "module",
   "main": "./dist/cjs/index.js",
   "module": "./dist/esm/index.js",
@@ -54,10 +54,37 @@
       "import": "./dist/esm/auto.js",
       "require": "./dist/cjs/auto.js",
       "types": "./dist/types/auto.d.ts"
+    },
+    "./bitcoin": {
+      "types": "./dist/types/bitcoin.d.ts",
+      "node": {
+        "import": "./dist/node-esm/bitcoin.js",
+        "require": "./dist/cjs/bitcoin.js"
+      },
+      "import": "./dist/esm/bitcoin.js",
+      "require": "./dist/cjs/bitcoin.js"
+    },
+    "./legacy": {
+      "types": "./dist/types/legacy.d.ts",
+      "node": {
+        "import": "./dist/node-esm/legacy.js",
+        "require": "./dist/cjs/legacy.js"
+      },
+      "import": "./dist/esm/legacy.js",
+      "require": "./dist/cjs/legacy.js"
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "docs/BITCOIN.md",
+    "docs/MIGRATION.md",
+    "docs/SECURITY-MODEL.md",
+    "docs/SECURITY-REVIEW.md",
+    "SECURITY.md",
+    "CHANGELOG.md",
+    "examples/*.mjs",
+    "examples/*.cjs",
+    "CONTRIBUTING.md"
   ],
   "scripts": {
     "build:wasm": "wasm-pack build rust --target bundler --release --out-dir ../pkg && wasm-pack build rust --target nodejs --release --out-dir ../pkg-node && node scripts/patch-wasm.cjs && node scripts/generate-checksums.cjs",
@@ -66,9 +93,11 @@
     "verify:integrity": "node dist/verify-integrity.cjs",
     "test": "vitest run",
     "test:pack": "node scripts/smoke-pack.cjs",
+    "test:browser": "node scripts/test-browser.mjs",
+    "test:interop": "node scripts/test-interop.mjs",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "test:vectors": "vitest run tests/vectors/",
+    "test:vectors": "vitest run compliance.test.ts p2mr.test.ts",
     "bench": "vitest bench",
     "lint": "eslint src tests --ext .ts",
     "clean": "shx rm -rf dist pkg pkg-node"
@@ -94,7 +123,12 @@
     "dilithium",
     "sphincs",
     "wasm",
-    "webassembly"
+    "webassembly",
+    "bitcoin",
+    "shrincs",
+    "bip-363",
+    "p2mr",
+    "bip-360"
   ],
   "author": {
     "name": "Feng Zheng",
@@ -106,15 +140,18 @@
   },
   "homepage": "https://github.com/fzheng/fips-crypto#readme",
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "@types/node": "^20.11.0",
     "@typescript-eslint/eslint-plugin": "^8.57.1",
     "@typescript-eslint/parser": "^8.57.1",
     "@vitest/coverage-v8": "^4.1.0",
-    "eslint": "^8.56.0",
+    "eslint": "10.17.0",
     "fast-check": "^3.15.0",
+    "playwright": "1.66.1",
     "shx": "^0.4.0",
     "typescript": "^5.3.0",
-    "vitest": "^4.1.0"
+    "vitest": "^4.1.0",
+    "webpack": "5.114.0"
   },
   "engines": {
     "node": ">=20.0.0"

@@ -13,6 +13,7 @@
 use crate::slh_dsa::address::{Adrs, AdrsType};
 use crate::slh_dsa::hash::{prf, t_l};
 use crate::slh_dsa::params::SlhDsaParams;
+use zeroize::Zeroizing;
 
 // =============================================================================
 // Helper: bit extraction
@@ -90,7 +91,7 @@ pub fn fors_node(
 ) -> Vec<u8> {
     if z == 0 {
         // Leaf node: hash of the secret value
-        let sk = fors_sk_gen(sk_seed, pk_seed, adrs, i, params);
+        let sk = Zeroizing::new(fors_sk_gen(sk_seed, pk_seed, adrs, i, params));
         let kp = adrs.get_key_pair_address();
         adrs.set_type(AdrsType::ForsTree);
         adrs.set_key_pair_address(kp);
@@ -144,8 +145,9 @@ pub fn fors_sign(
 
         // Secret value: global leaf index = j * 2^a + idx
         let global_leaf = (j as u32) * (1u32 << a) + idx;
-        let sk = fors_sk_gen(sk_seed, pk_seed, adrs, global_leaf, params);
+        let sk = Zeroizing::new(fors_sk_gen(sk_seed, pk_seed, adrs, global_leaf, params));
         sig.extend_from_slice(&sk);
+        drop(sk);
 
         // Authentication path: a sibling nodes, one per level
         for l in 0..a {

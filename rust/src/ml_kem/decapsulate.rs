@@ -8,10 +8,15 @@
 
 use crate::ml_kem::encapsulate::k_pke_encrypt;
 use crate::ml_kem::params::MlKemParams;
-use crate::primitives::polynomial::{Poly, PolyVec};
-use crate::primitives::sha3::{g, j};
+use crate::primitives::polynomial::{compress_coeff, Poly, PolyVec};
+use crate::primitives::sha3::{g, h, j};
 use wasm_bindgen::JsError;
 use zeroize::Zeroize;
+
+/// FIPS 203 §7.3 hash check over the embedded encapsulation key, including rho.
+fn valid_key_hash(ek: &[u8], h_ek: &[u8]) -> bool {
+    constant_time_eq(&h(ek), h_ek) == 1
+}
 
 /// ML-KEM Decapsulation -- FIPS 203 Algorithm 18 (ML-KEM.Decaps_internal).
 ///
@@ -63,6 +68,11 @@ pub fn ml_kem_decapsulate<const K: usize>(
     let ek = &dk[dk_pke_len..dk_pke_len + ek_len];
     let h_ek = &dk[dk_pke_len + ek_len..dk_pke_len + ek_len + 32];
     let z = &dk[dk_pke_len + ek_len + 32..];
+
+    // A malformed key is an input error, separate from ciphertext rejection.
+    if !valid_key_hash(ek, h_ek) {
+        return Err(JsError::new(super::INVALID_KEY));
+    }
 
     // m' <- K-PKE.Decrypt(dk_pke, c)
     let mut m_prime = k_pke_decrypt::<K>(dk_pke, c, params)?;
@@ -156,15 +166,8 @@ fn k_pke_decrypt<const K: usize>(
 /// Each coefficient produces one bit, packed 8 per byte (LSB first).
 fn encode_message(poly: &Poly) -> [u8; 32] {
     let mut m = [0u8; 32];
-    let q = crate::primitives::ntt::MLKEM_Q;
-
     for i in 0..256 {
-        // Normalize coefficient to [0, q)
-        let coeff = (poly.coeffs[i] as i32).rem_euclid(q);
-
-        // Compress to 1 bit: round(2x/q) mod 2
-        let bit = ((coeff * 2 + q / 2) / q) & 1;
-
+        let bit = compress_coeff(poly.coeffs[i], 1);
         m[i / 8] |= (bit as u8) << (i % 8);
     }
 
@@ -221,6 +224,18 @@ mod tests {
     use crate::ml_kem::params::{
         ML_KEM_512, ML_KEM_768, ML_KEM_1024, MLKEM512_K, MLKEM768_K, MLKEM1024_K,
     };
+
+    #[test]
+    fn test_key_hash_covers_entire_ek() {
+        let mut ek = vec![0u8; ML_KEM_768.ek_bytes];
+        let hash = h(&ek);
+        assert!(valid_key_hash(&ek, &hash));
+        for index in [0, ek.len() - 1] {
+            ek[index] ^= 1;
+            assert!(!valid_key_hash(&ek, &hash));
+            ek[index] ^= 1;
+        }
+    }
 
     #[test]
     fn test_roundtrip_mlkem512() {

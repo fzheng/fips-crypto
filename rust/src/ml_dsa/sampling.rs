@@ -14,13 +14,14 @@
 
 use crate::ml_dsa::params::{N, Q};
 use crate::primitives::sha3::{Shake128Xof, Shake256Xof};
+use zeroize::{ZeroizeOnDrop, Zeroizing};
 
 // =============================================================================
 // ML-DSA Polynomial Types
 // =============================================================================
 
 /// A polynomial in R_q with i32 coefficients for ML-DSA (q = 8380417).
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, ZeroizeOnDrop)]
 pub struct DsaPoly {
     pub coeffs: [i32; N],
 }
@@ -138,7 +139,7 @@ pub fn expand_a(rho: &[u8; 32], k: usize, l: usize) -> DsaPolyMat {
 /// little-endian u16. s1 uses nonces 0..l-1 and s2 uses nonces l..l+k-1.
 ///
 /// Rejection sampling with bounded nibbles:
-/// - eta=2: accept nibble z if z < 5, coefficient = 2 - z
+/// - eta=2: accept nibble z if z < 15, coefficient = 2 - (z mod 5)
 /// - eta=4: accept nibble z if z < 9, coefficient = 4 - z
 ///
 /// # Arguments
@@ -157,17 +158,55 @@ pub fn expand_s(
     k: usize,
     eta: usize,
 ) -> (DsaPolyVec, DsaPolyVec) {
+    let sampler = match eta {
+        2 => Sampler::Eta2,
+        4 => Sampler::Eta4,
+        _ => panic!("Unsupported eta value: {}", eta),
+    };
+    expand_s_with(sigma, l, k, sampler)
+}
+
+/// Recovery only. Version 1.0.0 skipped nibbles 5 through 14 for eta = 2.
+pub(super) fn expand_s_legacy(sigma: &[u8; 64], l: usize, k: usize) -> (DsaPolyVec, DsaPolyVec) {
+    expand_s_with(sigma, l, k, Sampler::LegacyEta2)
+}
+
+#[derive(Clone, Copy)]
+enum Sampler {
+    Eta2,
+    Eta4,
+    LegacyEta2,
+}
+
+impl Sampler {
+    /// CoeffFromHalfByte (FIPS 204 Algorithm 15), plus the v1.0.0 mapping.
+    fn coefficient(self, b: u8) -> Option<i32> {
+        match self {
+            Self::Eta2 if b < 15 => Some(2 - i32::from(b % 5)),
+            Self::Eta4 if b < 9 => Some(4 - i32::from(b)),
+            Self::LegacyEta2 if b < 5 => Some(2 - i32::from(b)),
+            _ => None,
+        }
+    }
+}
+
+fn expand_s_with(
+    sigma: &[u8; 64],
+    l: usize,
+    k: usize,
+    sampler: Sampler,
+) -> (DsaPolyVec, DsaPolyVec) {
     let mut s1 = DsaPolyVec::new(l);
     let mut s2 = DsaPolyVec::new(k);
 
     // Sample s1 polynomials with nonces 0..l-1
     for i in 0..l {
-        rej_bounded_poly(&mut s1.polys[i], sigma, i as u16, eta);
+        rej_bounded_poly(&mut s1.polys[i], sigma, i as u16, sampler);
     }
 
     // Sample s2 polynomials with nonces l..l+k-1
     for i in 0..k {
-        rej_bounded_poly(&mut s2.polys[i], sigma, (l + i) as u16, eta);
+        rej_bounded_poly(&mut s2.polys[i], sigma, (l + i) as u16, sampler);
     }
 
     (s1, s2)
@@ -176,21 +215,14 @@ pub fn expand_s(
 /// Sample a single polynomial via rejection bounded sampling.
 ///
 /// Uses SHAKE256(seed || nonce_le) and reads bytes, splitting each byte into
-/// two nibbles. Each nibble is tested against the bound (2*eta+1) and accepted
-/// nibbles are mapped to coefficients via eta - nibble.
-fn rej_bounded_poly(poly: &mut DsaPoly, seed: &[u8; 64], nonce: u16, eta: usize) {
+/// two nibbles, low nibble first.
+fn rej_bounded_poly(poly: &mut DsaPoly, seed: &[u8; 64], nonce: u16, sampler: Sampler) {
     let nonce_bytes = nonce.to_le_bytes();
-    let mut input = [0u8; 66];
+    let mut input = Zeroizing::new([0u8; 66]);
     input[..64].copy_from_slice(seed);
     input[64] = nonce_bytes[0];
     input[65] = nonce_bytes[1];
-    let mut xof = Shake256Xof::new(&input);
-
-    let bound = match eta {
-        2 => 5u8,  // accept if < 5 (values 0..4)
-        4 => 9u8,  // accept if < 9 (values 0..8)
-        _ => panic!("Unsupported eta value: {}", eta),
-    };
+    let mut xof = Shake256Xof::new(input.as_ref());
 
     let mut ctr = 0usize;
     while ctr < N {
@@ -198,16 +230,14 @@ fn rej_bounded_poly(poly: &mut DsaPoly, seed: &[u8; 64], nonce: u16, eta: usize)
         xof.read(&mut byte);
         let b = byte[0];
 
-        let z0 = b & 0x0F;
-        let z1 = b >> 4;
-
-        if z0 < bound {
-            poly.coeffs[ctr] = eta as i32 - z0 as i32;
-            ctr += 1;
-        }
-        if ctr < N && z1 < bound {
-            poly.coeffs[ctr] = eta as i32 - z1 as i32;
-            ctr += 1;
+        for nibble in [b & 0x0f, b >> 4] {
+            if let Some(value) = sampler.coefficient(nibble) {
+                poly.coeffs[ctr] = value;
+                ctr += 1;
+                if ctr == N {
+                    break;
+                }
+            }
         }
     }
 }
@@ -244,18 +274,18 @@ pub fn expand_mask(
     for i in 0..l {
         let nonce = kappa + i as u16;
         let nonce_bytes = nonce.to_le_bytes();
-        let mut input = [0u8; 66];
+        let mut input = Zeroizing::new([0u8; 66]);
         input[..64].copy_from_slice(rho_prime);
         input[64] = nonce_bytes[0];
         input[65] = nonce_bytes[1];
 
         if gamma1 == (1 << 17) {
             // 18 bits per coefficient, 576 bytes total = 256 * 18 / 8
-            let bytes = crate::primitives::sha3::shake256(&input, 576);
+            let bytes = Zeroizing::new(crate::primitives::sha3::shake256(input.as_ref(), 576));
             unpack_gamma1_17(&bytes, &mut vec.polys[i].coeffs);
         } else if gamma1 == (1 << 19) {
             // 20 bits per coefficient, 640 bytes total = 256 * 20 / 8
-            let bytes = crate::primitives::sha3::shake256(&input, 640);
+            let bytes = Zeroizing::new(crate::primitives::sha3::shake256(input.as_ref(), 640));
             unpack_gamma1_19(&bytes, &mut vec.polys[i].coeffs);
         } else {
             panic!("Unsupported gamma1 value: {}", gamma1);
@@ -483,6 +513,17 @@ mod tests {
     // -------------------------------------------------------------------------
     // expand_s tests
     // -------------------------------------------------------------------------
+
+    #[test]
+    fn test_coeff_from_half_byte() {
+        let eta2 = [2, 1, 0, -1, -2].repeat(3);
+        let eta4 = [4, 3, 2, 1, 0, -1, -2, -3, -4];
+        for b in 0u8..16 {
+            assert_eq!(Sampler::Eta2.coefficient(b), eta2.get(b as usize).copied());
+            assert_eq!(Sampler::Eta4.coefficient(b), eta4.get(b as usize).copied());
+            assert_eq!(Sampler::LegacyEta2.coefficient(b), eta2[..5].get(b as usize).copied());
+        }
+    }
 
     #[test]
     fn test_expand_s_deterministic() {

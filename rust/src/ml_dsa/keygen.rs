@@ -17,7 +17,7 @@ use crate::ml_dsa::sampling;
 use crate::primitives::random::random_bytes;
 use crate::primitives::sha3::shake256;
 use wasm_bindgen::JsError;
-use zeroize::{Zeroize, ZeroizeOnDrop};
+use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 /// ML-DSA key pair
 #[derive(Clone, Zeroize, ZeroizeOnDrop)]
@@ -63,7 +63,7 @@ pub fn ml_dsa_keygen(
     params: &MlDsaParams,
 ) -> Result<MlDsaKeyPair, JsError> {
     // 1. Generate or accept 32-byte seed xi
-    let mut xi = [0u8; 32];
+    let mut xi = Zeroizing::new([0u8; 32]);
     match seed {
         Some(s) if s.len() >= 32 => xi.copy_from_slice(&s[..32]),
         Some(s) => {
@@ -73,14 +73,35 @@ pub fn ml_dsa_keygen(
             )));
         }
         None => {
-            random_bytes(&mut xi)
+            random_bytes(xi.as_mut())
                 .map_err(|_| JsError::new("Failed to generate random bytes"))?;
         }
     }
 
+    Ok(derive_keypair(&xi, params, SeedMapping::Fips204))
+}
+
+/// Recover existing ML-DSA-44/87 keys from a version 1.0.0 seed only.
+pub(super) fn ml_dsa_keygen_legacy(
+    seed: &[u8],
+    params: &MlDsaParams,
+) -> Result<MlDsaKeyPair, JsError> {
+    let xi = seed.try_into().map_err(|_| JsError::new("Expected a 32-byte recovery seed"))?;
+    if params.eta != 2 {
+        return Err(JsError::new("No legacy mapping for this parameter set"));
+    }
+    Ok(derive_keypair(xi, params, SeedMapping::LegacyV1))
+}
+
+enum SeedMapping {
+    Fips204,
+    LegacyV1,
+}
+
+fn derive_keypair(xi: &[u8; 32], params: &MlDsaParams, mapping: SeedMapping) -> MlDsaKeyPair {
     // 2. (rho, rho', K) = H(xi || k || l) using SHAKE256, 128 bytes output
     let mut h_input = Vec::with_capacity(34);
-    h_input.extend_from_slice(&xi);
+    h_input.extend_from_slice(xi);
     h_input.push(params.k as u8);
     h_input.push(params.l as u8);
     let mut h_output = shake256(&h_input, 128);
@@ -93,8 +114,10 @@ pub fn ml_dsa_keygen(
     let a_hat = convert_polymat(&a_hat_sampling);
 
     // 4. (s1, s2) = ExpandS(rho', l, k, eta)
-    let (s1_sampling, s2_sampling) =
-        sampling::expand_s(&rho_prime, params.l, params.k, params.eta);
+    let (s1_sampling, s2_sampling) = match mapping {
+        SeedMapping::Fips204 => sampling::expand_s(&rho_prime, params.l, params.k, params.eta),
+        SeedMapping::LegacyV1 => sampling::expand_s_legacy(&rho_prime, params.l, params.k),
+    };
     let s1 = convert_polyvec(&s1_sampling);
     let s2 = convert_polyvec(&s2_sampling);
 
@@ -138,13 +161,12 @@ pub fn ml_dsa_keygen(
     sk.extend_from_slice(&t0_vec.to_bytes_t0());
 
     // Zeroize sensitive intermediate buffers before returning
-    xi.zeroize();
     h_input.zeroize();
     h_output.zeroize();
     rho_prime.zeroize();
     k_seed.zeroize();
 
-    Ok(MlDsaKeyPair { pk, sk })
+    MlDsaKeyPair { pk, sk }
 }
 
 #[cfg(test)]

@@ -39,14 +39,15 @@
  *
  * ## Why Post-Quantum Cryptography?
  *
- * Current public-key cryptography (RSA, ECC) will be broken by quantum
- * computers running Shor's algorithm. These NIST-standardized algorithms
+ * A sufficiently capable quantum computer running Shor's algorithm could
+ * compromise RSA and ECC. These NIST-standardized algorithms
  * are designed to be secure against both classical and quantum attacks.
  *
  * ## Security Notes
  *
- * - All algorithms implement NIST FIPS standards (August 2024)
- * - Secret keys are zeroized when no longer needed
+ * - This entry point targets the final FIPS 203, 204 and 205 standards.
+ * - Draft BIP primitives and v1 seed recovery have separate entry points.
+ * - Rust keypair structs are zeroized on drop. JS copies remain caller-owned.
  * - ML-KEM implements implicit rejection for CCA security
  *
  * @author Feng Zheng
@@ -204,5 +205,5 @@ export async function init(): Promise<void> {
  * console.log(`Using fips-crypto v${VERSION}`);
  * ```
  */
-export const VERSION = '1.0.0';
+export const VERSION = '2.0.0';
 

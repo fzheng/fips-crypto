@@ -35,6 +35,16 @@ describe('published artifact smoke checks', () => {
 
     expect(rootPkg.exports['.'].node.import).toBe('./dist/node-esm/index.js');
     expect(rootPkg.exports['./auto'].node.import).toBe('./dist/node-esm/auto.js');
+    for (const name of ['bitcoin', 'legacy']) {
+      const entry = rootPkg.exports['./' + name];
+      expect(entry.node.import).toBe(`./dist/node-esm/${name}.js`);
+      expect(entry.node.require).toBe(`./dist/cjs/${name}.js`);
+      expect(entry.import).toBe(`./dist/esm/${name}.js`);
+      expect(entry.types).toBe(`./dist/types/${name}.d.ts`);
+      for (const file of [entry.node.import, entry.node.require, entry.import, entry.types]) {
+        expect(existsSync(join(ROOT, file))).toBe(true);
+      }
+    }
     expect(rootPkg.bin['fips-crypto-verify-integrity']).toBe('./dist/verify-integrity.cjs');
   });
 

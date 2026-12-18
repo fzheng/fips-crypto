@@ -5,7 +5,7 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
-description = "Post-quantum cryptography library implementing FIPS 203, 204, 205"
+description = "Post-quantum cryptography library implementing FIPS 203, 204, 205 and experimental BIP 363 signatures"
 
 [lib]
 crate-type = ["cdylib", "rlib"]
