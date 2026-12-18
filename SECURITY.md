@@ -4,7 +4,7 @@
 
 | Version | Supported |
 |---------|-----------|
-| 2.0.0 (unreleased) | Development |
+| 2.0.0   | Yes       |
 | 1.0.x   | Yes       |
 | 0.7.x   | Yes       |
 | < 0.7   | No        |

@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### 2.0.0 migration
+## [2.0.0] - 2026-12-18
+
+### Migration
 
 **Breaking change for seed-only backups.** ML-KEM-512/768/1024 and ML-DSA-44/87 derive different keys from a given seed. Existing valid expanded keys remain usable. Read the [migration guide](docs/MIGRATION.md) before restoring from seeds.
 
@@ -240,8 +242,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - TypeScript/JavaScript wrappers with ESM and CJS support
 - SLH-DSA parameter set definitions (stubs)
 
-[Unreleased]: https://github.com/fzheng/fips-crypto/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/fzheng/fips-crypto/compare/v0.7.0...v1.0.0
+[Unreleased]: https://github.com/fzheng/fips-crypto/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/fzheng/fips-crypto/compare/1.0.0...v2.0.0
+[1.0.0]: https://github.com/fzheng/fips-crypto/compare/0.7.0...1.0.0
 [0.7.0]: https://github.com/fzheng/fips-crypto/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/fzheng/fips-crypto/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/fzheng/fips-crypto/compare/v0.4.0...v0.5.0

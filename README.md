@@ -49,7 +49,7 @@ A sufficiently capable quantum computer running Shor's algorithm could compromis
 
 ## Try the standard API
 
-For unreleased v2 features, [build this checkout](#building-from-source). The published 1.0.0 package lacks the Bitcoin and recovery entry points.
+Install [fips-crypto 2.0.0](https://www.npmjs.com/package/fips-crypto/v/2.0.0) to use the standard API and the optional Bitcoin and recovery entry points.
 
 ```ts
 import { ml_kem768, ml_dsa65, slh_dsa_shake_192f } from 'fips-crypto/auto';
@@ -155,11 +155,11 @@ All 12 parameter sets:
 
 ## Installation
 
-`npm install fips-crypto` installs the published release. For a local v2 build, run `npm pack` after building, then install the resulting tarball in your test project.
-
 ```bash
-npm install /path/to/fips-crypto-2.0.0.tgz
+npm install fips-crypto@2.0.0
 ```
+
+For local development, [build this checkout](#building-from-source) and run `npm pack` to create an installable archive.
 
 ### Entrypoints
 
