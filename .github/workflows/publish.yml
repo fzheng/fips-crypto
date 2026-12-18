@@ -90,3 +90,45 @@ jobs:
           [[ "$EXPECTED_SHA256" =~ ^[a-f0-9]{64}$ ]]
           echo "$EXPECTED_SHA256  release.tgz" | sha256sum --check -
           npm publish ./release.tgz --ignore-scripts --provenance --access public --registry=https://registry.npmjs.org/
+
+  release:
+    name: Create GitHub release
+    needs: [build, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Publish release notes for the existing tag
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ARCHIVE_SHA256: ${{ needs.build.outputs.sha256 }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          if draft=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft 2>/dev/null); then
+            if [[ "$draft" == true ]]; then
+              echo "::error::A draft already exists for $GITHUB_REF_NAME. Review it before publishing."
+              exit 1
+            fi
+            echo "Release $GITHUB_REF_NAME is already published."
+            exit 0
+          fi
+
+          # Read Markdown from the tested commit without running repository code with write access.
+          base="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA"
+          notes="$RUNNER_TEMP/release-notes.md"
+          printf '[fips-crypto@%s](https://www.npmjs.com/package/fips-crypto/v/%s) · [Changelog](%s/CHANGELOG.md)\n\n' \
+            "$version" "$version" "$base" > "$notes"
+          printf "The SHA-256 digest of the npm archive is \`%s\`.\n\n" "$ARCHIVE_SHA256" >> "$notes"
+          gh api "repos/$GITHUB_REPOSITORY/contents/CHANGELOG.md?ref=$GITHUB_SHA" \
+            -H 'Accept: application/vnd.github.raw+json' |
+            awk -v section="[$version]" '/^## / { include = ($2 == section); next } include' |
+            sed -E "s@\]\((docs|examples)/@]($base/\1/@g" >> "$notes"
+
+          flags=()
+          if [[ "${version%%+*}" == *-* ]]; then
+            flags+=(--prerelease --latest=false)
+          fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Release $version" \
+            --notes-file "$notes" --generate-notes "${flags[@]}"

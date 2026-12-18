@@ -57,6 +57,10 @@ Both package tests install the archive offline with lifecycle scripts disabled. 
 
 The release workflow accepts tags matching `v` plus the exact package version. It tests one archive, uploads it, then checks its SHA-256 in a separate OIDC job. Review tag protections and the [trusted publisher](https://docs.npmjs.com/trusted-publishers/) settings before triggering a release. The [review record](docs/SECURITY-REVIEW.md) describes local results and remaining risks.
 
+Before tagging, move the relevant changes in `CHANGELOG.md` under a heading such as `## [2.1.0] - 2027-01-15`. After npm accepts the archive, a separate job creates the GitHub release for the existing tag. It includes the npm link, archive digest, matching changelog section and GitHub-generated notes. If the version has no changelog entry, GitHub still generates notes.
+
+If only the GitHub release fails, select **Re-run failed jobs** in the original Publish run to avoid publishing to npm again. The job leaves published releases unchanged and stops for review if a draft already exists.
+
 ## Pull Request Checklist
 
 1. `npm run build`
