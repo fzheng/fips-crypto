@@ -1,6 +1,6 @@
 # Authenticate a release
 
-The 2.1.0 workflow builds two npm-compatible tarballs. Only the full archive goes to npm. The [standards-only archive](STANDARDS-BUILD.md), a copy of the full archive, the [evidence ZIP](SECURITY-ASSURANCE.md) and an outer checksum manifest are GitHub release assets. Older releases may lack these files.
+The 2.2.0 workflow builds two npm-compatible tarballs. Only the full archive goes to npm. The [standards-only archive](STANDARDS-BUILD.md), a copy of the full archive, the [evidence ZIP](SECURITY-ASSURANCE.md) and an outer checksum manifest are GitHub release assets. Older releases may lack these files.
 
 ## Verify a release
 
@@ -9,15 +9,15 @@ After publication, use a trusted checkout of the **reviewed release commit**. Co
 ```sh
 set -eu
 repo=fzheng/fips-crypto
-tag=v2.1.0
+tag=v2.2.0
 commit=$(git rev-parse HEAD)
 test "$(git rev-parse "$tag^{commit}")" = "$commit"
 out=$(mktemp -d)
 gh release download "$tag" --repo "$repo" --dir "$out" \
   --pattern '*.tgz' --pattern '*-security-evidence.zip' --pattern SHA256SUMS
-full=fips-crypto-2.1.0.tgz
-standard=fips-crypto-standards-2.1.0.tgz
-bundle=fips-crypto-2.1.0-security-evidence.zip
+full=fips-crypto-2.2.0.tgz
+standard=fips-crypto-standards-2.2.0.tgz
+bundle=fips-crypto-2.2.0-security-evidence.zip
 for file in "$full" "$standard" "$bundle"; do
   gh attestation verify "$out/$file" --repo "$repo" \
     --signer-workflow "$repo/.github/workflows/publish.yml" \
@@ -32,7 +32,7 @@ Compare the registry copy of the **full** package in the same shell. Use the npm
 
 ```sh
 mkdir "$out/registry"
-npm pack fips-crypto@2.1.0 --ignore-scripts --registry=https://registry.npmjs.org/ \
+npm pack fips-crypto@2.2.0 --ignore-scripts --registry=https://registry.npmjs.org/ \
   --pack-destination "$out/registry"
 cmp "$out/$full" "$out/registry/$full"
 ```

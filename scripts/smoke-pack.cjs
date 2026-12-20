@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -24,7 +25,7 @@ try {
     'docs/GOVERNMENT.md', 'docs/SECURITY-ASSURANCE.md', 'docs/STANDARDS-COMPLIANCE.md',
     'docs/SUPPLY-CHAIN.md', 'docs/REPRODUCIBLE-BUILDS.md', 'docs/THREAT-MODEL.md',
     'docs/SECURITY-AUDITS.md', 'docs/VULNERABILITY-MANAGEMENT.md', 'docs/DEPENDENCIES.md',
-    'docs/STANDARDS-BUILD.md', 'docs/PROVIDERS.md',
+    'docs/STANDARDS-BUILD.md', 'docs/PROVIDERS.md', 'docs/API.md',
     'docs/BITCOIN.md', 'docs/INTEROPERABILITY.md', 'docs/MIGRATION.md', 'docs/SECURITY-MODEL.md',
     'docs/SECURITY-REVIEW.md', 'SECURITY.md', 'CHANGELOG.md', 'CONTRIBUTING.md',
     'docs/PERFORMANCE.md', 'docs/BROWSERS.md', 'examples/worker-shared.mjs',
@@ -36,23 +37,58 @@ try {
 
   // Verify the published reader journeys, including links inside the guides.
   const read = file => fs.readFileSync(path.join(installedDir, file), 'utf8');
+  const installedPkg = JSON.parse(read('package.json'));
+  const repository = 'https://github.com/fzheng/fips-crypto';
+  const pinned = repository + '/blob/v' + installedPkg.version + '/';
   const readme = read('README.md');
+  assert(readme.split(/\r?\n/).includes('npm install fips-crypto@' + installedPkg.version), 'Stale README version');
   const intro = readme.split('\n## ')[0];
-  if (!intro.includes('(docs/GOVERNMENT.md)') || !intro.includes('(#bitcoin-post-quantum-research)') ||
+  if (!intro.includes('(' + pinned + 'docs/GOVERNMENT.md)') || !intro.includes('(#bitcoin-post-quantum-research)') ||
       !readme.includes('## Bitcoin post-quantum research')) throw new Error('Missing README navigation');
   const guides = fs.readdirSync(path.join(installedDir, 'docs')).map(file => path.join('docs', file));
   for (const file of ['README.md', 'SECURITY.md', 'CONTRIBUTING.md', 'CHANGELOG.md', ...guides]) {
     for (const [, link] of read(file).matchAll(/\]\(([^)\s]+)\)/g)) {
-      if (/^https?:/.test(link)) continue;
-      const [relative, fragment] = link.split('#');
+      // npm can rewrite relative README links to the default branch. Check
+      // the release-pinned paths against this archive before a tag exists.
+      const pinnedFile = file === 'README.md' && link.startsWith(pinned);
+      if (!pinnedFile && file === 'README.md' && !link.startsWith('#') &&
+          (!/^https?:/.test(link) || link.startsWith(repository + '/blob/') || link.startsWith(repository + '/tree/'))) {
+        throw new Error('Expected a version-pinned README link: ' + link);
+      }
+      if (!pinnedFile && /^https?:/.test(link)) continue;
+      const [relative, fragment] = (pinnedFile ? link.slice(pinned.length) : link).split('#');
       const target = relative ? path.join(path.dirname(file), relative) : file;
-      if (!fs.existsSync(path.join(installedDir, target))) throw new Error(`Broken link in ${file}: ${link}`);
+      if (target.startsWith('..') || !fs.statSync(path.join(installedDir, target), { throwIfNoEntry: false })?.isFile()) {
+        throw new Error(`Broken link in ${file}: ${link}`);
+      }
       if (fragment) {
         const headings = Array.from(read(target).matchAll(/^#+ (.+)$/gm),
           m => m[1].toLowerCase().replace(/[^a-z0-9 -]/g, '').replaceAll(' ', '-'));
         if (!headings.includes(fragment)) throw new Error(`Missing heading in ${file}: ${link}`);
       }
     }
+  }
+
+  const reference = read('docs/API.md');
+  for (const page of [readme, reference]) {
+    const snippets = [...page.matchAll(/^```(?:js|javascript)\r?\n([\s\S]*?)^```[ \t]*\r?$/gm)];
+    if (page === readme && !snippets[0]?.[1].includes('fips-crypto/providers')) {
+      throw new Error('Expected a provider client as the first README JavaScript example');
+    }
+    for (const [, script] of snippets) run(NODE_BIN, ['--input-type=module', '-e', script], projectDir);
+  }
+
+  // Compare the published size tables with all 18 installed parameter sets.
+  const algorithms = JSON.parse(runNode("console.log(JSON.stringify(require('fips-crypto/auto')))", projectDir));
+  const rows = reference.split('\n').filter(line => line.startsWith('|'));
+  for (const [name, { params }] of Object.entries(algorithms)) {
+    const matches = rows.filter(row => row.includes('`' + name + '`'));
+    assert.equal(matches.length, 1, 'Expected one size row for ' + name);
+    const numbers = matches[0].split('|').map(cell => cell.trim().replaceAll(',', ''))
+      .filter(cell => /^\d+$/.test(cell)).map(Number);
+    const category = params.securityCategory ?? { 128: 1, 192: 3, 256: 5 }[params.securityLevel];
+    const outputs = params.signatureBytes ? [params.signatureBytes] : [params.ciphertextBytes, params.sharedSecretBytes];
+    assert.deepEqual(numbers, [category, params.publicKeyBytes, params.secretKeyBytes, ...outputs], name);
   }
 
   // Execute the installed examples as a consumer would. Native raw keys require Node 26+.
@@ -74,9 +110,6 @@ try {
     }
   }
 
-  const installedPkg = JSON.parse(
-    fs.readFileSync(path.join(installedDir, 'package.json'), 'utf8'),
-  );
   const cjsOutput = runNode(`
     (async () => {
       const mod = require('fips-crypto');
@@ -134,6 +167,23 @@ try {
         const { nodeProvider } = ${load}('fips-crypto/node');
         assert.equal(typeof createClient, 'function');
         assert.ok(wasmProvider && nodeProvider);
+        for (const suffix of ['', '/auto', '/ml-kem', '/providers']) {
+          const entry = ${load}('fips-crypto' + suffix);
+          assert(!('encapsulateDeterministicForTests' in entry));
+        }
+        const { encapsulateDeterministicForTests } = ${load}('fips-crypto/testing');
+        const { ml_kem768 } = ${load}('fips-crypto/auto');
+        const kem = await ml_kem768.keygen();
+        kem.secretKey.fill(0);
+        const seed = new Uint8Array(32).fill(42);
+        const test = await encapsulateDeterministicForTests('ML-KEM-768', kem.publicKey, seed);
+        const expected = await ml_kem768.encapsulate(kem.publicKey, seed);
+        const { timingSafeEqual } = require('node:crypto');
+        assert(timingSafeEqual(test.ciphertext, expected.ciphertext));
+        assert(timingSafeEqual(test.sharedSecret, expected.sharedSecret));
+        test.sharedSecret.fill(0);
+        expected.sharedSecret.fill(0);
+        await assert.rejects(encapsulateDeterministicForTests('ML-KEM-768', kem.publicKey), TypeError);
         const { shrincs, p2mr } = ${load}('fips-crypto/bitcoin');
         const { recoverV1KeyPair } = ${load}('fips-crypto/legacy');
         const msg = Uint8Array.of(0x6a);
@@ -153,7 +203,7 @@ try {
   }
 
   fs.writeFileSync(path.join(projectDir, 'consumer.mts'), `
-    import { createClient } from 'fips-crypto/providers';
+    import { createClient, wasmProvider } from 'fips-crypto/providers';
     import { nodeProvider } from 'fips-crypto/node';
     createClient(nodeProvider, ['ML-DSA-65']);
     import { init } from 'fips-crypto';
@@ -163,8 +213,30 @@ try {
     import { slh_dsa_sha2_128f } from 'fips-crypto/slh-dsa';
     import { shrincs, p2mr, type ShrincsTree } from 'fips-crypto/bitcoin';
     import { recoverV1KeyPair } from 'fips-crypto/legacy';
+    import { encapsulateDeterministicForTests } from 'fips-crypto/testing';
     await init();
     for (const alg of [ml_kem768, ml_dsa65, ml_kem512, slh_dsa_sha2_128f]) await alg.keygen();
+    const { publicKey } = await ml_kem768.keygen();
+    const client = createClient(wasmProvider, ['ML-KEM-768']);
+    await client.encapsulate('ML-KEM-768', publicKey);
+    const seed = new Uint8Array(32);
+    // @ts-expect-error A client never takes caller-supplied encapsulation randomness.
+    await client.encapsulate('ML-KEM-768', publicKey, seed);
+    // @ts-expect-error The deterministic test API requires a seed.
+    await encapsulateDeterministicForTests('ML-KEM-768', publicKey);
+    // @ts-expect-error Explicit undefined must not request random encapsulation.
+    await encapsulateDeterministicForTests('ML-KEM-768', publicKey, undefined);
+    // @ts-expect-error Only ML-KEM names are supported.
+    await encapsulateDeterministicForTests('ML-DSA-65', publicKey, seed);
+    const result = await encapsulateDeterministicForTests('ML-KEM-768', publicKey, seed);
+    const ciphertext: Uint8Array = result.ciphertext;
+    const sharedSecret: Uint8Array = result.sharedSecret;
+    // Preserve 2.x callers with an optional seed on both raw and auto entry points.
+    function existingCaller(pk: Uint8Array, optional?: Uint8Array) {
+      return ml_kem768.encapsulate(pk, optional);
+    }
+    await ml_kem768.encapsulate(publicKey);
+    await ml_kem512.encapsulate((await ml_kem512.keygen()).publicKey, seed);
     const tree: ShrincsTree = { shape: 'UXMSS', depth: 3 };
     const keys = await shrincs.keygen(undefined, tree);
     const msg = new Uint8Array(32);

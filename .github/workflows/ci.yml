@@ -125,7 +125,7 @@ jobs:
           sudo apt-get install -y python3-reportlab
           /usr/bin/python3 -B scripts/security/evidence.py --rebuild
 
-      - name: Compare Node.js implementations and browser bundles
+      - name: Compare implementations, browser bundles and cold starts
         if: matrix.os == 'ubuntu-latest' && matrix.node-version == 26
         run: |
           mkdir -p benchmarks/results
@@ -133,6 +133,11 @@ jobs:
           npm run --silent bench:compare -- --json > benchmarks/results/compare.json
           npm run --silent bench:bundle -- --json "./security-evidence/fips-crypto-$version.tgz" > benchmarks/results/bundle.json
           npm run --silent bench:bundle -- --json "./security-evidence/fips-crypto-standards-$version.tgz" > benchmarks/results/standards.json
+          for suffix in "" "-standards"; do
+            archive="./security-evidence/fips-crypto${suffix}-$version.tgz"
+            npm run --silent bench:cold -- --json "$archive" > "benchmarks/results/cold${suffix}.json"
+            npm run --silent bench:cold -- --json --browser "$archive" > "benchmarks/results/cold-browser${suffix}.json"
+          done
 
       - name: Upload comparison samples
         if: matrix.os == 'ubuntu-latest' && matrix.node-version == 26
@@ -143,6 +148,7 @@ jobs:
             benchmarks/results/compare.json
             benchmarks/results/bundle.json
             benchmarks/results/standards.json
+            benchmarks/results/cold*.json
             security-evidence/
           if-no-files-found: error
 

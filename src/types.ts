@@ -122,19 +122,28 @@ export interface MlKemAlgorithm {
    * Generate a key pair with fresh randomness by omitting the seed.
    *
    * @param seed - 64 bytes for deterministic tests or restoring a trusted seed backup.
-   * @remarks For 1.0.0 seeds, follow the migration guide using the full distribution.
+   * @remarks Treat a backup seed as a private key. Keep it specific to one
+   * parameter set and protocol. For 1.0.0 seeds, see the migration guide.
    * @returns Raw public and expanded secret keys.
    * @throws {FipsCryptoError} If WASM is uninitialized or the seed length is invalid.
    */
   keygen(seed?: Uint8Array): Promise<MlKemKeyPair>;
 
   /**
-   * Encapsulate a shared secret using fresh randomness by default.
+   * Encapsulate a shared secret using fresh randomness on every call.
    *
    * @param publicKey - Recipient's authenticated raw encapsulation key.
-   * @param seed - 32 bytes for deterministic tests only. Omit in applications.
    * @returns Raw ciphertext and a 32-byte shared secret.
    * @throws {FipsCryptoError} If input lengths or the public key encoding are invalid.
+   */
+  encapsulate(publicKey: Uint8Array): Promise<MlKemEncapsulation>;
+
+  /**
+   * @deprecated The second argument is scheduled for removal in 3.0.
+   * Applications should call `encapsulate(publicKey)`. For test vectors use
+   * `encapsulateDeterministicForTests` from the full package's `fips-crypto/testing`.
+   * Reusing a 32-byte seed with the same public key repeats the shared secret
+   * and ciphertext. Explicit `undefined` still requests fresh randomness in 2.x.
    */
   encapsulate(
     publicKey: Uint8Array,
@@ -203,7 +212,8 @@ export interface MlDsaAlgorithm {
    * Generate a key pair with fresh randomness by omitting the seed.
    *
    * @param seed - 32 bytes for deterministic tests or restoring a trusted seed backup.
-   * @remarks For 1.0.0 ML-DSA-44 or ML-DSA-87 seeds, follow the migration guide using the full distribution.
+   * @remarks Treat a backup seed as a private key. Keep it specific to one
+   * parameter set and protocol. For 1.0.0 ML-DSA-44 or ML-DSA-87 seeds, see the migration guide.
    * @returns Raw public and expanded secret keys.
    */
   keygen(seed?: Uint8Array): Promise<MlDsaKeyPair>;
@@ -307,6 +317,8 @@ export interface SlhDsaAlgorithm {
    *
    * @param seed - For deterministic tests or restoring a trusted seed backup.
    * Use 48, 72 or 96 bytes for levels 128, 192 or 256 respectively.
+   * @remarks Treat a backup seed as a private key. Keep it specific to one
+   * parameter set and protocol.
    * @returns Raw public and expanded secret keys.
    */
   keygen(seed?: Uint8Array): Promise<SlhDsaKeyPair>;

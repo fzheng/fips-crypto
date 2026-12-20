@@ -2,7 +2,7 @@
 
 > **Compliance scope** — The standard API implements FIPS 203 (ML-KEM), FIPS 204 (ML-DSA) and FIPS 205 (SLH-DSA). The package has no FIPS 140-2 or 140-3 module validation. Where validation is required, restrict use to evaluation.
 
-The standard algorithms, the [experimental Bitcoin module](BITCOIN.md) and [v1 seed recovery](MIGRATION.md#upgrading-from-100-to-200) have separate interfaces. Only the first group targets NIST FIPS algorithms. In the full npm distribution these byte APIs share one WASM artifact except P2MR hashing, which uses Web Crypto. The [standards-only build](STANDARDS-BUILD.md) omits the Bitcoin and recovery implementations entirely.
+The standard algorithms, the [experimental Bitcoin module](BITCOIN.md) and [v1 seed recovery](MIGRATION.md#upgrading-from-100-to-200) have separate interfaces. Only the first group targets NIST FIPS algorithms. In the full npm distribution these byte APIs share one WASM artifact except P2MR hashing, which uses Web Crypto. The [standards-only build](STANDARDS-BUILD.md) excludes the Bitcoin and v1 recovery implementations and the dedicated `/testing` entry point. It retains standard seed recovery and the deprecated two-argument ML-KEM overload throughout 2.x.
 
 The optional [provider API](PROVIDERS.md) pins one backend and a set of permitted standard algorithms. Opaque handles prevent accidental key interchange across clients. A trusted adapter can still access its underlying keys. Node and external providers have their own error handling, randomness, memory and validation boundaries. The implementation details below concern the Rust/WASM backend. Review the [deployment threat model](THREAT-MODEL.md) and [assurance evidence](GOVERNMENT.md) for each environment.
 
@@ -110,7 +110,7 @@ The Rust core uses the [getrandom](https://crates.io/crates/getrandom) crate wit
 Omit seeds for fresh key generation and encapsulation. The library relies on the platform's cryptographically secure random number generator. If it fails, stop the operation. The library does not silently switch to deterministic signing.
 
 - Reserve `keygen(seed)` for test vectors and recovery from a trusted, integrity-protected backup. Protect the seed as a private key. Never share it between algorithms, parameter sets, protocols or trees. See [seed formats](INTEROPERABILITY.md#restoring-a-standard-key-from-a-seed).
-- The optional 32-byte ML-KEM encapsulation input exists for deterministic tests only. Always use fresh internal randomness for live exchanges. See [FIPS 203, section 3.3](https://nvlpubs.nist.gov/nistpubs/fips/nist.fips.203.pdf#page=25).
+- Use `client.encapsulate(name, publicKey)` or `encapsulate(publicKey)` for fresh randomness. Repeating a 32-byte input with the same key repeats the shared secret and ciphertext. Keep [deterministic tests](MIGRATION.md#deterministic-test-vectors) separate. The old seeded call still works in 2.x. Restrict imports and review all callers, including wrappers. See [FIPS 203, section 3.3](https://nvlpubs.nist.gov/nistpubs/fips/nist.fips.203.pdf#page=25).
 - Standard signing uses fresh randomness. Only the experimental SHRINCS signer accepts a fixed 16-byte OptRand for reference tests.
 
 Before regenerating old keys, read the [v1 migration guide](MIGRATION.md#upgrading-from-100-to-200). Recovery intentionally reproduces historical nonstandard seed derivations and is unsuitable for key generation in new protocols.

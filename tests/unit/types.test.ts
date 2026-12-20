@@ -1,11 +1,57 @@
 /**
  * Types unit tests
  *
- * Tests for FipsCryptoError class and ErrorCodes constants
+ * Tests for the public TypeScript declarations and error types.
  */
 
+import ts from 'typescript';
 import { describe, it, expect } from 'vitest';
 import { FipsCryptoError, ErrorCodes } from '../../src/index.js';
+
+it('marks only the two-argument ML-KEM calls as deprecated in TypeScript editors', () => {
+  // tsc accepts all 2.x calls. The language service also reports deprecation hints.
+  const file = 'seed-consumer.ts';
+  const deprecated = [
+    'raw.encapsulate(key, key);',
+    'auto.encapsulate(key, seed);',
+    'family.encapsulate(key, undefined);',
+  ];
+  const lines = [
+    "import { ml_kem512 as raw } from 'fips-crypto';",
+    "import { ml_kem768 as auto } from 'fips-crypto/auto';",
+    "import { ml_kem1024 as family } from 'fips-crypto/ml-kem';",
+    'declare const key: Uint8Array;',
+    'declare const seed: Uint8Array | undefined;',
+    'raw.keygen(seed);',
+    'raw.encapsulate(key);',
+    'auto.encapsulate(key);',
+    'family.encapsulate(key);',
+    ...deprecated,
+  ];
+  const service = ts.createLanguageService({
+    readFile: ts.sys.readFile,
+    fileExists: ts.sys.fileExists,
+    getCurrentDirectory: ts.sys.getCurrentDirectory,
+    getCompilationSettings: () => ({
+      target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext,
+      moduleResolution: ts.ModuleResolutionKind.Bundler, strict: true, types: [],
+    }),
+    getScriptFileNames: () => [file],
+    getScriptVersion: () => '1',
+    getScriptSnapshot(path) {
+      const text = path === file ? lines.join('\n') : ts.sys.readFile(path);
+      return text === undefined ? undefined : ts.ScriptSnapshot.fromString(text);
+    },
+    getDefaultLibFileName: ts.getDefaultLibFilePath,
+  });
+  try {
+    expect(service.getSemanticDiagnostics(file).map(d => d.messageText)).toEqual([]);
+    const hints = service.getSuggestionDiagnostics(file).filter(d => d.reportsDeprecated);
+    expect(hints.map(d => lines[d.file.getLineAndCharacterOfPosition(d.start).line])).toEqual(deprecated);
+  } finally {
+    service.dispose();
+  }
+});
 
 describe('FipsCryptoError', () => {
   describe('constructor', () => {

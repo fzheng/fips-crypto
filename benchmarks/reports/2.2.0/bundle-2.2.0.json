@@ -1,0 +1,106 @@
+{
+  "versions": {
+    "fips-crypto": "2.2.0",
+    "@noble/post-quantum": "0.8.0",
+    "node": "26.15.1",
+    "webpack": "5.114.0"
+  },
+  "results": [
+    {
+      "specifier": "fips-crypto",
+      "exports": "init, ml_kem768",
+      "jsBytes": 31434,
+      "wasmBytes": 360987,
+      "totalBytes": 392421,
+      "gzipBytes": 83711
+    },
+    {
+      "specifier": "fips-crypto/auto",
+      "exports": "ml_kem768",
+      "jsBytes": 31784,
+      "wasmBytes": 360987,
+      "totalBytes": 392771,
+      "gzipBytes": 83840
+    },
+    {
+      "specifier": "fips-crypto/ml-kem",
+      "exports": "initMlKem, ml_kem768",
+      "jsBytes": 30976,
+      "wasmBytes": 360987,
+      "totalBytes": 391963,
+      "gzipBytes": 83646
+    },
+    {
+      "specifier": "fips-crypto/ml-dsa",
+      "exports": "initMlDsa, ml_dsa65",
+      "jsBytes": 30810,
+      "wasmBytes": 360987,
+      "totalBytes": 391797,
+      "gzipBytes": 83586
+    },
+    {
+      "specifier": "fips-crypto/slh-dsa",
+      "exports": "initSlhDsa, slh_dsa_sha2_128f",
+      "jsBytes": 30987,
+      "wasmBytes": 360987,
+      "totalBytes": 391974,
+      "gzipBytes": 83675
+    },
+    {
+      "specifier": "fips-crypto/bitcoin",
+      "exports": "shrincs, p2mr",
+      "jsBytes": 33072,
+      "wasmBytes": 360987,
+      "totalBytes": 394059,
+      "gzipBytes": 84560
+    },
+    {
+      "specifier": "fips-crypto/legacy",
+      "exports": "recoverV1KeyPair",
+      "jsBytes": 29946,
+      "wasmBytes": 360987,
+      "totalBytes": 390933,
+      "gzipBytes": 83350
+    },
+    {
+      "specifier": "@noble/post-quantum/ml-kem.js",
+      "exports": "ml_kem768",
+      "jsBytes": 26385,
+      "wasmBytes": 0,
+      "totalBytes": 26385,
+      "gzipBytes": 8980
+    },
+    {
+      "specifier": "@noble/post-quantum/ml-dsa.js",
+      "exports": "ml_dsa65",
+      "jsBytes": 26672,
+      "wasmBytes": 0,
+      "totalBytes": 26672,
+      "gzipBytes": 9516
+    },
+    {
+      "specifier": "@noble/post-quantum/slh-dsa.js",
+      "exports": "slh_dsa_sha2_128f",
+      "jsBytes": 26107,
+      "wasmBytes": 0,
+      "totalBytes": 26107,
+      "gzipBytes": 9497
+    },
+    {
+      "specifier": "fips-crypto/providers",
+      "exports": "createClient, wasmProvider",
+      "jsBytes": 44409,
+      "wasmBytes": 360987,
+      "totalBytes": 405396,
+      "gzipBytes": 86239
+    },
+    {
+      "specifier": "fips-crypto/testing",
+      "exports": "encapsulateDeterministicForTests",
+      "jsBytes": 34138,
+      "wasmBytes": 360987,
+      "totalBytes": 395125,
+      "gzipBytes": 84141
+    }
+  ]
+}

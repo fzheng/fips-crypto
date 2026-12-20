@@ -1,4 +1,5 @@
 """Run the workflow's isolated artifact gate with local fixtures and no credentials."""
+import json
 import os
 import re
 import subprocess
@@ -9,6 +10,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from verify import checksums, names, sha
+
+VERSION = json.loads(Path("package.json").read_bytes())["version"]
 
 
 class PublishGate(unittest.TestCase):
@@ -22,13 +25,13 @@ class PublishGate(unittest.TestCase):
 
     def setUp(self):
         self.folder = Path(self.enterContext(TemporaryDirectory()))
-        self.files = {name: name.encode() for name in names("2.1.0")}
+        self.files = {name: name.encode() for name in names(VERSION)}
         for name, data in self.files.items():
             (self.folder / name).write_bytes(data)
         self.manifest = self.folder / "SHA256SUMS"
         self.manifest.write_bytes(checksums(self.files))
 
-    def accepts(self, tag="v2.1.0", digest=None):
+    def accepts(self, tag="v" + VERSION, digest=None):
         env = {"GITHUB_REF_NAME": tag, "EXPECTED": digest or sha(self.manifest.read_bytes())}
         result = subprocess.run([sys.executable, "-I", "-"], input=self.script, cwd=self.folder,
                                 text=True, env=env, capture_output=True)
@@ -36,8 +39,8 @@ class PublishGate(unittest.TestCase):
 
     def test_only_expected_archives_and_release_identity(self):
         self.assertTrue(self.accepts())
-        self.assertFalse(self.accepts("v2.1.1"))
-        self.assertFalse(self.accepts("v2.1.0/other"))
+        self.assertFalse(self.accepts("v" + VERSION + "-other"))
+        self.assertFalse(self.accepts("v" + VERSION + "/other"))
         self.assertFalse(self.accepts(digest="0" * 64))
         (self.folder / ".npmrc").write_text("# unexpected configuration")
         self.assertFalse(self.accepts())

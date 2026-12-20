@@ -62,9 +62,9 @@ def render(docs):
 
     heading(266, "Deployment boundary")
     for i, text in enumerate((
-        "Both builds target FIPS 203, 204 and 205. The full package also includes experimental Bitcoin",
-        "code and legacy seed recovery. Neither distribution has FIPS 140 validation or an independent",
-        "security audit. Select an approved cryptographic module wherever policy requires validation.",
+        "Both builds target FIPS 203, 204 and 205. Only the full package ships Bitcoin experiments,",
+        "legacy seed recovery and the ML-KEM test helper. Neither build has FIPS 140 validation or",
+        "an independent security audit. Use an approved cryptographic module where policy requires it.",
         "A passing scan cannot rule out malware, undisclosed vulnerabilities or side-channel leakage.",
     )):
         label(38, 243 - i * 15, text, 10.5, muted)

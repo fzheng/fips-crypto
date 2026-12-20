@@ -1,6 +1,6 @@
 # Rebuild and compare both packages
 
-The [Publish workflow](https://github.com/fzheng/fips-crypto/blob/v2.1.0/.github/workflows/publish.yml) requires two byte-for-byte matches before publication. It compares each archive with a fresh build of the **same profile** on the same runner. The full npm archive and the [standards-only archive](STANDARDS-BUILD.md) intentionally differ. A second build on one runner can reveal stale files and path-dependent output. It cannot establish that the toolchain is trustworthy or that all systems produce the same bytes.
+The [Publish workflow](https://github.com/fzheng/fips-crypto/blob/v2.2.0/.github/workflows/publish.yml) requires two byte-for-byte matches before publication. It compares each archive with a fresh build of the **same profile** on the same runner. The full npm archive and the [standards-only archive](STANDARDS-BUILD.md) intentionally differ. A second build on one runner can reveal stale files and path-dependent output. It cannot establish that the toolchain is trustworthy or that all systems produce the same bytes.
 
 ## Prepare a clean checkout
 
@@ -37,10 +37,10 @@ git diff --exit-code -- Cargo.lock package-lock.json
 With verified release downloads in `../release`, run both comparisons in the same shell. Each `cmp` should return zero. The final command also checks that the rebuilt archive digests match the **release** evidence. It uses Python 3.11+ and the verifier from the trusted checkout.
 
 ```sh
-cmp "$out/fips-crypto-2.1.0.tgz" ../release/fips-crypto-2.1.0.tgz
-cmp "$out/fips-crypto-standards-2.1.0.tgz" ../release/fips-crypto-standards-2.1.0.tgz
-npm run security:verify -- ../release/fips-crypto-2.1.0-security-evidence.zip \
-  "$out/fips-crypto-2.1.0.tgz" "$out/fips-crypto-standards-2.1.0.tgz" --release
+cmp "$out/fips-crypto-2.2.0.tgz" ../release/fips-crypto-2.2.0.tgz
+cmp "$out/fips-crypto-standards-2.2.0.tgz" ../release/fips-crypto-standards-2.2.0.tgz
+npm run security:verify -- ../release/fips-crypto-2.2.0-security-evidence.zip \
+  "$out/fips-crypto-2.2.0.tgz" "$out/fips-crypto-standards-2.2.0.tgz" --release
 ```
 
 Investigate a mismatch before deployment. Check the source commit, line endings, lockfiles, npm version, wasm-bindgen and wasm-opt tools. Compare the WASM SHA-256 recorded in the build evidence, then the loader checksums, JavaScript, declarations, documentation and archive metadata. Matching just the WASM leaves the rest of the package unchecked.
@@ -53,8 +53,8 @@ For local evidence, install Python 3.11+ with ReportLab and the [Playwright brow
 python3 -c 'import reportlab'
 node_modules/.bin/playwright install --with-deps --only-shell chromium firefox webkit
 npm run security:evidence -- --rebuild --out ./security-evidence
-npm run security:verify -- ./security-evidence/fips-crypto-2.1.0-security-evidence.zip \
-  ./security-evidence/fips-crypto-2.1.0.tgz ./security-evidence/fips-crypto-standards-2.1.0.tgz
+npm run security:verify -- ./security-evidence/fips-crypto-2.2.0-security-evidence.zip \
+  ./security-evidence/fips-crypto-2.2.0.tgz ./security-evidence/fips-crypto-standards-2.2.0.tgz
 ```
 
 Choose a new or empty output directory. `--rebuild` requires a clean checkout, copies the [Git index](https://git-scm.com/docs/git-checkout-index) into a temporary directory, runs a fresh npm install from the lockfile and compares both archive pairs. The evidence records the comparison in `build-provenance.json` under `rebuild`. The test matrix includes the [browser builds](BROWSERS.md), packed consumers and [Node.js interoperability checks](INTEROPERABILITY.md).

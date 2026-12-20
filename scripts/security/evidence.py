@@ -92,6 +92,8 @@ def tests(archives, build):
         interop[profile] = dict(sha256=digest, parameters=params, status="passed")
         print(f"Testing the {profile} browser and worker builds", flush=True)
         browser = browser_results(run("npm", "run", "test:browser", "--", archive))
+        for runtime in ([], ["--browser"]):
+            run("npm", "run", "bench:cold", "--", "--smoke", *runtime, archive)
         result[profile] = dict(sha256=digest, rust=count, packed="passed", browser=browser)
     return result, interop
 

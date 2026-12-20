@@ -1,12 +1,43 @@
 # Migration guide
 
+**Upgrading to 2.2.0?** Review calls that pass a second argument to ML-KEM encapsulation on the byte API. Standard keys, byte formats and key recovery stay compatible across 2.x. [Check your seed use](#upgrading-to-220).
+
 **Upgrading from 2.0.x?** Keep your imports, keys and parameter sets. Version 2.1.0 changes how the application loads WASM. See the [2.x compatibility policy](../SECURITY.md#maintenance-and-compatibility) for what stays stable.
 
 **Restoring 1.0.0 keys?** Check the [seed compatibility table](#upgrading-from-100-to-200) before generating anything.
 
-## Choosing a distribution and provider in 2.1.0
+## Upgrading to 2.2.0
 
-- Keep the full npm package if you need [Bitcoin research](BITCOIN.md) or a historical key recovery operation. Importing only a standard subpath still includes the full WASM file.
+Look for two-argument calls to `encapsulate` on the root, `/auto` and `/ml-kem` byte APIs. Check helpers that forward arguments from fixtures or configuration.
+
+| Intent | What to call |
+| --- | --- |
+| Generate a new key | `client.keygen('ML-KEM-768')` or `ml_kem768.keygen()` |
+| Start a live exchange | `client.encapsulate('ML-KEM-768', publicKey)` or `ml_kem768.encapsulate(publicKey)` |
+| Restore an existing standard key | `ml_kem768.keygen(seed)` using an authenticated 64-byte backup for that exact key |
+| Reproduce a known test vector | `encapsulateDeterministicForTests('ML-KEM-768', publicKey, testSeed)` from `fips-crypto/testing` |
+
+The [provider client](PROVIDERS.md) takes an algorithm name and a public key. Its interface has no caller seed. With the byte API, **remove the second argument from every live exchange**. Supplying the same 32-byte value with the same recipient key repeats both the ciphertext and shared secret. If this happened in production, assess affected sessions, invalidate reused session material and follow your incident response process. An upgrade cannot change an earlier exchange.
+
+Both 2.x distributions still accept `encapsulate(publicKey, seed)` for compatibility. Starting in 2.2.0, TypeScript marks this overload deprecated. An explicit `undefined` still requests fresh randomness. There is no runtime warning or automatic rewrite. The second argument is scheduled for removal in 3.0.0. **Key recovery is separate** and stays available through `keygen(seed)`. [Protect backups](INTEROPERABILITY.md#restoring-a-standard-key-from-a-seed) like private keys. Never share seed material across algorithms, parameter sets or protocols.
+
+### Deterministic test vectors
+
+In a test project using the **full** package, replace seeded byte API calls with the named test helper. Keep this import out of application code and bundles. The helper initializes WASM on demand, accepts `ML-KEM-512`, `ML-KEM-768` or `ML-KEM-1024` and returns the same `{ ciphertext, sharedSecret }` bytes as the old overload for a given test vector.
+
+```js
+import { encapsulateDeterministicForTests } from 'fips-crypto/testing';
+
+export async function reproduceVector(publicKey, testSeed) {
+  return encapsulateDeterministicForTests('ML-KEM-768', publicKey, testSeed);
+}
+```
+
+Use disposable fixtures only. A missing seed or an input of the wrong type rejects with `TypeError`. A seed with the wrong byte length rejects with `INVALID_SEED_LENGTH`. Unsupported algorithm names reject with `RangeError`. The [standards-only archive](STANDARDS-BUILD.md) omits the helper. Test deployments of that archive with fresh-randomness round trips and peer interoperability checks.
+
+## Choosing a distribution and provider
+
+- Keep the full npm package if you need [Bitcoin research](BITCOIN.md), historical key recovery or the dedicated test helper. Importing only a standard subpath still includes the full WASM file.
 - If policy excludes the optional implementations, [verify and install the standards-only tarball](STANDARDS-BUILD.md). Both distributions have the same package name and version. Check the lockfile source, integrity string and deployed asset hashes. Never mix files from the two builds.
 - The existing standard APIs still work. To keep keys in an existing service, test the [provider interface](PROVIDERS.md) with disposable keys, pin the allowed algorithms and confirm your service's context and key policies. This API cannot move existing secrets into a new provider automatically.
 - Record the [release evidence](GOVERNMENT.md) and your own interoperability, failure and rollback tests before replacing an existing component.

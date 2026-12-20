@@ -1,8 +1,8 @@
 # Browser builds and signing workers
 
-The 2.1.0 browser entry points load a relative WASM asset on demand. Use a production build that supports ES modules, dynamic import, `import.meta.url` and top-level `await`. Serve the output over HTTPS or localhost. The examples below use a POSIX shell, Node.js 26 for build tooling and an installed copy of `fips-crypto` 2.1.0.
+The 2.2.0 browser entry points load a relative WASM asset on demand. Use a production build that supports ES modules, dynamic import, `import.meta.url` and top-level `await`. Serve the output over HTTPS or localhost. The examples below use a POSIX shell, Node.js 26 for build tooling and an installed copy of `fips-crypto` 2.2.0.
 
-Both the full npm package and the [standards-only build](STANDARDS-BUILD.md) include the browser worker files and the browser-safe [WASM provider](PROVIDERS.md). The Node worker example below is part of the full package. Keep the `fips-crypto/node` entry point out of browser bundles. The [test matrix](INTEROPERABILITY.md#local-results-for-210) exercises both distributions separately.
+Both the full npm package and the [standards-only build](STANDARDS-BUILD.md) include the browser worker files and the browser-safe [WASM provider](PROVIDERS.md). The Node worker example below is part of the full package. Keep the `fips-crypto/node` entry point out of browser bundles. The [test matrix](INTEROPERABILITY.md#local-results-for-220) exercises both distributions separately.
 
 ## Run a signing worker
 
@@ -112,6 +112,8 @@ The uncompressed WASM file is about 257 KiB in this build, above webpack’s def
 
 ## Deployment checks
 
+Measure the first call separately from repeated operations. [Fresh Chromium results](PERFORMANCE.md#cold-start) use local responses and exclude network transfer. Check your actual asset sizes, download times and worker startup on representative devices. Exclude `fips-crypto/testing` from production code and keep fixtures separate from the application entry point.
+
 Serve `.js` and `.mjs` as JavaScript and `.wasm` as `application/wasm`. Deploy the matching JS, worker and WASM assets together. Check the network panel for missing files, HTML fallback responses and stale cached binaries. Browser loading relies on trusted asset delivery. Only the Node loader checks the embedded binary digest.
 
 The [browser suite](../CONTRIBUTING.md#browser-and-release-checks) uses a same-origin HTTPS fixture with this Content Security Policy on the page and worker scripts.
@@ -120,4 +122,4 @@ The [browser suite](../CONTRIBUTING.md#browser-and-release-checks) uses a same-o
 default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'self'
 ```
 
-Review your application's own policy before deployment. See the [tested versions and results](INTEROPERABILITY.md#local-results-for-210) and [bundle measurements](PERFORMANCE.md#browser-bundle-sizes).
+Review your application's own policy before deployment. See the [tested versions and results](INTEROPERABILITY.md#local-results-for-220) and [bundle measurements](PERFORMANCE.md#browser-bundle-sizes).

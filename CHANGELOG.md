@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.0] - Unreleased
+
+### Added
+
+- Reproduce ML-KEM fixtures with `encapsulateDeterministicForTests(algorithm, publicKey, seed)` from `fips-crypto/testing` in the full package. All three parameter sets require an explicit 32-byte test input. The [standards-only archive](docs/STANDARDS-BUILD.md) omits the helper.
+- Measure [import and first-call latency](docs/PERFORMANCE.md#cold-start) in fresh Node.js processes and Chromium contexts with `npm run bench:cold`. Both distributions report raw samples and p50/p95. CI runs the benchmark without a timing threshold.
+
+### Deprecated
+
+- The raw and auto ML-KEM `encapsulate(publicKey, seed)` overload is scheduled for removal in 3.0.0. [Move deterministic trials to the test helper](docs/MIGRATION.md#upgrading-to-220) and use only `encapsulate(publicKey)` for live exchanges. Existing 2.x calls and `keygen(seed)` for standard key recovery remain compatible.
+
+### Changed
+
+- Start with an allowlisted [provider client](docs/PROVIDERS.md). The shorter README links to [byte formats and sizes](docs/API.md), [release evidence](docs/GOVERNMENT.md) and a dedicated [Bitcoin research](docs/BITCOIN.md) example. Standard algorithms and pinned drafts are unchanged.
+- Check the installed README examples and versioned links, TypeScript deprecation hints and all 18 size rows. Test deterministic output against Noble and existing 2.x calls, including browser checks and standards-only exclusions.
 - Update the RustCrypto crates, zeroize and wasm-bindgen together. Check SHAKE output against known answers and verify generated loader patches for both binding formats.
 - Update Node.js declarations, Vitest, coverage and fast-check. Test both installed packages on Node.js 20 and run the full development suite on Node.js 22, 24 and 26.
 - Refresh pinned GitHub Actions. Keep PR coverage reports in Actions and send authenticated Codecov uploads on pushes to `dev` and `main`.
@@ -307,7 +322,8 @@ The cryptographic algorithms and API signatures are unchanged from 2.0.0.
 - TypeScript/JavaScript wrappers with ESM and CJS support
 - SLH-DSA parameter set definitions (stubs)
 
-[Unreleased]: https://github.com/fzheng/fips-crypto/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/fzheng/fips-crypto/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/fzheng/fips-crypto/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/fzheng/fips-crypto/compare/v2.0.2...v2.1.0
 [2.0.2]: https://github.com/fzheng/fips-crypto/compare/v2.0.1...v2.0.2
 [2.0.1]: https://github.com/fzheng/fips-crypto/compare/v2.0.0...v2.0.1

@@ -4,7 +4,7 @@ The 18 standard algorithms take and return raw bytes. Use the same parameter set
 
 ## Try both directions with Node.js
 
-The examples ship with the full `fips-crypto` package starting in 2.0.2. Both 2.1.0 distributions also include the [provider example](../examples/providers.mjs) with private handles. Use Node.js 26+ with the corresponding OpenSSL algorithms enabled. Each example generates disposable keys in memory and prints only the result.
+The examples ship with the full `fips-crypto` package starting in 2.0.2. Both distributions include the [provider example](../examples/providers.mjs) with private handles starting in 2.1.0. Use Node.js 26+ with the corresponding OpenSSL algorithms enabled. Each example generates disposable keys in memory and prints only the result.
 
 ```bash
 node ./node_modules/fips-crypto/examples/node-ml-dsa.mjs
@@ -20,7 +20,7 @@ The KEM demo compares secrets in a single process. Never transmit a shared secre
 
 ## Standard API encodings
 
-All byte arguments must be `Uint8Array` values, including Node.js `Buffer` instances. The package adds no algorithm identifiers, version bytes, length prefixes or text encoding. See the [size tables](../README.md#algorithm-parameters) or the algorithm's `.params` for each length.
+All byte arguments must be `Uint8Array` values, including Node.js `Buffer` instances. The package adds no algorithm identifiers, version bytes, length prefixes or text encoding. See the [size tables](API.md#algorithm-parameters) or the algorithm's `.params` for each length.
 
 | Standard | `publicKey` | `secretKey` | Other outputs |
 | --- | --- | --- | --- |
@@ -49,11 +49,27 @@ Omit the seed for new keys. For recovery, use an authenticated backup with the o
 | ML-DSA | 32-byte `ξ` |
 | SLH-DSA | `SK.seed`, `SK.prf`, `PK.seed` in order. Each is 16, 24 or 32 bytes for levels 128, 192 or 256, respectively. |
 
-See [NIST's seed guidance for ML-KEM and ML-DSA](https://csrc.nist.gov/projects/post-quantum-cryptography/faqs), the [2.x compatibility policy](../SECURITY.md#maintenance-and-compatibility) and the [1.0.0 recovery exceptions](MIGRATION.md#upgrading-from-100-to-200). The separate optional 32-byte argument to ML-KEM `encapsulate` is for deterministic tests only. Always omit it in a live exchange.
+Never reuse seed material across algorithms, parameter sets or protocols. See [NIST's seed guidance for ML-KEM and ML-DSA](https://csrc.nist.gov/projects/post-quantum-cryptography/faqs), the [2.x compatibility policy](../SECURITY.md#maintenance-and-compatibility) and the [1.0.0 recovery exceptions](MIGRATION.md#upgrading-from-100-to-200).
+
+ML-KEM encapsulation needs fresh randomness for each exchange. Use `encapsulate(publicKey)`. The [test helper](MIGRATION.md#deterministic-test-vectors) takes a separate 32-byte input for fixtures only.
 
 ## Reproduce the checks
 
 From a built checkout on Node.js 26, run `npm run test:interop` for all 18 parameter sets. The suite checks key derivation, signatures with empty and maximum-length contexts, and ML-KEM ciphertexts including implicit rejection. [Package tests](../CONTRIBUTING.md#browser-and-release-checks) run the two examples from an offline installation. [Bitcoin draft formats](BITCOIN.md) have their own APIs and fixtures.
+
+### Local results for 2.2.0
+
+Checked on 20 December 2026 UTC on macOS arm64 with Node.js 26.15.1, OpenSSL 4.1.1, Rust 1.97.1 and wasm-pack 0.14.0.
+
+| Scope | Results |
+| --- | --- |
+| Standard operations | Both archives passed two-way OpenSSL checks for all 18 parameter sets and 162 NIST ACVP key generation cases each. |
+| Seed migration | A local comparison with the 2.1.0 release restored the same public and secret bytes for one disposable seed per parameter set. All three ML-KEM test cases matched the earlier overload and Noble 0.8.0. Tests cover input snapshots, malformed inputs, fresh randomness and editor deprecation hints. |
+| Unit suites | 1,093 Vitest tests and 237 Rust tests with default features, 231 Rust tests without them. |
+| Installed consumers | ESM, CommonJS and TypeScript checks passed for both builds on Node.js 20.20.2 and 26.15.1. The full package exercises the README and API examples, size tables and `/testing`. The standards-only build checks that the new entry point is excluded. |
+| Browsers | Playwright 1.66.1 ran webpack 5.114.0, Vite 8.4.4 and esbuild 0.28.2 production builds in Chromium 161.0.8219.4, Firefox 162.0.1 and WebKit 27.2. Each of the nine combinations passed 388 checks for the full package and 361 for standards-only. |
+
+The 6,741 browser assertions repeat the same scenarios across the matrix. Each combination covers metadata (2), operations and input checks (360 full, 339 standards), malformed WASM (6 or 4), unavailable randomness (17 or 13) and worker signing and concurrency (3). See the [seed migration guide](MIGRATION.md#upgrading-to-220) and [cold-start and warmed comparisons](PERFORMANCE.md).
 
 ### Local results for 2.1.0
 

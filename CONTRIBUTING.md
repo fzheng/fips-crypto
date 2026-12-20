@@ -35,7 +35,7 @@ npm test
 | `node examples/bitcoin-proposals.mjs` | Run the offline draft example |
 | `npm run test:coverage` | Run tests with coverage |
 | `npm run build:standards -- ./tmp` | Compile and pack a separate standards-only release |
-| `npm run test:standards -- ./tmp/fips-crypto-standards-2.1.0.tgz` | Check its WASM exports, API isolation, types, providers and interoperability |
+| `npm run test:standards -- ./tmp/fips-crypto-standards-2.2.0.tgz` | Check its WASM exports, API isolation, types, providers and interoperability |
 | `npm run test:security` | Test the inventory generators, package policy, scanner failures and evidence verification after building |
 | `npm run security:evidence -- --rebuild` | Produce both tested archives and a local evidence ZIP from a clean checkout |
 | `npm run security:verify -- ZIP FULL_TGZ STANDARDS_TGZ` | Check the bundle against the two archives. Add `--release` for tagged release evidence |
@@ -43,6 +43,7 @@ npm test
 | `npm run test:browser` | Test a packed installation in Chromium, Firefox and WebKit |
 | `npm run test:interop` | Cross-check the 18 standard suites with Node.js 26 / OpenSSL |
 | `npm run bench` | Run Vitest microbenchmarks |
+| `npm run bench:cold` | Time import and first key generation in fresh Node processes. Add `-- --browser` for Chromium |
 | `npm run bench:compare` | Compare warmed calls with Noble and native Node.js 26 |
 | `npm run bench:bundle` | Measure JS, WASM and gzip bytes for each import using a packed install |
 | `npm run lint` | Run ESLint |
@@ -55,7 +56,7 @@ CI runs the JS suite with coverage on Node.js 22, 24 and 26 across Linux, macOS 
 
 Pull requests enforce the same coverage thresholds as branch builds. Download `pull-request-coverage` from the CI run for the JSON report. Only pushes to `dev` and `main` upload coverage to Codecov, so contributors and Dependabot can run all PR checks without the upload secret.
 
-Keep Vitest aligned with its coverage provider. Review the RustCrypto crates together when their shared digest traits change. After updating wasm-bindgen, test the generated loaders, the standards-only export list and both installed packages. Dependabot groups these related updates in [its configuration](https://github.com/fzheng/fips-crypto/blob/dev/.github/dependabot.yml).
+Keep Vitest aligned with its coverage provider. Review the RustCrypto crates together when their shared digest traits change. After updating wasm-bindgen, test the generated loaders, the standards-only export list and both installed packages. Dependabot groups these related updates in [its configuration](https://github.com/fzheng/fips-crypto/blob/v2.2.0/.github/dependabot.yml).
 
 After building, run both [interoperability examples](docs/INTEROPERABILITY.md) from the checkout.
 
@@ -65,11 +66,11 @@ node examples/node-ml-kem.mjs
 npm run test:interop
 ```
 
-When changing a standard entry point, check the [2.x compatibility policy](SECURITY.md#maintenance-and-compatibility). Keep the ACVP key digests and parameter names consistent across explicit and auto initialization. Test successful calls, failed signature checks, implicit rejection and input errors separately. Update the byte format guide, API comments and migration guide alongside any relevant changes.
+When changing a standard entry point, check the [2.x compatibility policy](SECURITY.md#maintenance-and-compatibility). Keep the ACVP key digests and parameter names consistent across explicit and auto initialization. Test successful calls, failed signature checks, implicit rejection and input errors separately. Use [the test-only import](docs/MIGRATION.md#deterministic-test-vectors) for new deterministic ML-KEM fixtures. Keep direct seeded calls limited to compatibility or internal implementation tests. Update [the API reference](docs/API.md), the byte format guide, API comments and migration guide alongside any relevant changes.
 
 ## Comparative benchmarks
 
-Use Node.js 26 for the [comparison harness](docs/PERFORMANCE.md). After building, use `npm run bench:compare -- --smoke` for a quick correctness check or `npm run bench:compare` for a full measurement. The Linux Node.js 26 job uploads raw JSON for both comparisons. Report hardware, tool versions and workload with timing results. Keep all three provider APIs on the same parameter set and message, and check interoperability before timing.
+Use Node.js 26 for the [comparison harness](docs/PERFORMANCE.md). After building, use `npm run bench:compare -- --smoke` for a quick correctness check or `npm run bench:compare` for a full measurement. Use `npm run bench:cold -- --smoke` for a quick first-use check. The Linux Node.js 26 job uploads raw JSON for warmed calls, bundle sizes and fresh Node.js and Chromium samples from both distributions. Report hardware, tool versions and workload with timing results. Keep all three provider APIs on the same parameter set and message, and check interoperability before timing.
 
 ## Browser and release checks
 
@@ -84,9 +85,11 @@ archive=$(npm pack --ignore-scripts --silent)
 npm run test:pack -- "./$archive"
 npm run test:browser -- "./$archive"
 npm run bench:bundle -- "./$archive"
+npm run bench:cold -- --smoke "./$archive"
+npm run bench:cold -- --smoke --browser "./$archive"
 ```
 
-The package, browser and bundle commands install the archive offline with lifecycle scripts disabled. Without a path they pack the current distribution. The smoke test checks for one WASM file, the guides, the Node signing worker, the Bitcoin demo, provider client and native examples on Node.js 26+. Add `--interop` after the archive path to run OpenSSL checks against the installation. Both distributions run the [browser matrix](docs/INTEROPERABILITY.md#local-results-for-210).
+The package, browser and bundle commands install the archive offline with lifecycle scripts disabled. Without a path they pack the current distribution. The smoke test checks the version-pinned README links, runs the JavaScript quick starts and verifies one shared WASM file, the guides, the Node signing worker, the Bitcoin demo, the test helper and native examples on Node.js 26+. When changing the version, update README file links and installation examples together. Add `--interop` after the archive path to run OpenSSL checks against the installation. Both distributions run the [browser matrix](docs/INTEROPERABILITY.md#local-results-for-220).
 
 The browser runner creates [production builds](docs/BROWSERS.md) with webpack, Vite and esbuild, then serves each through a local HTTPS fixture with a restrictive CSP. Each browser and bundler combination uses fresh contexts for metadata, normal operations, failed initialization, unavailable randomness and worker signing. A skipped asset, unexpected network request or engine launch failure fails the test. Keep the esbuild worker filename and its WASM copy step aligned with the guide.
 

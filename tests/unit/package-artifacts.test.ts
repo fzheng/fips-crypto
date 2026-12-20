@@ -44,7 +44,7 @@ describe('published artifact smoke checks', () => {
 
     expect(rootPkg.exports['.'].node.import).toBe('./dist/node-esm/index.js');
     expect(rootPkg.exports['./auto'].node.import).toBe('./dist/node-esm/auto.js');
-    for (const name of ['bitcoin', 'legacy']) {
+    for (const name of ['bitcoin', 'legacy', 'testing']) {
       const entry = rootPkg.exports['./' + name];
       expect(entry.node.import).toBe(`./dist/node-esm/${name}.js`);
       expect(entry.node.require).toBe(`./dist/cjs/${name}.js`);

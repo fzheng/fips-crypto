@@ -47,7 +47,8 @@
  *
  * - This entry point targets FIPS 203, 204 and 205. The package has no FIPS 140 validation.
  * - Use a protocol implementation for TLS, hybrid key exchange and composite signatures.
- * - Only the full distribution includes experimental and recovery entry points.
+ * - Only the full distribution includes experimental, v1 recovery and testing entry points.
+ * - Use fresh randomness for every ML-KEM encapsulation. Pass only the public key.
  * - Rust keypair structs are zeroized on drop. JS copies remain caller-owned.
  * - ML-KEM implements implicit rejection for CCA security
  *
@@ -207,5 +208,5 @@ export async function init(): Promise<void> {
  * console.log(`Using fips-crypto v${VERSION}`);
  * ```
  */
-export const VERSION = '2.1.0';
+export const VERSION = '2.2.0';
 

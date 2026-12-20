@@ -61,6 +61,7 @@ try {
   for (const file of files) {
     const excluded = /bitcoin|p2mr|shrincs|legacy|recoverV1KeyPair/i;
     assert.doesNotMatch(file, excluded);
+    assert.doesNotMatch(file, /testing/i);
     if (/\.(?:[cm]?js|ts)$/.test(file)) {
       assert.doesNotMatch(readFileSync(join(installed, file), 'utf8'), excluded, file);
     }
@@ -71,12 +72,16 @@ try {
     import { timingSafeEqual } from 'node:crypto';
     import { createRequire } from 'node:module';
     const require = createRequire(import.meta.url);
-    for (const name of ['bitcoin', 'legacy', 'p2mr']) {
+    for (const name of ['bitcoin', 'legacy', 'p2mr', 'testing']) {
       const specifier = 'fips-crypto/' + name;
       assert.throws(() => require(specifier), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' });
       await assert.rejects(import(specifier), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' });
     }
     for (const load of [require, specifier => import(specifier)]) {
+      for (const suffix of ['', '/auto', '/ml-kem', '/providers']) {
+        const entry = await load('fips-crypto' + suffix);
+        assert(!('encapsulateDeterministicForTests' in entry));
+      }
       const api = await load('fips-crypto');
       assert.equal(api.VERSION, ${JSON.stringify(version)});
       await api.init();
@@ -102,7 +107,12 @@ try {
     import 'fips-crypto/legacy';
     // @ts-expect-error Removed from this distribution.
     import 'fips-crypto/bitcoin';
-    await ml_kem768.keygen();
+    // @ts-expect-error The named test-only API is exclusive to the full package.
+    import 'fips-crypto/testing';
+    const { publicKey } = await ml_kem768.keygen();
+    await ml_kem768.encapsulate(publicKey);
+    // Deprecated but still source-compatible for 2.x test suites.
+    await ml_kem768.encapsulate(publicKey, new Uint8Array(32));
     createClient(wasmProvider, ['ML-DSA-65']);
     createClient(nodeProvider, ['ML-KEM-768']);
   `);

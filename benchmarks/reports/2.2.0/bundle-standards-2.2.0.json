@@ -1,0 +1,83 @@
+{
+  "versions": {
+    "fips-crypto": "2.2.0",
+    "@noble/post-quantum": "0.8.0",
+    "node": "26.15.1",
+    "webpack": "5.114.0",
+    "profile": "standards"
+  },
+  "results": [
+    {
+      "specifier": "fips-crypto",
+      "exports": "init, ml_kem768",
+      "jsBytes": 29614,
+      "wasmBytes": 337387,
+      "totalBytes": 367001,
+      "gzipBytes": 76738
+    },
+    {
+      "specifier": "fips-crypto/auto",
+      "exports": "ml_kem768",
+      "jsBytes": 29964,
+      "wasmBytes": 337387,
+      "totalBytes": 367351,
+      "gzipBytes": 76867
+    },
+    {
+      "specifier": "fips-crypto/ml-kem",
+      "exports": "initMlKem, ml_kem768",
+      "jsBytes": 29156,
+      "wasmBytes": 337387,
+      "totalBytes": 366543,
+      "gzipBytes": 76673
+    },
+    {
+      "specifier": "fips-crypto/ml-dsa",
+      "exports": "initMlDsa, ml_dsa65",
+      "jsBytes": 28990,
+      "wasmBytes": 337387,
+      "totalBytes": 366377,
+      "gzipBytes": 76613
+    },
+    {
+      "specifier": "fips-crypto/slh-dsa",
+      "exports": "initSlhDsa, slh_dsa_sha2_128f",
+      "jsBytes": 29167,
+      "wasmBytes": 337387,
+      "totalBytes": 366554,
+      "gzipBytes": 76702
+    },
+    {
+      "specifier": "@noble/post-quantum/ml-kem.js",
+      "exports": "ml_kem768",
+      "jsBytes": 26385,
+      "wasmBytes": 0,
+      "totalBytes": 26385,
+      "gzipBytes": 8980
+    },
+    {
+      "specifier": "@noble/post-quantum/ml-dsa.js",
+      "exports": "ml_dsa65",
+      "jsBytes": 26672,
+      "wasmBytes": 0,
+      "totalBytes": 26672,
+      "gzipBytes": 9516
+    },
+    {
+      "specifier": "@noble/post-quantum/slh-dsa.js",
+      "exports": "slh_dsa_sha2_128f",
+      "jsBytes": 26107,
+      "wasmBytes": 0,
+      "totalBytes": 26107,
+      "gzipBytes": 9497
+    },
+    {
+      "specifier": "fips-crypto/providers",
+      "exports": "createClient, wasmProvider",
+      "jsBytes": 42589,
+      "wasmBytes": 337387,
+      "totalBytes": 379976,
+      "gzipBytes": 79266
+    }
+  ]
+}

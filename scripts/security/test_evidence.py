@@ -134,6 +134,7 @@ class EvidenceZip(unittest.TestCase):
             (build, {"lockfiles": {}}), (build, {"rebuild": "not_run"}), (build, {"profile": "local"}),
             (build, {"runId": "invalid"}), (build, {"dirty": 0}),
             (tests, {"skipped": 1}), (tests, {"checks": ["lint"]}), (tests, {"vitest": True}),
+            (tests, {"checks": [check for check in verify.CHECKS if not check.startswith("bench:cold")]}),
             (tests, {"keygenFixtures": 0}), (tests["full"]["browser"][0], {"passed": 0}),
             (interop, {"openssl": "wrong"}),
             (interop["standards"], {"parameters": []}), (interop["full"], {"sha256": args[2]["sha256"]}),
@@ -224,8 +225,9 @@ class PackagePolicy(unittest.TestCase):
         for data in (raw[:end], raw + raw):
             with self.subTest(length=len(data)), self.assertRaisesRegex(ValueError, "tar ending"):
                 verify.archive_info(gzip.compress(data), VERSION, "full")
-        with self.assertRaisesRegex(ValueError, "Unexpected package contents"):
-            verify.archive_info(self.mutate(omit="dist/cjs/providers.js"), VERSION, "full")
+        for omitted in ("dist/cjs/providers.js", "dist/node-esm/testing.js", "dist/types/testing.d.ts"):
+            with self.subTest(file=omitted), self.assertRaisesRegex(ValueError, "Unexpected package contents"):
+                verify.archive_info(self.mutate(omit=omitted), VERSION, "full")
 
     def test_unexpected_tar_entries_and_expansion(self):
         symlink = tarfile.TarInfo("package/docs/EXTRA.md")

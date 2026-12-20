@@ -6,6 +6,7 @@ For acquisition or deployment review, use the [Government Security Assurance Cen
 
 | Version | Supported |
 |---------|-----------|
+| 2.2.x   | In development |
 | 2.1.x   | Yes       |
 | 2.0.x   | Yes       |
 | 1.0.x   | Yes       |
@@ -21,6 +22,10 @@ Read the [2.1.0 internal review](docs/SECURITY-REVIEW-210.md) for provider, work
 ## Maintenance and compatibility
 
 Security and correctness of the standard ML-KEM, ML-DSA and SLH-DSA APIs take priority. The [supported versions](#supported-versions) table covers security fixes. Check the [release notes](https://github.com/fzheng/fips-crypto/releases) for changes affecting your deployment.
+
+We aim to review maintenance work quarterly and release security fixes as needed. The next maintenance cycle focuses on interoperability, safe defaults and regressions in the existing APIs. We plan no new algorithm families, protocol implementations or bundled providers during that cycle. This is a planning target, with no fixed release dates.
+
+**ML-KEM in 2.2.0.** The second argument to the byte API's `encapsulate` is deprecated and scheduled for removal in 3.0.0. [Migrate test fixtures](docs/MIGRATION.md#deterministic-test-vectors) to the full package's `/testing` entry point. Keep it out of production. Standard key recovery via `keygen(seed)` remains supported. Use the [provider client](docs/PROVIDERS.md) to keep caller seeds out of the application interface.
 
 - **Standard API in 2.x.** Minor and patch releases preserve existing export names, parameter-set identifiers, [raw key, signature and ciphertext formats](docs/INTEROPERABILITY.md#standard-api-encodings) and key derivation for valid standard seeds. The same seed and parameter set must restore the same key pair. Randomized operations can produce different bytes on every call.
 - **Corrections.** Validation may tighten for invalid inputs. We document affected inputs, security implications and migration steps. A correction that would change a valid key identity requires a versioned migration path.
@@ -86,7 +91,7 @@ node ./node_modules/fips-crypto/dist/verify-integrity.cjs
 npm run verify:integrity
 ```
 
-In 2.1.x the verifier checks the shared WASM binary and both sets of JavaScript bindings. See [browser deployment and worker boundaries](docs/BROWSERS.md) for asset and key handling. It requires trusted manifests and verifier code. The built-in runtime check applies only to Node and trusts the loader. Review the origin of the entire package before running its code.
+Since 2.1.0 the verifier checks the shared WASM binary and both sets of JavaScript bindings. See [browser deployment and worker boundaries](docs/BROWSERS.md) for asset and key handling. It requires trusted manifests and verifier code. The built-in runtime check applies only to Node and trusts the loader. Review the origin of the entire package before running its code.
 
 ## Verifying Package Provenance
 

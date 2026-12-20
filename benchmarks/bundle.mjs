@@ -84,6 +84,7 @@ try {
   if (standard) versions.profile = 'standards';
   const selected = cases.filter(([name]) => !standard || !['fips-crypto/bitcoin', 'fips-crypto/legacy'].includes(name));
   if (pkg.exports['./providers']) selected.push(['fips-crypto/providers', 'createClient, wasmProvider']);
+  if (pkg.exports['./testing']) selected.push(['fips-crypto/testing', 'encapsulateDeterministicForTests']);
   for (const [i, [specifier, exports]] of selected.entries()) {
     results.push(await measure(project, specifier, exports, i));
   }

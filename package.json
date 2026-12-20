@@ -1,6 +1,6 @@
 {
   "name": "fips-crypto",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Rust/WASM post-quantum cryptography for TypeScript and JavaScript. ML-KEM, ML-DSA, SLH-DSA and experimental Bitcoin SHRINCS (draft BIP 363) and P2MR (draft BIP 360).",
   "type": "module",
   "main": "./dist/cjs/index.js",
@@ -73,6 +73,15 @@
       "import": "./dist/esm/legacy.js",
       "require": "./dist/cjs/legacy.js"
     },
+    "./testing": {
+      "types": "./dist/types/testing.d.ts",
+      "node": {
+        "import": "./dist/node-esm/testing.js",
+        "require": "./dist/cjs/testing.js"
+      },
+      "import": "./dist/esm/testing.js",
+      "require": "./dist/cjs/testing.js"
+    },
     "./providers": {
       "types": "./dist/types/providers.d.ts",
       "node": {
@@ -112,6 +121,7 @@
     "test:coverage": "vitest run --coverage",
     "test:vectors": "vitest run compliance.test.ts p2mr.test.ts",
     "bench": "vitest bench",
+    "bench:cold": "node benchmarks/cold-start.mjs",
     "bench:compare": "node benchmarks/compare.mjs",
     "bench:bundle": "node benchmarks/bundle.mjs",
     "lint": "eslint src tests --ext .ts",

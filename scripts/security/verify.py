@@ -19,7 +19,8 @@ from pathlib import Path
 from scans import OSV, clean_npm, osv_queries, positive, read_json, zero
 
 PROFILES = ("full", "standards")
-CHECKS = ["lint", "test:security", "verify:integrity", "bench:compare --smoke", "test:coverage"]
+CHECKS = ["lint", "test:security", "verify:integrity", "bench:compare --smoke", "test:coverage",
+          "bench:cold --smoke", "bench:cold --smoke --browser"]
 MATRIX = frozenset(itertools.product(("chromium", "firefox", "webkit"),
                                      ("webpack", "vite", "esbuild"),
                                      ("metadata", "crypto", "bad-wasm", "rng-failure", "worker")))
@@ -92,7 +93,7 @@ def archive_info(data, version, profile):
             "Unexpected executable")
     modules = {"index", "ml-kem", "ml-dsa", "slh-dsa", "auto", "providers", "node"}
     if not standard:
-        modules.update(("bitcoin", "legacy"))
+        modules.update(("bitcoin", "legacy", "testing"))
     require(set(pkg["exports"]) == {"."} | {"./" + m for m in modules - {"index"}}, "Unexpected exports")
     # The order of nested conditional exports affects Node and bundler resolution.
     require(all(json.dumps(target) == json.dumps(source["exports"][key])
@@ -118,8 +119,8 @@ def archive_info(data, version, profile):
     exempt = {name for name in files if re.fullmatch(r"(?:docs/)?[A-Z0-9-]+\.md", name)}
     require(set(files) - exempt == expected - exempt, f"Unexpected package contents: {set(files) ^ (expected | exempt)}")
     if standard:
-        require(not any(re.search(r"bitcoin|legacy|wallet|p2mr|shrincs", f, re.I) for f in files),
-                "Unexpected experimental or legacy files")
+        require(not any(re.search(r"bitcoin|legacy|wallet|p2mr|shrincs|testing", f, re.I) for f in files),
+                "Unexpected experimental, legacy or test-only files")
     info = {"name": names(version)[int(standard)], "sha256": sha(data), "size": len(data),
             "integrity": "sha512-" + base64.b64encode(hashlib.sha512(data).digest()).decode(),
             "wasmSha256": sha(files[wasm]), "files": len(files)}

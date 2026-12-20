@@ -45,6 +45,23 @@ describe('provider policy and key lifetime', () => {
     expect(() => createClient({ ...wasmProvider, algorithms: [kem] }, [dsa])).toThrow('Unsupported');
   });
 
+  it('keeps caller-supplied test seeds out of provider operations even in JavaScript', async () => {
+    const keygen = vi.fn(wasmProvider.keygen!);
+    const encapsulate = vi.fn(wasmProvider.encapsulate!);
+    const client = createClient({ ...wasmProvider, keygen, encapsulate }, [kem]);
+    // @ts-expect-error A JavaScript caller can still pass extra arguments.
+    const recipient = await client.keygen(kem, new Uint8Array(64));
+    try {
+      // @ts-expect-error The extra test input must never reach an adapter.
+      const sent = await client.encapsulate(kem, recipient.publicKey, new Uint8Array(32));
+      sent.sharedSecret.fill(0);
+      expect(keygen).toHaveBeenCalledExactlyOnceWith(kem);
+      expect(encapsulate).toHaveBeenCalledExactlyOnceWith(kem, recipient.publicKey);
+    } finally {
+      await client.destroy(recipient.privateKey);
+    }
+  });
+
   it('isolates provider methods and parameters from later edits to the auto entry point', async () => {
     const client = createClient(wasmProvider, [kem]);
     const params = auto.ml_kem768.params;

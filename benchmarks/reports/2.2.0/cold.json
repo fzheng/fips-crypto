@@ -1,0 +1,357 @@
+{
+  "metadata": {
+    "date": "2026-12-20T14:58:46.944Z",
+    "mode": "benchmark",
+    "profile": "full",
+    "wasmBytes": 360987,
+    "system": {
+      "platform": "darwin",
+      "release": "27.2.0",
+      "arch": "arm64",
+      "cpu": "Apple M2 Max"
+    },
+    "versions": {
+      "fips-crypto": "2.2.0",
+      "node": "26.15.1"
+    },
+    "runtime": "node",
+    "isolation": "fresh process, compile cache disabled",
+    "entryPoint": "fips-crypto/auto",
+    "operation": "keygen",
+    "samplesPerAlgorithm": 30,
+    "scope": "Dynamic import through first keygen including WASM. Startup excluded. OS caches may be warm.",
+    "percentileMethod": "nearest rank"
+  },
+  "results": [
+    {
+      "algorithm": "ML-DSA-65",
+      "samples": [
+        {
+          "importMs": 2.189,
+          "firstCallMs": 6.777,
+          "combinedMs": 8.967
+        },
+        {
+          "importMs": 2.194,
+          "firstCallMs": 6.75,
+          "combinedMs": 8.944
+        },
+        {
+          "importMs": 2.342,
+          "firstCallMs": 6.322,
+          "combinedMs": 8.663
+        },
+        {
+          "importMs": 2.164,
+          "firstCallMs": 6.093,
+          "combinedMs": 8.257
+        },
+        {
+          "importMs": 2.311,
+          "firstCallMs": 6.431,
+          "combinedMs": 8.742
+        },
+        {
+          "importMs": 2.388,
+          "firstCallMs": 6.624,
+          "combinedMs": 9.012
+        },
+        {
+          "importMs": 2.168,
+          "firstCallMs": 6.732,
+          "combinedMs": 8.9
+        },
+        {
+          "importMs": 2.182,
+          "firstCallMs": 6.389,
+          "combinedMs": 8.571
+        },
+        {
+          "importMs": 2.248,
+          "firstCallMs": 6.856,
+          "combinedMs": 9.104
+        },
+        {
+          "importMs": 2.156,
+          "firstCallMs": 6.328,
+          "combinedMs": 8.484
+        },
+        {
+          "importMs": 2.215,
+          "firstCallMs": 6.498,
+          "combinedMs": 8.713
+        },
+        {
+          "importMs": 2.434,
+          "firstCallMs": 6.386,
+          "combinedMs": 8.82
+        },
+        {
+          "importMs": 2.674,
+          "firstCallMs": 7.011,
+          "combinedMs": 9.685
+        },
+        {
+          "importMs": 2.054,
+          "firstCallMs": 6.834,
+          "combinedMs": 8.888
+        },
+        {
+          "importMs": 2.231,
+          "firstCallMs": 6.619,
+          "combinedMs": 8.85
+        },
+        {
+          "importMs": 2.227,
+          "firstCallMs": 6.869,
+          "combinedMs": 9.096
+        },
+        {
+          "importMs": 2.343,
+          "firstCallMs": 6.616,
+          "combinedMs": 8.958
+        },
+        {
+          "importMs": 2.335,
+          "firstCallMs": 7.167,
+          "combinedMs": 9.501
+        },
+        {
+          "importMs": 2.284,
+          "firstCallMs": 6.954,
+          "combinedMs": 9.237
+        },
+        {
+          "importMs": 2.237,
+          "firstCallMs": 6.625,
+          "combinedMs": 8.862
+        },
+        {
+          "importMs": 2.237,
+          "firstCallMs": 6.452,
+          "combinedMs": 8.688
+        },
+        {
+          "importMs": 2.477,
+          "firstCallMs": 15.478,
+          "combinedMs": 17.955
+        },
+        {
+          "importMs": 2.501,
+          "firstCallMs": 6.54,
+          "combinedMs": 9.041
+        },
+        {
+          "importMs": 2.224,
+          "firstCallMs": 7.217,
+          "combinedMs": 9.441
+        },
+        {
+          "importMs": 2.429,
+          "firstCallMs": 6.64,
+          "combinedMs": 9.069
+        },
+        {
+          "importMs": 2.123,
+          "firstCallMs": 6.611,
+          "combinedMs": 8.734
+        },
+        {
+          "importMs": 2.228,
+          "firstCallMs": 6.886,
+          "combinedMs": 9.114
+        },
+        {
+          "importMs": 2.179,
+          "firstCallMs": 6.646,
+          "combinedMs": 8.825
+        },
+        {
+          "importMs": 2.179,
+          "firstCallMs": 6.377,
+          "combinedMs": 8.556
+        },
+        {
+          "importMs": 2.062,
+          "firstCallMs": 6.495,
+          "combinedMs": 8.557
+        }
+      ],
+      "p50": {
+        "importMs": 2.228,
+        "firstCallMs": 6.624,
+        "combinedMs": 8.888
+      },
+      "p95": {
+        "importMs": 2.501,
+        "firstCallMs": 7.217,
+        "combinedMs": 9.685
+      }
+    },
+    {
+      "algorithm": "ML-KEM-768",
+      "samples": [
+        {
+          "importMs": 2.101,
+          "firstCallMs": 5.719,
+          "combinedMs": 7.82
+        },
+        {
+          "importMs": 2.452,
+          "firstCallMs": 6.005,
+          "combinedMs": 8.457
+        },
+        {
+          "importMs": 2.077,
+          "firstCallMs": 5.826,
+          "combinedMs": 7.903
+        },
+        {
+          "importMs": 2.25,
+          "firstCallMs": 5.941,
+          "combinedMs": 8.191
+        },
+        {
+          "importMs": 2.104,
+          "firstCallMs": 5.921,
+          "combinedMs": 8.025
+        },
+        {
+          "importMs": 2.231,
+          "firstCallMs": 6.048,
+          "combinedMs": 8.279
+        },
+        {
+          "importMs": 2.268,
+          "firstCallMs": 6.104,
+          "combinedMs": 8.373
+        },
+        {
+          "importMs": 2.19,
+          "firstCallMs": 6.286,
+          "combinedMs": 8.476
+        },
+        {
+          "importMs": 2.186,
+          "firstCallMs": 6.23,
+          "combinedMs": 8.415
+        },
+        {
+          "importMs": 2.126,
+          "firstCallMs": 6.014,
+          "combinedMs": 8.139
+        },
+        {
+          "importMs": 2.127,
+          "firstCallMs": 5.812,
+          "combinedMs": 7.939
+        },
+        {
+          "importMs": 2.392,
+          "firstCallMs": 5.935,
+          "combinedMs": 8.327
+        },
+        {
+          "importMs": 2.413,
+          "firstCallMs": 6.123,
+          "combinedMs": 8.536
+        },
+        {
+          "importMs": 2.534,
+          "firstCallMs": 6.279,
+          "combinedMs": 8.813
+        },
+        {
+          "importMs": 2.141,
+          "firstCallMs": 5.939,
+          "combinedMs": 8.08
+        },
+        {
+          "importMs": 2.196,
+          "firstCallMs": 5.932,
+          "combinedMs": 8.128
+        },
+        {
+          "importMs": 2.242,
+          "firstCallMs": 6.507,
+          "combinedMs": 8.749
+        },
+        {
+          "importMs": 2.173,
+          "firstCallMs": 6.228,
+          "combinedMs": 8.401
+        },
+        {
+          "importMs": 4.004,
+          "firstCallMs": 8.959,
+          "combinedMs": 12.963
+        },
+        {
+          "importMs": 2.294,
+          "firstCallMs": 6.474,
+          "combinedMs": 8.768
+        },
+        {
+          "importMs": 2.354,
+          "firstCallMs": 6.003,
+          "combinedMs": 8.357
+        },
+        {
+          "importMs": 2.11,
+          "firstCallMs": 6.01,
+          "combinedMs": 8.12
+        },
+        {
+          "importMs": 2.457,
+          "firstCallMs": 6.183,
+          "combinedMs": 8.64
+        },
+        {
+          "importMs": 2.461,
+          "firstCallMs": 6.509,
+          "combinedMs": 8.97
+        },
+        {
+          "importMs": 2.434,
+          "firstCallMs": 6.828,
+          "combinedMs": 9.262
+        },
+        {
+          "importMs": 2.163,
+          "firstCallMs": 5.955,
+          "combinedMs": 8.118
+        },
+        {
+          "importMs": 2.158,
+          "firstCallMs": 6.209,
+          "combinedMs": 8.367
+        },
+        {
+          "importMs": 2.524,
+          "firstCallMs": 6.64,
+          "combinedMs": 9.164
+        },
+        {
+          "importMs": 2.44,
+          "firstCallMs": 6.031,
+          "combinedMs": 8.471
+        },
+        {
+          "importMs": 2.262,
+          "firstCallMs": 6.243,
+          "combinedMs": 8.504
+        }
+      ],
+      "p50": {
+        "importMs": 2.242,
+        "firstCallMs": 6.048,
+        "combinedMs": 8.373
+      },
+      "p95": {
+        "importMs": 2.534,
+        "firstCallMs": 6.828,
+        "combinedMs": 9.262
+      }
+    }
+  ]
+}

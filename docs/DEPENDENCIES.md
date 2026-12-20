@@ -2,7 +2,7 @@
 
 Both distributions have **zero runtime npm dependencies** and no automatic installation scripts. The full package declares development tools, including `@noble/post-quantum` for comparative benchmarks. The [standards-only package](STANDARDS-BUILD.md) omits those declarations. Both use a Rust core compiled to WebAssembly. Node.js, the browser and any [external provider](PROVIDERS.md) need their own security review.
 
-The [development manifest](https://github.com/fzheng/fips-crypto/blob/dev/rust/Cargo.toml) declares eight direct Rust dependencies. `wasm-bindgen` and `js-sys` connect Rust and JavaScript, `getrandom` interfaces with host randomness, `sha2`, `sha3`, `shake` and `hmac` provide cryptographic primitives, and `zeroize` helps clear selected buffers. The separate `wasm-bindgen-test` dependency supports testing. Transitive packages and platform-specific packages appear in the inventories.
+The [2.2.0 manifest](https://github.com/fzheng/fips-crypto/blob/v2.2.0/rust/Cargo.toml) declares eight direct Rust dependencies. `wasm-bindgen` and `js-sys` connect Rust and JavaScript, `getrandom` interfaces with host randomness, `sha2`, `sha3`, `shake` and `hmac` provide cryptographic primitives, and `zeroize` helps clear selected buffers. The separate `wasm-bindgen-test` dependency supports testing. Transitive packages and platform-specific packages appear in the inventories.
 
 The [2.1.0 release](https://github.com/fzheng/fips-crypto/blob/v2.1.0/rust/Cargo.toml) had seven direct Rust dependencies. After that release, RustCrypto's [dedicated SHAKE crate](https://docs.rs/shake/0.1.0/shake/) replaced the SHAKE exports previously supplied by `sha3`. Both builds still use SHAKE128 and SHAKE256. Check the lockfile and inventory for the exact commit you deploy.
 
@@ -20,6 +20,8 @@ Choose `full/` for the npm package or `standards/` for the separate release arch
 The CBOM covers the 18 standard parameter sets for key encapsulation and pure message signatures. The full build separately lists experimental [Bitcoin](BITCOIN.md) operations and five [v1 recovery](MIGRATION.md) derivations. Those entries have no NIST category or standard OID. The inventory records no certification. It does not enumerate internal hash calls, keys, deployed protocols or the cryptography of a host runtime or remote service.
 
 ## Interpreting the dependency graph
+
+The full package's `fips-crypto/testing` helper calls the same ML-KEM implementation as the byte API. It adds no new cryptographic algorithm or npm dependency. The [standards-only profile](STANDARDS-BUILD.md) excludes this entry point.
 
 The graph covers locked inputs, including development and conditional dependencies. It cannot show which individual functions remain after compiler optimization. Use the `role` field in the dependency inventory, `fips-crypto:role` in CycloneDX or the SPDX package comment to triage a finding.
 

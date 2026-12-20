@@ -5,7 +5,7 @@ import { createClient, wasmProvider } from 'fips-crypto/providers';
 import * as extra from './profile.js';
 import { runWorkerExample } from './browser-worker.mjs';
 import nist from './nist-keygen.json';
-const { shrincs, p2mr, recoverV1KeyPair, vectors } = extra.profile;
+const { shrincs, p2mr, recoverV1KeyPair, encapsulateDeterministicForTests, vectors } = extra.profile;
 
 let checks = 0;
 function assert(value, label) {
@@ -42,7 +42,11 @@ async function run() {
   }
   if (location.search === '?bad-wasm') {
     await rejects(fips.init(), 'WASM_NOT_INITIALIZED');
-    if (shrincs) await rejects(shrincs.keygen(), 'WASM_NOT_INITIALIZED');
+    if (shrincs) {
+      await rejects(shrincs.keygen(), 'WASM_NOT_INITIALIZED');
+      await rejects(encapsulateDeterministicForTests('ML-KEM-768',
+        new Uint8Array(ml_kem768.params.publicKeyBytes), new Uint8Array(32)), 'WASM_NOT_INITIALIZED');
+    }
     await rejects(ml_kem768.keygen(), 'WASM_NOT_INITIALIZED');
     const failure = await runWorkerExample().catch(error => error);
     assert(failure.message === 'Signing failed in the worker', 'Worker accepted invalid WASM');
@@ -84,6 +88,20 @@ async function run() {
   }
 
   const { sharedSecret, ciphertext } = await ml_kem768.encapsulate(kem.publicKey);
+  if (shrincs) {
+    // Only the full package exposes the named test API. Existing 2.x
+    // fixtures must keep producing the same bytes across browser bundles.
+    const testEncapsulate = seed => encapsulateDeterministicForTests('ML-KEM-768', kem.publicKey, seed);
+    await rejects(testEncapsulate());
+    await rejects(testEncapsulate(new Uint8Array(31)), 'INVALID_SEED_LENGTH');
+    const seed = new Uint8Array(32).fill(42);
+    const fixture = await ml_kem768.encapsulate(kem.publicKey, seed);
+    const test = await testEncapsulate(seed);
+    assert(hex(test.ciphertext) === hex(fixture.ciphertext), 'Test ciphertext compatibility');
+    assert(hex(test.sharedSecret) === hex(fixture.sharedSecret), 'Test shared secret compatibility');
+    fixture.sharedSecret.fill(0);
+    test.sharedSecret.fill(0);
+  }
   const decap = () => ml_kem768.decapsulate(kem.secretKey, ciphertext);
   assert(hex(await decap()) === hex(sharedSecret), 'KEM shared secret');
   ciphertext[0] ^= 1;

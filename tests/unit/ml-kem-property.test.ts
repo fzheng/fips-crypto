@@ -8,6 +8,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as fc from 'fast-check';
 import { init, ml_kem512, ml_kem768, ml_kem1024 } from '../../src/index.js';
+import { encapsulateDeterministicForTests } from '../../src/testing.js';
 import type { MlKemAlgorithm } from '../../src/types.js';
 
 describe('ML-KEM property-based tests', () => {
@@ -60,8 +61,8 @@ describe('ML-KEM property-based tests', () => {
             fc.uint8Array({ minLength: 32, maxLength: 32 }),
             async (keygenSeed, encapSeed) => {
               const { publicKey } = await impl.keygen(keygenSeed);
-              const r1 = await impl.encapsulate(publicKey, encapSeed);
-              const r2 = await impl.encapsulate(publicKey, encapSeed);
+              const r1 = await encapsulateDeterministicForTests(impl.params.name, publicKey, encapSeed);
+              const r2 = await encapsulateDeterministicForTests(impl.params.name, publicKey, encapSeed);
               expect(r1.ciphertext).toEqual(r2.ciphertext);
               expect(r1.sharedSecret).toEqual(r2.sharedSecret);
             }

@@ -10,7 +10,9 @@ Use the [encoding guide](INTEROPERABILITY.md) and [cryptography inventory](DEPEN
 
 ## What the evidence establishes
 
-- **Functional tests.** The project runs 162 key-generation cases derived from [NIST ACVP fixtures](https://github.com/usnistgov/ACVP-Server/tree/c719d09ba78c58c8a2083f0967c23fafb2e088bc) and [compares both directions with OpenSSL](INTEROPERABILITY.md#local-results-for-210). This covers selected inputs and operations. It is neither a complete conformance test nor an independent lab result.
+The [deterministic ML-KEM helper](MIGRATION.md#deterministic-test-vectors) exposes a test input for reproducible fixtures in the full package. It adds no algorithm or validation claim. For live exchanges, use fresh randomness from the selected provider and review its entropy source. Both distributions preserve the deprecated overload through 2.x.
+
+- **Functional tests.** The project runs 162 key-generation cases derived from [NIST ACVP fixtures](https://github.com/usnistgov/ACVP-Server/tree/c719d09ba78c58c8a2083f0967c23fafb2e088bc) and [compares both directions with OpenSSL](INTEROPERABILITY.md#local-results-for-220). This covers selected inputs and operations. It is neither a complete conformance test nor an independent lab result.
 - **Algorithm validation.** The [NIST CAVP](https://csrc.nist.gov/projects/cryptographic-algorithm-validation-program) validates specific implementations. This project claims no algorithm certificate.
 - **Module validation.** The [CMVP registry](https://csrc.nist.gov/projects/cryptographic-module-validation-program/validated-modules) identifies validated modules and their security policies. This project has no FIPS 140-2 or 140-3 certificate. A separate provider's certificate does not extend to the wrapper or application.
 

@@ -80,8 +80,9 @@ async function bundle(project) {
   writeFileSync(join(project, 'profile.js'), standard ? 'export const profile = {};' : `
     import { shrincs, p2mr } from 'fips-crypto/bitcoin';
     import { recoverV1KeyPair } from 'fips-crypto/legacy';
+    import { encapsulateDeterministicForTests } from 'fips-crypto/testing';
     import vectors from './shrincs-vectors.json';
-    export const profile = { shrincs, p2mr, recoverV1KeyPair, vectors };
+    export const profile = { shrincs, p2mr, recoverV1KeyPair, encapsulateDeterministicForTests, vectors };
   `);
   for (const file of ['browser/consumer.js', 'vectors/nist-keygen.json', 'vectors/shrincs-vectors.json']) {
     copyFileSync(new URL('../tests/' + file, import.meta.url), join(project, file.split('/').pop()));

@@ -1,24 +1,47 @@
 # Performance and download size
 
-Choose the operations that dominate your workload. A service verifying release manifests has different costs from a browser that signs once after a cold start. The measurements below cover warmed Node.js calls and separately built browser assets. They do not measure startup, a network handshake or worker latency.
+A browser signing one document pays for the download, initialization and signing. A long-running verification service pays the initialization cost once. Measure those parts separately before choosing a provider.
+
+All 2.2.0 results below were measured on 20 December 2026 UTC on one Apple M2 Max, macOS arm64 (Darwin 27.2.0), Node.js 26.15.1, OpenSSL 4.1.1, Rust 1.97.1 and wasm-pack 0.14.0. [Raw samples and package versions](https://github.com/fzheng/fips-crypto/tree/v2.2.0/benchmarks/reports/2.2.0) are in the source repository.
+
+## Cold start
+
+Each row covers 30 independent loads of the installed `fips-crypto/auto` module and one fresh-randomness key generation per load. Times are **milliseconds, p50 / p95**. Reported totals come from the elapsed time in each trial. Adding two percentiles can give a different result.
+
+| Runtime | Distribution | First key pair | Import | First call incl. WASM | Combined |
+| --- | --- | --- | ---: | ---: | ---: |
+| Node.js | Full | ML-DSA-65 | 2.23 / 2.50 | 6.62 / 7.22 | 8.89 / 9.69 |
+| Node.js | Full | ML-KEM-768 | 2.24 / 2.53 | 6.05 / 6.83 | 8.37 / 9.26 |
+| Node.js | Standards | ML-DSA-65 | 2.18 / 2.47 | 6.37 / 6.73 | 8.67 / 9.01 |
+| Node.js | Standards | ML-KEM-768 | 2.19 / 2.48 | 6.10 / 6.48 | 8.31 / 8.77 |
+| Chromium | Full | ML-DSA-65 | 1.90 / 2.20 | 5.60 / 5.90 | 7.50 / 8.10 |
+| Chromium | Full | ML-KEM-768 | 2.00 / 2.40 | 5.30 / 5.90 | 7.30 / 8.10 |
+| Chromium | Standards | ML-DSA-65 | 1.90 / 2.20 | 5.30 / 5.80 | 7.20 / 7.70 |
+| Chromium | Standards | ML-KEM-768 | 1.90 / 2.40 | 5.10 / 5.60 | 7.10 / 7.80 |
+
+- **Import** starts immediately before dynamic import and ends when the module resolves. **First call** spans the next `keygen()`, including loading and initializing the shared WASM binary. Validation of the returned lengths and key cleanup happen after timing.
+- Node.js uses a fresh process per trial with the module compile cache disabled. Chromium 161.0.8219.4 uses a fresh context in one browser per trial and a minified esbuild 0.28.2 module with both algorithms. Playwright serves the JS and WASM from memory via HTTPS routes and checks for one WASM request per page.
+- Trials alternate algorithm order. The harness uses nearest-rank percentiles on each set of 30 observations. It records timings only. Installation, bundling, process launch, page creation, actual network transfer and worker startup are excluded. OS and engine caches can be warm. Browser results include local request routing and have limited timer precision. Measure real delivery on your deployment path.
 
 ## Operation timings
 
-**Median microseconds per call, lower is faster.** Measured on 20 December 2026 UTC on an Apple M2 Max, macOS arm64 (Darwin 27.2.0), Node.js 26.15.1 and OpenSSL 4.1.1. The local release build used Rust 1.97.1 and wasm-pack 0.14.0. Each row uses the same parameter set across all three providers.
+**Warmed median microseconds per call, lower is faster.** This comparison uses the full package. It measures direct byte API calls. Initialization, provider clients and remote devices are outside its scope.
 
-| Algorithm | Operation | fips-crypto/auto 2.1.0 | @noble/post-quantum 0.8.0 | node:crypto |
+| Algorithm | Operation | fips-crypto/auto 2.2.0 | @noble/post-quantum 0.8.0 | node:crypto |
 | --- | --- | ---: | ---: | ---: |
-| ML-KEM-768 | keygen | 45.3 | 48.5 | 35.1 |
-| ML-KEM-768 | encapsulate | 46.7 | 52.5 | 23.3 |
-| ML-KEM-768 | decapsulate | 56.3 | 66.3 | 34.8 |
-| ML-DSA-65 | keygen | 149.2 | 201.0 | 107.4 |
-| ML-DSA-65 | sign | 505.8 | 480.9 | 467.6 |
-| ML-DSA-65 | verify | 136.5 | 183.5 | 94.4 |
-| SLH-DSA-SHA2-128f | keygen | 2,001.2 | 988.1 | 175.5 |
-| SLH-DSA-SHA2-128f | sign | 47,050.4 | 23,211.1 | 4,096.2 |
-| SLH-DSA-SHA2-128f | verify | 2,867.8 | 1,473.9 | 262.6 |
+| ML-KEM-768 | keygen | 38.4 | 48.4 | 34.7 |
+| ML-KEM-768 | encapsulate | 39.7 | 52.6 | 22.9 |
+| ML-KEM-768 | decapsulate | 49.4 | 67.7 | 35.1 |
+| ML-DSA-65 | keygen | 124.6 | 205.0 | 108.1 |
+| ML-DSA-65 | sign | 430.9 | 536.5 | 468.1 |
+| ML-DSA-65 | verify | 114.4 | 186.5 | 96.0 |
+| SLH-DSA-SHA2-128f | keygen | 1,935.2 | 997.5 | 178.7 |
+| SLH-DSA-SHA2-128f | sign | 44,746.4 | 23,373.1 | 4,102.5 |
+| SLH-DSA-SHA2-128f | verify | 2,770.8 | 1,498.3 | 265.8 |
 
-Native Node.js had the lowest median in each row on this machine. Among the two portable implementations, `fips-crypto` had lower medians for ML-KEM and ML-DSA key generation and verification. Noble signed faster in both signature families and had smaller single-algorithm bundles. Small differences can change across runs. Test on your own hardware before budgeting capacity.
+Native Node.js had the lowest median in eight rows. WASM had the lowest median for ML-DSA-65 signing in this run. Small differences can change across runs. Choose the parameter set your protocol requires and measure your workload.
+
+**SLH-DSA signing is the largest gap.** The SHA2-128f case took about 44.75 ms in WASM, 23.37 ms in Noble and 4.10 ms in native Node.js. [FIPS 205](https://nvlpubs.nist.gov/nistpubs/fips/nist.fips.205.pdf) signing performs many hashes for FORS and the hypertree. These warmed measurements rule out initial WASM loading as the explanation. They do not isolate the cost of each implementation's hashing, memory operations or runtime. Check native support for a Node.js signing service. In a browser, [use a worker](BROWSERS.md) to keep the main thread responsive and measure queueing separately.
 
 ### What the harness measures
 
@@ -29,61 +52,63 @@ Native Node.js had the lowest median in each row on this machine. Among the two 
 
 ## Browser bundle sizes
 
-Each row uses the full npm package or Noble in a separate production build using webpack 5.114.0 and an ES2022 target. Both providers use numeric module and chunk IDs assigned in build order to keep temporary paths from changing the results. The entry exports the named algorithm and initializer where necessary. The totals include every emitted JS chunk and WASM file, including lazy chunks. Gzip uses level 9 on each file separately. The last column repeats the same build against the published 2.0.2 archive. All sizes are **bytes**.
+Each row is a separate production build with webpack 5.114.0 and an ES2022 target. The harness assigns numeric module and chunk IDs in build order, retains the listed exports and counts **bytes** across all emitted JS and WASM files including lazy chunks. Each file is gzipped separately at level 9. The last column is the [earlier 2.1.0 measurement](https://github.com/fzheng/fips-crypto/blob/v2.1.0/benchmarks/reports/2.1.0/bundle-2.1.0.json).
 
-| Import | Exports retained | JS | WASM | Total | Gzip | 2.0.2 gzip |
+| Import | Exports retained | JS | WASM | Total | Gzip | 2.1.0 gzip |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| `fips-crypto` | `init, ml_kem768` | 26,163 | 263,036 | 289,199 | 77,879 | 89,728 |
-| `fips-crypto/auto` | `ml_kem768` | 26,513 | 263,036 | 289,549 | 78,008 | 90,415 |
-| `fips-crypto/ml-kem` | `initMlKem, ml_kem768` | 25,705 | 263,036 | 288,741 | 77,814 | 88,854 |
-| `fips-crypto/ml-dsa` | `initMlDsa, ml_dsa65` | 25,539 | 263,036 | 288,575 | 77,754 | 88,792 |
-| `fips-crypto/slh-dsa` | `initSlhDsa, slh_dsa_sha2_128f` | 25,716 | 263,036 | 288,752 | 77,843 | 89,155 |
-| `fips-crypto/bitcoin` | `shrincs, p2mr` | 27,801 | 263,036 | 290,837 | 78,728 | 89,770 |
-| `fips-crypto/legacy` | `recoverV1KeyPair` | 24,675 | 263,036 | 287,711 | 77,518 | 88,561 |
-| `@noble/post-quantum/ml-kem.js` | `ml_kem768` | 26,385 | 0 | 26,385 | 8,980 | — |
-| `@noble/post-quantum/ml-dsa.js` | `ml_dsa65` | 26,672 | 0 | 26,672 | 9,516 | — |
-| `@noble/post-quantum/slh-dsa.js` | `slh_dsa_sha2_128f` | 26,107 | 0 | 26,107 | 9,497 | — |
+| `fips-crypto` | `init, ml_kem768` | 31,434 | 360,987 | 392,421 | 83,711 | 77,879 |
+| `fips-crypto/auto` | `ml_kem768` | 31,784 | 360,987 | 392,771 | 83,840 | 78,008 |
+| `fips-crypto/ml-kem` | `initMlKem, ml_kem768` | 30,976 | 360,987 | 391,963 | 83,646 | 77,814 |
+| `fips-crypto/ml-dsa` | `initMlDsa, ml_dsa65` | 30,810 | 360,987 | 391,797 | 83,586 | 77,754 |
+| `fips-crypto/slh-dsa` | `initSlhDsa, slh_dsa_sha2_128f` | 30,987 | 360,987 | 391,974 | 83,675 | 77,843 |
+| `fips-crypto/bitcoin` | `shrincs, p2mr` | 33,072 | 360,987 | 394,059 | 84,560 | 78,728 |
+| `fips-crypto/legacy` | `recoverV1KeyPair` | 29,946 | 360,987 | 390,933 | 83,350 | 77,518 |
+| `@noble/post-quantum/ml-kem.js` | `ml_kem768` | 26,385 | 0 | 26,385 | 8,980 | 8,980 |
+| `@noble/post-quantum/ml-dsa.js` | `ml_dsa65` | 26,672 | 0 | 26,672 | 9,516 | 9,516 |
+| `@noble/post-quantum/slh-dsa.js` | `slh_dsa_sha2_128f` | 26,107 | 0 | 26,107 | 9,497 | 9,497 |
+| `fips-crypto/providers` | `createClient, wasmProvider` | 44,409 | 360,987 | 405,396 | 86,239 | 80,407 |
+| `fips-crypto/testing` | `encapsulateDeterministicForTests` | 34,138 | 360,987 | 395,125 | 84,141 | — |
 
-The ML-KEM-768 auto example fell from 373,869 to 289,549 bytes before compression and from 90,415 to 78,008 bytes with gzip. Build flags, compiler versions and embedded source paths may change the exact byte counts. The JS wrappers can drop unused algorithms. All cryptographic families still use one shared WASM asset. Do not add separate rows to estimate an application that imports multiple families. Reading metadata avoids a WASM request, and the [P2MR helpers](BITCOIN.md#p2mr-api) use Web Crypto.
+The ML-KEM-768 auto build rose from 78,008 to 83,840 gzip bytes (+5,832). The uncompressed shared WASM grew from 263,036 to 360,987 bytes and the JS grew by 5,271 bytes. This comparison spans the [Rust and binding updates](DEPENDENCIES.md). It cannot assign the change to a single dependency. The test helper has a separate import and is absent from the application entry points.
 
-The package also stores one copy of WASM for both Node.js and browsers. This reduces installation size separately from the browser savings. Node.js native crypto has no corresponding browser bundle. Actual transfer depends on bundler settings, caching and server compression.
+All families share one WASM file within a distribution. Avoid adding separate rows to estimate a multi-algorithm app. Reading metadata avoids a WASM request. [P2MR](BITCOIN.md#p2mr-api) uses Web Crypto. Actual transfer depends on caching, server compression and bundler settings. Native Node.js has no corresponding browser bundle.
 
 ### Full and standards-only builds
 
-Both distributions include the [WASM provider client](PROVIDERS.md). Its allowlist can select any of the 18 algorithms at runtime, so this import retains more JavaScript than a single algorithm. The timing table above uses the direct byte API. It does not measure the provider client or an external signing device.
+Both profiles include the [WASM provider client](PROVIDERS.md). Its allowlist can select any of the 18 standard algorithms at runtime, so this import retains more JavaScript than a single algorithm.
 
 | Webpack output | Full | [Standards-only](STANDARDS-BUILD.md) |
 | --- | ---: | ---: |
-| WASM bytes before compression | 263,036 | 244,004 |
-| `ml_kem768` from `/auto`, gzip bytes including WASM | 78,008 | 71,787 |
-| `createClient, wasmProvider` from `/providers`, gzip bytes including WASM | 80,407 | 74,186 |
+| WASM bytes before compression | 360,987 | 337,387 |
+| `ml_kem768` from `/auto`, gzip bytes including WASM | 83,840 | 76,867 |
+| `createClient, wasmProvider` from `/providers`, gzip bytes including WASM | 86,239 | 79,266 |
 
 ## Reproduce the comparison
 
-Use a [built checkout](../CONTRIBUTING.md#getting-started) on Node.js 26 with the locked development dependencies. Run on a quiet machine. The benchmark imports Noble only as a development dependency.
+Use a [built checkout](../CONTRIBUTING.md#getting-started) on Node.js 26 with the locked development dependencies. Use a quiet machine and [install Playwright Chromium](../CONTRIBUTING.md#browser-and-release-checks) for the browser command. Noble is a development dependency.
 
 ```bash
+npm run bench:cold
+npm run bench:cold -- --browser
 npm run bench:compare
 npm run bench:bundle
-npm run --silent bench:compare -- --json > benchmarks/results/compare.json
-npm run --silent bench:bundle -- --json > benchmarks/results/bundle.json
-npm run build:standards -- ./tmp
-npm run bench:bundle -- ./tmp/fips-crypto-standards-2.1.0.tgz
 ```
 
-The full samples, batch counts, package versions and bundle measurements for these tables are in `benchmarks/reports/2.1.0/` in the source repository. Use `npm run bench:compare -- --smoke` for the same functional checks and one call per case without a performance threshold. For the broader parameter-set and Bitcoin microbenchmarks, run `npm run bench -- --run`.
-
-On the development branch, the Vitest 5 microbenchmarks store measurements under each test's `benchmarks` field in the JSON report. To reproduce the CI artifact locally, run the following command after building.
-
-```sh
-npm run bench -- --run --reporter=default --reporter=json --outputFile.json=benchmarks/results/benchmark-results.json
-```
-
-To compare a local release archive or the previous public version, pass the archive path to the bundle harness. It installs the supplied archive offline with scripts disabled. The first command below downloads the baseline.
+For a particular build, pass a local npm archive to the cold-start or bundle command. Each uses a temporary offline install with lifecycle scripts disabled. With no archive, each packs the current build. The warmed comparison uses the built checkout directly.
 
 ```bash
-npm pack fips-crypto@2.0.2 --ignore-scripts
-npm run bench:bundle -- ./fips-crypto-2.0.2.tgz
+npm run build:standards -- ./tmp
+archive=./tmp/fips-crypto-standards-2.2.0.tgz
+npm run --silent bench:cold -- --json "$archive" > benchmarks/results/cold-standards.json
+npm run --silent bench:cold -- --browser --json "$archive" > benchmarks/results/cold-browser-standards.json
+npm run --silent bench:bundle -- --json "$archive" > benchmarks/results/standards.json
+npm run --silent bench:compare -- --json > benchmarks/results/compare.json
 ```
 
-CI uploads the comparison JSON as `provider-and-bundle-comparison`. Shared runners vary in load. Use those reports to reproduce the setup and investigate changes, and avoid treating individual timings as release gates.
+For a quick check, add `--smoke` to a cold-start or warmed comparison command, for example `npm run bench:cold -- --smoke --browser`. Cold smoke mode runs once per algorithm and omits percentiles. CI uploads the JSON reports as `provider-and-bundle-comparison`. Shared runners vary in load. Timing is never a pass threshold.
+
+For broader parameter-set and Bitcoin microbenchmarks, Vitest stores measurements in each test's `benchmarks` field. Reproduce the CI report with the following command.
+
+```bash
+npm run bench -- --run --reporter=default --reporter=json --outputFile.json=benchmarks/results/benchmark-results.json
+```
