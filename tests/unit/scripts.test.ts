@@ -161,6 +161,33 @@ describe('scripts/verify-integrity.cjs', () => {
     expectFailure('Invalid or incomplete');
   });
 
+  it('rejects duplicate digest entries even when the last digest matches', () => {
+    const path = join(dir, 'dist', 'pkg', MANIFEST);
+    const raw = readFileSync(path, 'utf8');
+    writeFileSync(path, raw.replace('{', `{"${WASM}":"${'0'.repeat(64)}",`));
+    expectFailure('Invalid or incomplete');
+  });
+
+  it('rejects a mixed installation even when both target manifests match', () => {
+    const web = join(dir, 'dist', 'pkg');
+    const binary = join(web, WASM);
+    writeFileSync(binary, 'different build');
+    const manifest = JSON.parse(readFileSync(join(web, MANIFEST), 'utf8'));
+    manifest[WASM] = digest(binary);
+    writeFileSync(join(web, MANIFEST), JSON.stringify(manifest));
+    expectFailure('Node loader does not pin');
+  });
+
+  it.each(['missing', 'duplicate'])('rejects a %s Node digest pin despite a matching manifest', mode => {
+    const node = join(dir, 'dist', 'pkg-node');
+    const loader = join(node, LOADER);
+    const pin = `const __expectedHash = '${digest(join(dir, 'dist', 'pkg', WASM))}';`;
+    const revised = readFileSync(loader, 'utf8').replace(pin, mode === 'missing' ? '' : pin + '\n' + pin);
+    writeFileSync(loader, revised);
+    writeFileSync(join(node, MANIFEST), JSON.stringify({ [LOADER]: digest(loader) }));
+    expectFailure('Node loader does not pin');
+  });
+
   it('rejects an unexpected path even if its digest is correct', () => {
     const path = join(dir, 'dist', 'pkg', MANIFEST);
     const manifest = JSON.parse(readFileSync(path, 'utf8'));

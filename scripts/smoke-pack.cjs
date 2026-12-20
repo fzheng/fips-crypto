@@ -4,6 +4,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { installPackage, run } = require('./packed-project.cjs');
+const { checkInstalled } = require('./security/check-installed.cjs');
 const NODE_BIN = process.execPath;
 
 function runNode(script, cwd) {
@@ -15,6 +16,7 @@ const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'fips-crypto-pack-smoke-'
 try {
   const projectDir = installPackage(tempRoot, process.argv[2]);
   const installedDir = path.join(projectDir, 'node_modules', 'fips-crypto');
+  checkInstalled(projectDir);
   const nativeExamples = ['examples/node-ml-dsa.mjs', 'examples/node-ml-kem.mjs', 'examples/providers.mjs'];
   const bitcoinExample = 'examples/bitcoin-proposals.mjs';
   const nodeWorker = 'examples/node-worker.mjs';
@@ -189,16 +191,6 @@ try {
     : path.join(projectDir, 'node_modules', '.bin', 'fips-crypto-verify-integrity');
   if (!fs.existsSync(binWrapper)) {
     throw new Error(`Missing installed bin wrapper: ${binWrapper}`);
-  }
-
-  const verifyOutput = run(
-    NODE_BIN,
-    [path.join(projectDir, 'node_modules', 'fips-crypto', verifyBinRelative.slice(2))],
-    projectDir,
-  );
-
-  if (!verifyOutput.includes('All checksums verified OK')) {
-    throw new Error('Integrity verifier did not report success');
   }
 
   console.log('Packed artifact smoke test passed');

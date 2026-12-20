@@ -7,9 +7,13 @@ const typedArrayPrototype = Object.getPrototypeOf(Uint8Array.prototype);
 /** Require byte arrays at JS boundaries before wasm-bindgen can coerce values. */
 export function checkBytes(value: Uint8Array): void {
   if (!ArrayBuffer.isView(value) ||
-      Reflect.get(typedArrayPrototype, Symbol.toStringTag, value) !== 'Uint8Array') {
+      Reflect.get(typedArrayPrototype, Symbol.toStringTag, value) !== 'Uint8Array' ||
+      Reflect.get(typedArrayPrototype, 'length', value) !== value.length) {
     throw new TypeError('Expected a Uint8Array');
   }
+  // Detached and out-of-bounds views also report zero length. Validate the
+  // view before an empty message or context could be passed to the bindings.
+  if (value.length === 0) Uint8Array.prototype.values.call(value);
 }
 
 export function checkSeed(

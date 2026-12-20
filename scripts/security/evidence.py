@@ -9,8 +9,8 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from scans import advisories, malware, now, run
-from verify import MATRIX, PROFILES, archive_info, checksums, names, require, sha, verify
+from scans import advisories, malware, now, positive, read_json, run, zero
+from verify import CHECKS, MATRIX, PROFILES, archive_info, checksums, names, require, sha, verify
 
 
 def pack(root, dest):
@@ -45,6 +45,24 @@ def browser_results(output):
     return rows
 
 
+def rust_passed(output):
+    summaries = [line for line in output.splitlines() if line.startswith("test result:")]
+    counts = [re.match(r"test result: ok\. (\d+) passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;", line)
+              for line in summaries]
+    require(all(counts), "Incomplete Rust results")
+    total = sum(int(match[1]) for match in counts)
+    require(total > 0, "Missing Rust results")
+    return total
+
+
+def vitest_passed(report):
+    require(report["success"] is True and positive(report["numPassedTests"]) and
+            report["numPassedTests"] == report["numTotalTests"] and
+            all(zero(report.get(k)) for k in ("numPendingTests", "numFailedTests", "numTodoTests")),
+            "Incomplete Vitest results")
+    return report["numPassedTests"]
+
+
 def tests(archives, build):
     print("Running lint, coverage, evidence tests, integrity and benchmark smoke checks", flush=True)
     run("npm", "run", "lint")
@@ -54,11 +72,8 @@ def tests(archives, build):
     with tempfile.TemporaryDirectory() as tmp:
         report = Path(tmp) / "vitest.json"
         run("npm", "run", "test:coverage", "--", "--reporter=json", f"--outputFile={report}")
-        vitest = json.loads(report.read_bytes())
-    require(vitest["success"] and vitest["numPassedTests"] == vitest["numTotalTests"] > 0,
-            "Incomplete Vitest results")
-    result = dict(status="passed", vitest=vitest["numPassedTests"], skipped=vitest["numPendingTests"],
-                  checks=["lint", "test:security", "verify:integrity", "bench:compare --smoke", "test:coverage"])
+        vitest = vitest_passed(read_json(report.read_bytes()))
+    result = dict(status="passed", vitest=vitest, skipped=0, checks=CHECKS)
     interop = {"node": build["tools"]["node"], "openssl": build["tools"]["openssl"]}
     vectors = json.loads(Path("tests/vectors/nist-keygen.json").read_bytes())
     expected = sorted(group["variant"] for group in vectors["groups"])
@@ -67,7 +82,7 @@ def tests(archives, build):
         print(f"Running {profile} Rust, packaged API and OpenSSL tests", flush=True)
         flags = [] if profile == "full" else ["--no-default-features"]
         rust = run("cargo", "test", "--locked", "--release", *flags)
-        count = sum(map(int, re.findall(r"test result: ok\. (\d+) passed", rust)))
+        count = rust_passed(rust)
         args = ["test:pack", "--", archive, "--interop"] if profile == "full" else ["test:standards", "--", archive]
         output = run("npm", "run", *args)
         params = sorted(re.findall(r"^Checking ((?:ML|SLH)-\S+)$", output, re.M))
@@ -98,7 +113,7 @@ def source(release, rebuild):
             "Invalid release identity")
     head = run("git", "rev-parse", "HEAD")
     dirty = bool(run("git", "status", "--porcelain"))
-    require(not rebuild or not dirty, "A clean checkout is required to compare builds")
+    require(not (release or rebuild) or not dirty, "A clean checkout is required to compare builds")
     env = os.environ
     repo = "fzheng/fips-crypto"
     if release:
@@ -134,7 +149,7 @@ def generate(args):
             info, files = archive_info(data, version, profile)
             build["artifacts"][profile] = info
             archives[profile] = (stage / name, files)
-            inventory = json.loads(run("node", "scripts/security/inventory.mjs", version, profile, info["sha256"]))
+            inventory = read_json(run("node", "scripts/security/inventory.mjs", version, profile, info["sha256"]))
             docs.update({f"{profile}/{key}": value for key, value in inventory.items()})
         if rebuild:
             compare_build(packages)

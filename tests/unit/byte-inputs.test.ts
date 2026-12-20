@@ -12,6 +12,33 @@ const words = (length: number) => new Uint16Array(length) as unknown as Uint8Arr
 describe('byte array inputs', () => {
   beforeAll(init);
 
+  it('rejects inconsistent lengths before handing bytes to the bindings', async () => {
+    const bytes = Object.defineProperty(new Uint8Array(63), 'length', { value: 64 });
+    await expect(ml_kem768.keygen(bytes)).rejects.toThrow(TypeError);
+    const context = Object.defineProperty(new Uint8Array(256), 'length', { value: 1 });
+    const { secretKey } = await ml_dsa65.keygen();
+    try {
+      await expect(ml_dsa65.sign(secretKey, Uint8Array.of(1), context)).rejects.toThrow(TypeError);
+    } finally {
+      secretKey.fill(0);
+    }
+  });
+
+  it('distinguishes detached inputs from an intentional empty message or context', async () => {
+    const detached = Uint8Array.of(7);
+    structuredClone(detached.buffer, { transfer: [detached.buffer] });
+    const empty = new Uint8Array(0);
+    const { publicKey, secretKey } = await ml_dsa44.keygen();
+    try {
+      const sig = await ml_dsa44.sign(secretKey, empty, empty);
+      expect(await ml_dsa44.verify(publicKey, empty, sig, empty)).toBe(true);
+      await expect(ml_dsa44.sign(secretKey, detached)).rejects.toThrow(TypeError);
+      await expect(ml_dsa44.verify(publicKey, empty, sig, detached)).rejects.toThrow(TypeError);
+    } finally {
+      secretKey.fill(0);
+    }
+  });
+
   it('accepts foreign-realm Uint8Arrays, Node Buffers and nonzero offsets', async () => {
     const OtherBytes = runInNewContext('Uint8Array') as Uint8ArrayConstructor;
     const seed = new OtherBytes(66).subarray(1, 65);

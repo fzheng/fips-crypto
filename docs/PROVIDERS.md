@@ -28,10 +28,10 @@ try {
 
 For native Node operations, import `nodeProvider` separately and pass it to `createClient`. [Run the two-provider example](../examples/providers.mjs) with `node examples/providers.mjs` in a built checkout. It checks a context-bound signature and an ML-KEM-768 exchange across providers. The native adapter requires [Node's raw key APIs](https://nodejs.org/api/crypto.html#keyobjectexportoptions) introduced in Node 26. Older Node versions expose an empty algorithm list. The list reflects API availability. Local OpenSSL configuration can still reject operations. Both built-in providers do cryptographic work on the calling thread.
 
-- Supply a trusted provider object directly. The client copies the allowlist and rejects unsupported names at construction. Inspect `algorithmNames` for all 18 case-sensitive names. A failure or missing operation rejects without switching providers.
+- Supply a trusted provider object directly. The client copies the allowlist, checks the names and binds the available adapter methods at construction. Replacing a method or adding a capability later does not change an existing client. Create a new client for policy changes. Inspect `algorithmNames` for all 18 case-sensitive names. A failure or missing operation rejects without switching providers.
 - Use `client.encapsulate(name, publicKey)` to get `{ ciphertext, sharedSecret }` and `client.decapsulate(privateKey, ciphertext)` to recover the secret. Authenticate public keys, use protocol-defined key derivation and confirm the exchange. Implicit rejection can yield a secret for invalid ciphertext. Clear shared-secret arrays when finished.
 - Public keys, signatures and ciphertexts use raw bytes. Context bytes must match exactly and are limited to 255 bytes. A failed signature check returns `false`. Malformed lengths, backend failures and policy violations reject the promise.
-- Private handles work only with the issuing client and parameter set. Finish outstanding operations before calling `destroy`. It revokes the handle even when adapter cleanup fails. WASM clears its owned private array, and the Node adapter releases its reference. Copies and runtime storage may persist.
+- Private handles work only with the issuing client and parameter set. Calling `destroy` immediately revokes the handle for new work, waits for already-started signing or decapsulation operations to settle, then calls the adapter cleanup method once. The handle stays revoked if cleanup fails. WASM clears its owned private array, and the Node adapter releases its reference. Copies and runtime storage may persist.
 
 ## Connect an existing signing service
 
@@ -63,6 +63,12 @@ export function createSigner(service: SigningService) {
 ```
 
 Call `await client.open('ML-DSA-65', trustedReference)` instead of `keygen` with this adapter. Release the session in `finally`. This example permits signing only. A separate verifier must authenticate the public key. Provider adapters are trusted code with access to inputs and their own key material. Client checks apply only to calls through that client. Restrict access to raw adapters, key references and alternate APIs separately.
+
+## Adapter responsibilities
+
+- Enforce authorization at the service on each call. Binding methods preserves the receiver and its state. The adapter still controls its configuration and can change that state. Apply timeouts and cancellation to remote operations so that a pending request cannot delay cleanup indefinitely. Never wait for the same handle's destruction from inside a running operation.
+- Return public keys, signatures and ciphertexts as byte arrays of the exact encoded size. The client copies these outputs into separate arrays. Return shared secrets in fresh writable arrays and transfer ownership to the caller. Never reuse them across operations or overlap them with ciphertext bytes. The client rejects overlapping KEM outputs and attempts to clear discarded secrets on validation failure.
+- Keep private references scoped to one key version. When multiple handles reference the same persistent key, manage each session independently. Releasing one handle must leave other sessions usable. Provide service-side revocation and deletion separately.
 
 ## Validation boundary
 

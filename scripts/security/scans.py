@@ -15,6 +15,34 @@ def now():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def read_json(data):
+    """Reject duplicate fields and non-JSON constants, including in nested objects."""
+    def unique(pairs):
+        obj = dict(pairs)
+        if len(obj) != len(pairs):
+            raise ValueError("Duplicate JSON field")
+        return obj
+
+    def invalid(_):
+        raise ValueError("Invalid JSON number")
+
+    return json.loads(data, object_pairs_hook=unique, parse_constant=invalid)
+
+
+def positive(value):
+    return type(value) is int and value > 0
+
+
+def zero(value):
+    return type(value) is int and value == 0
+
+
+def clean_npm(metadata):
+    counts = metadata["vulnerabilities"]
+    return (positive(metadata["dependencies"]["dev"]) and
+            all(zero(counts.get(k)) for k in ("info", "low", "moderate", "high", "critical", "total")))
+
+
 def run(*args, cwd=None, env=None):
     result = subprocess.run(args, cwd=cwd, env=env, text=True, stdout=subprocess.PIPE)
     if result.returncode:
@@ -42,7 +70,10 @@ def query_osv(queries):
     for attempt in range(3):
         try:
             with urllib.request.urlopen(request, timeout=60) as response:
-                return json.load(response)["results"]
+                reply = read_json(response.read())
+                if set(reply) != {"results"}:
+                    raise ValueError("Unexpected OSV response")
+                return reply["results"]
         except urllib.error.URLError:
             if attempt == 2:
                 raise
@@ -66,14 +97,13 @@ def check_osv(queries, query=query_osv):
 
 def advisories():
     print("Checking public package names and versions against npm, RustSec and OSV", flush=True)
-    npm = json.loads(run("npm", "audit", "--json", "--include=dev", "--include=optional",
-                         "--audit-level=low", "--registry=https://registry.npmjs.org/"))
-    rust = json.loads(run("cargo", "audit", "--json"))
-    if (npm.get("error") or npm["metadata"]["vulnerabilities"]["total"] != 0 or
-            npm["vulnerabilities"] or npm["metadata"]["dependencies"]["dev"] < 1 or
-            rust["vulnerabilities"]["count"] != 0 or rust["vulnerabilities"]["found"] or
-            rust["settings"]["ignore"] or rust["database"]["advisory-count"] < 1 or
-            rust["lockfile"]["dependency-count"] < 1):
+    npm = read_json(run("npm", "audit", "--json", "--include=dev", "--include=optional",
+                        "--audit-level=low", "--registry=https://registry.npmjs.org/"))
+    rust = read_json(run("cargo", "audit", "--json"))
+    if ("error" in npm or not clean_npm(npm["metadata"]) or npm["vulnerabilities"] != {} or
+            not zero(rust["vulnerabilities"]["count"]) or rust["vulnerabilities"]["found"] is not False or
+            rust["vulnerabilities"]["list"] != [] or rust["settings"]["ignore"] != [] or
+            not positive(rust["database"]["advisory-count"]) or not positive(rust["lockfile"]["dependency-count"])):
         raise ValueError("Vulnerable or incomplete dependency scan")
     osv = check_osv(osv_queries())
     return {"status": "passed", "checkedAt": now(), "scope": "npm and Cargo lockfiles including development tools",
@@ -103,11 +133,12 @@ def malware(archives):
                 (folder / str(i)).write_bytes(data)
             summary = run("clamscan", "--recursive", "--infected", "--alert-exceeds-max=yes",
                           "--fail-if-cvd-older-than=3", str(folder), str(path))
-            match = re.search(r"Scanned files:\s*(\d+)", summary)
-            if (not match or int(match[1]) != len(files) + 1 or
-                    not re.search(r"Infected files:\s*0\b", summary) or
-                    re.search(r"Total errors:\s*[1-9]", summary)):
+            def fields(label):
+                return [value.strip() for value in re.findall(rf"^{label}:(.*)$", summary, re.M)]
+
+            scanned, infected, errors = map(fields, ("Scanned files", "Infected files", "Total errors"))
+            if scanned != [str(len(files) + 1)] or infected != ["0"] or errors not in ([], ["0"]):
                 raise ValueError("Incomplete ClamAV scan")
-            counts[name] = int(match[1])
+            counts[name] = int(scanned[0])
     return {"status": "passed", "checkedAt": now(), "scanner": version, "scannedFiles": counts,
             "scope": "Both tarballs and all regular files inside them", "detections": 0}

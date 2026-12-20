@@ -9,58 +9,58 @@
     {
       "specifier": "fips-crypto",
       "exports": "init, ml_kem768",
-      "jsBytes": 26073,
+      "jsBytes": 26163,
       "wasmBytes": 263036,
-      "totalBytes": 289109,
-      "gzipBytes": 77854
+      "totalBytes": 289199,
+      "gzipBytes": 77879
     },
     {
       "specifier": "fips-crypto/auto",
       "exports": "ml_kem768",
-      "jsBytes": 26423,
+      "jsBytes": 26513,
       "wasmBytes": 263036,
-      "totalBytes": 289459,
-      "gzipBytes": 77982
+      "totalBytes": 289549,
+      "gzipBytes": 78008
     },
     {
       "specifier": "fips-crypto/ml-kem",
       "exports": "initMlKem, ml_kem768",
-      "jsBytes": 25615,
+      "jsBytes": 25705,
       "wasmBytes": 263036,
-      "totalBytes": 288651,
-      "gzipBytes": 77788
+      "totalBytes": 288741,
+      "gzipBytes": 77814
     },
     {
       "specifier": "fips-crypto/ml-dsa",
       "exports": "initMlDsa, ml_dsa65",
-      "jsBytes": 25449,
+      "jsBytes": 25539,
       "wasmBytes": 263036,
-      "totalBytes": 288485,
-      "gzipBytes": 77728
+      "totalBytes": 288575,
+      "gzipBytes": 77754
     },
     {
       "specifier": "fips-crypto/slh-dsa",
       "exports": "initSlhDsa, slh_dsa_sha2_128f",
-      "jsBytes": 25626,
+      "jsBytes": 25716,
       "wasmBytes": 263036,
-      "totalBytes": 288662,
-      "gzipBytes": 77816
+      "totalBytes": 288752,
+      "gzipBytes": 77843
     },
     {
       "specifier": "fips-crypto/bitcoin",
       "exports": "shrincs, p2mr",
-      "jsBytes": 27711,
+      "jsBytes": 27801,
       "wasmBytes": 263036,
-      "totalBytes": 290747,
-      "gzipBytes": 78705
+      "totalBytes": 290837,
+      "gzipBytes": 78728
     },
     {
       "specifier": "fips-crypto/legacy",
       "exports": "recoverV1KeyPair",
-      "jsBytes": 24585,
+      "jsBytes": 24675,
       "wasmBytes": 263036,
-      "totalBytes": 287621,
-      "gzipBytes": 77490
+      "totalBytes": 287711,
+      "gzipBytes": 77518
     },
     {
       "specifier": "@noble/post-quantum/ml-kem.js",
@@ -89,10 +89,10 @@
     {
       "specifier": "fips-crypto/providers",
       "exports": "createClient, wasmProvider",
-      "jsBytes": 38526,
+      "jsBytes": 39138,
       "wasmBytes": 263036,
-      "totalBytes": 301562,
-      "gzipBytes": 80191
+      "totalBytes": 302174,
+      "gzipBytes": 80407
     }
   ]
 }

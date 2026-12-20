@@ -105,7 +105,7 @@ The uncompressed WASM file is about 257 KiB in this build, above webpack’s def
 
 ## Worker boundaries
 
-- [The shared code](../examples/worker-shared.mjs) accepts byte messages up to 64 KiB and signs under a fixed example context. It clears the secret array on exit as a best effort. The browser demo rejects overlapping calls. Both examples stop waiting for a reply after 30 seconds and terminate the worker during cleanup.
+- [The shared code](../examples/worker-shared.mjs) accepts unshared byte messages up to 64 KiB, snapshots the selected view before initialization and signs under a fixed example context. It clears the secret array on exit as a best effort. The browser demo rejects overlapping calls. Both examples stop waiting for a reply after 30 seconds and terminate the worker during cleanup.
 - A fresh key in the reply demonstrates interoperability within the application. A real verifier needs a separately authenticated public key. Never accept an identity solely because a worker supplied a matching key and signature.
 - Worker startup and loading WASM have a cost. Each worker has its own module instance and memory. The examples move key generation and signing off the main thread. Verification still runs there. For repeated jobs, consider a bounded pool with explicit cancellation, input limits and a key custody policy.
 - Workers help responsiveness. They cannot defend against compromised application code. Review the [security model](SECURITY-MODEL.md) before working with private material.

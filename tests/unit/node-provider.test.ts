@@ -20,6 +20,31 @@ it('rejects runtimes missing KEM functions even with a recent version string', a
   vi.doMock('node:crypto', () => ({ encapsulate: undefined }));
   const { nodeProvider } = await import('../../src/node.js');
   expect(nodeProvider.algorithms).toEqual([]);
+  await expect(nodeProvider.keygen!('ML-DSA-65')).rejects.toThrow('Unsupported');
+});
+
+it('checks operation family, private key type and parameter set before native dispatch', async () => {
+  const wrongKey = { type: 'private' as const, asymmetricKeyType: 'ml-dsa-44' };
+  const native = {
+    encapsulate: vi.fn(), decapsulate: vi.fn(), sign: vi.fn(), verify: vi.fn(),
+    generateKeyPairSync: vi.fn().mockReturnValue({ privateKey: wrongKey }),
+  };
+  vi.doMock('node:process', () => ({ versions: { node: '26.0.0' } }));
+  vi.doMock('node:crypto', () => native);
+  const { nodeProvider } = await import('../../src/node.js');
+  const bytes = new Uint8Array();
+  // @ts-expect-error A JavaScript caller could request a nonstandard native algorithm.
+  await expect(nodeProvider.keygen!('other')).rejects.toThrow('Unsupported');
+  expect(native.generateKeyPairSync).not.toHaveBeenCalled();
+  await expect(nodeProvider.keygen!('ML-DSA-65')).rejects.toThrow('does not match');
+  // @ts-expect-error A JavaScript caller can select the wrong operation family.
+  await expect(nodeProvider.sign!('ML-KEM-768', wrongKey, bytes, bytes)).rejects.toThrow('Unsupported');
+  await expect(nodeProvider.sign!('ML-DSA-65', wrongKey, bytes, bytes)).rejects.toThrow('does not match');
+  await expect(nodeProvider.decapsulate!('ML-KEM-768', wrongKey, bytes)).rejects.toThrow('does not match');
+  // @ts-expect-error Public keys cannot sign messages.
+  await expect(nodeProvider.sign!('ML-DSA-44', { ...wrongKey, type: 'public' }, bytes, bytes)).rejects.toThrow();
+  expect(native.sign).not.toHaveBeenCalled();
+  expect(native.decapsulate).not.toHaveBeenCalled();
 });
 
 it('passes raw public bytes, native private objects and context to the correct native operations', async () => {
@@ -48,7 +73,7 @@ it('passes raw public bytes, native private objects and context to the correct n
   const client = createClient(nodeProvider, ['ML-DSA-65', 'ML-KEM-768']);
   const signing = await client.keygen('ML-DSA-65');
   expect(native.generateKeyPairSync).toHaveBeenCalledWith('ml-dsa-65');
-  expect(await client.sign(signing.privateKey, message, context)).toBe(signature);
+  expect(await client.sign(signing.privateKey, message, context)).toEqual(signature);
   expect(native.sign).toHaveBeenCalledWith(null, message, { key: signingKey, context });
   expect(await client.verify('ML-DSA-65', signing.publicKey, message, signature, context)).toBe(false);
   expect(native.createPublicKey).toHaveBeenCalledWith({

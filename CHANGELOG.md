@@ -24,6 +24,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Browser builds now use a lazy ES module with top-level `await` and a relative WASM URL. Review the [asset migration steps](docs/MIGRATION.md#upgrading-a-browser-build), especially for esbuild and deployments that copy selected files.
 - Existing 2.x public operations, key formats and Bitcoin draft revisions are unchanged. The new tools are development dependencies only.
 
+### Security
+
+- The [pre-release review](docs/SECURITY-REVIEW-210.md) tightened provider method selection, rejected inconsistent inputs and protected pending operations during key cleanup. Set timeouts for external providers because `destroy` waits for active operations.
+- The verifier detects mixed full and standards-only targets. Release checks now cross-check individual inventory entries, installed package files and test results.
+
 ### Testing
 
 - Test both packed distributions in browsers and against Node.js OpenSSL. Check the standards-only WASM export table and reject missing or inconsistent evidence.

@@ -42,4 +42,18 @@ describe('one-shot signing worker', () => {
     await expect(request(new Uint8Array(65537))).rejects.toThrow('64 KiB');
     await expect(request('message')).rejects.toThrow('message bytes');
   });
+
+  it('rejects shared memory that a caller could change during signing', async () => {
+    const shared = new Uint8Array(new SharedArrayBuffer(16));
+    await expect(request(shared)).rejects.toThrow('unshared');
+  });
+
+  it('accepts the exact size bound and signs only the requested view', async () => {
+    const bytes = new Uint8Array(65538).fill(1);
+    const message = bytes.subarray(1, bytes.length - 1);
+    const { publicKey, signature } = await request(message);
+    const context = new TextEncoder().encode('example.org/worker/v1');
+    expect(await ml_dsa65.verify(publicKey, message, signature, context)).toBe(true);
+    expect(await ml_dsa65.verify(publicKey, bytes, signature, context)).toBe(false);
+  });
 });

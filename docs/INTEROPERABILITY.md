@@ -62,7 +62,7 @@ Checked on 20 December 2026 UTC on macOS arm64 with Node.js 26.15.1, OpenSSL 4.1
 | Scope | Results |
 | --- | --- |
 | Standard algorithms | All 18 parameter sets passed two-way interoperability with Node.js. The [benchmark checks](PERFORMANCE.md#what-the-harness-measures) also exercised every provider pairing with Noble 0.8.0 for ML-KEM-768, ML-DSA-65 and SLH-DSA-SHA2-128f. |
-| Unit suites | 1,064 Vitest tests including 162 NIST ACVP key generation cases, plus 236 Rust tests with default features and 231 without. |
+| Unit suites | 1,078 Vitest tests including 162 NIST ACVP key generation cases, plus 236 Rust tests with default features and 231 without. |
 | Package | Offline installs checked ESM, CommonJS, TypeScript, WASM exports, integrity and provider selection. The full build also exercised recovery, Bitcoin, the Node worker and native examples. |
 | Browser builds | webpack 5.114.0, Vite 8.4.4 and esbuild 0.28.2 each emitted one byte-identical WASM asset from the installed package. |
 | Engines | Playwright 1.66.1 ran each production build in Chromium 161.0.8219.4, Firefox 162.0.1 and WebKit 27.2. Each of the nine combinations passed 383 checks for the full package and 361 for the standards-only archive. |

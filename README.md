@@ -187,7 +187,7 @@ How much work does a request do, and what must a browser download? The answers d
 | ML-DSA-65 verify | 136.5 | 183.5 | 94.4 |
 | SLH-DSA-SHA2-128f sign | 47,050.4 | 23,211.1 | 4,096.2 |
 
-For ML-KEM-768 via `/auto`, the complete webpack production build fell from **90,415 to 77,982 bytes gzipped** since 2.0.2, including lazy JS and WASM. The [standards-only build](docs/STANDARDS-BUILD.md) used 71,761 bytes and the corresponding Noble import used 8,980 bytes. Choose according to your runtime, operations and download budget. See [all nine operations, both package profiles and reproduction commands](docs/PERFORMANCE.md).
+For ML-KEM-768 via `/auto`, the complete webpack production build fell from **90,415 to 78,008 bytes gzipped** since 2.0.2, including lazy JS and WASM. The [standards-only build](docs/STANDARDS-BUILD.md) used 71,787 bytes and the corresponding Noble import used 8,980 bytes. Choose according to your runtime, operations and download budget. See [all nine operations, both package profiles and reproduction commands](docs/PERFORMANCE.md).
 
 ## Sign in a worker
 
@@ -201,7 +201,7 @@ The worker generates a disposable key and sends back only a public key and signa
 
 ## Validation and testing
 
-The [internal 2.0.0 security review](https://github.com/fzheng/fips-crypto/blob/v2.0.0/docs/SECURITY-REVIEW.md) covered the Rust core, JS/WASM boundary, draft formats and release process. [Remaining risks](https://github.com/fzheng/fips-crypto/blob/v2.0.0/docs/SECURITY-REVIEW.md#remaining-release-risks) include timing behavior and residual key material. The library has not had an independent security audit.
+The [2.1.0 security review](docs/SECURITY-REVIEW-210.md) covers provider lifetimes, worker inputs, package integrity and evidence verification. The [internal 2.0.0 security review](https://github.com/fzheng/fips-crypto/blob/v2.0.0/docs/SECURITY-REVIEW.md) covered the Rust core, JS/WASM boundary, draft formats and release process. [Remaining risks](https://github.com/fzheng/fips-crypto/blob/v2.0.0/docs/SECURITY-REVIEW.md#remaining-release-risks) include timing behavior and residual key material. The library has not had an independent security audit.
 
 | Evaluation question | [Local results for 2.1.0](docs/INTEROPERABILITY.md#local-results-for-210) |
 | --- | --- |

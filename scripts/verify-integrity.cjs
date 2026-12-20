@@ -37,8 +37,12 @@ function hashFiles(dir, files) {
 
 function verify(dir, files) {
   const actual = hashFiles(dir, files);
-  const expected = JSON.parse(readFile(path.join(dir, 'checksums.sha256')).toString('utf8'));
+  const raw = readFile(path.join(dir, 'checksums.sha256')).toString('utf8');
+  const expected = JSON.parse(raw);
+  // Only fixed ASCII names and hex values occur in these generated files.
+  // JSON.parse alone silently keeps the last occurrence of a duplicate key.
   if (!expected || typeof expected !== 'object' || Array.isArray(expected) ||
+      JSON.stringify(expected) !== raw.replace(/[ \t\r\n]/g, '') ||
       Object.keys(expected).length !== files.length ||
       !files.every(file => Object.hasOwn(expected, file) &&
         typeof expected[file] === 'string' && /^[0-9a-f]{64}$/.test(expected[file]))) {
@@ -51,6 +55,7 @@ function verify(dir, files) {
     }
     console.log(`  [OK]   ${file}`);
   }
+  return actual;
 }
 
 function main() {
@@ -64,10 +69,19 @@ function main() {
   }
 
   for (const base of bases) {
+    const digests = {};
     for (const [name, files] of Object.entries(TARGETS)) {
       const dir = path.join(base, name);
       console.log(`\nVerifying ${path.relative(root, dir)}/:`);
-      verify(dir, files);
+      digests[name] = verify(dir, files);
+    }
+    // Mixing target directories from separate builds can leave two matching
+    // manifests but an unusable installation. Check the trusted loader's pin.
+    const loader = readFile(path.join(base, 'pkg-node', 'fips_crypto_wasm.js')).toString('utf8');
+    const pins = loader.match(/^const __expectedHash = '[a-f0-9]{64}';$/gm);
+    const hash = digests.pkg['fips_crypto_wasm_bg.wasm'];
+    if (pins?.length !== 1 || pins[0] !== `const __expectedHash = '${hash}';`) {
+      throw new Error('Node loader does not pin the verified WASM binary');
     }
   }
   console.log('\nAll checksums verified OK');

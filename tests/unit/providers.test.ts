@@ -110,6 +110,105 @@ describe('adapter boundary', () => {
     destroy() {},
   };
 
+  it('pins class methods, their receiver and missing operations for the client lifetime', async () => {
+    class Adapter {
+      algorithms = [dsa] as const;
+      #session = 'pinned';
+      async open() { return { publicKey, privateKey: this.#session }; }
+      async sign() { return signature; }
+      destroy(key: string) { expect(key).toBe(this.#session); }
+    }
+    const adapter: CryptoProvider<string> = new Adapter();
+    const client = createClient(adapter, [dsa]);
+    const replaced = vi.fn(() => { throw new Error('unexpected dispatch'); });
+    adapter.open = adapter.sign = adapter.verify = adapter.destroy = replaced;
+    const pair = await client.open(dsa, 'key');
+    expect(await client.sign(pair.privateKey, message)).toEqual(signature);
+    await expect(client.verify(dsa, publicKey, message, signature)).rejects.toThrow('support verify');
+    await client.destroy(pair.privateKey);
+    expect(replaced).not.toHaveBeenCalled();
+  });
+
+  it('revokes immediately, then drains all pending operations before closing a session', async () => {
+    let complete!: () => void;
+    let fail!: () => void;
+    const destroy = vi.fn();
+    const client = createClient({
+      ...provider, destroy,
+      sign: vi.fn()
+        .mockImplementationOnce(() => new Promise(resolve => { complete = () => resolve(signature); }))
+        .mockImplementationOnce(() => new Promise((_, reject) => { fail = () => reject(new Error('offline')); })),
+    }, [dsa]);
+    const { privateKey } = await client.open(dsa, 'session');
+    const first = client.sign(privateKey, message);
+    const second = client.sign(privateKey, message);
+    const closing = client.destroy(privateKey);
+    await expect(client.sign(privateKey, message)).rejects.toThrow('destroyed');
+    await expect(client.destroy(privateKey)).rejects.toThrow('destroyed');
+    complete();
+    await expect(first).resolves.toEqual(signature);
+    expect(destroy).not.toHaveBeenCalled();
+    fail();
+    await expect(second).rejects.toThrow('offline');
+    await closing;
+    expect(destroy).toHaveBeenCalledExactlyOnceWith('session');
+  });
+
+  it('checks lengths and context before dispatch to a custom provider', async () => {
+    const verify = vi.fn();
+    const client = createClient({ ...provider, verify }, [dsa]);
+    const disguised = Object.defineProperty(new Uint8Array(1), 'length', { value: signature.length });
+    await expect(client.verify(dsa, publicKey, message, disguised)).rejects.toThrow();
+    await expect(client.verify(dsa, publicKey, message, signature, new Uint8Array(256))).rejects.toThrow('255');
+    const detached = new Uint8Array(4);
+    structuredClone(detached.buffer, { transfer: [detached.buffer] });
+    await expect(client.verify(dsa, publicKey, detached, signature)).rejects.toThrow();
+    expect(verify).not.toHaveBeenCalled();
+  });
+
+  it('isolates public outputs from adjacent session data and shared secrets', async () => {
+    const scratch = new Uint8Array(signature.length + 64).fill(72);
+    const n = auto.ml_kem768.params.ciphertextBytes;
+    const client = createClient({
+      ...provider,
+      async open() { return { publicKey: scratch.subarray(1, publicKey.length + 1), privateKey: 'session' }; },
+      async sign() { return scratch.subarray(1, signature.length + 1); },
+      async encapsulate() { return { ciphertext: scratch.subarray(0, n), sharedSecret: scratch.subarray(n, n + 32) }; },
+    }, [dsa, kem]);
+    const pair = await client.open(dsa, 'session');
+    const sig = await client.sign(pair.privateKey, message);
+    const result = await client.encapsulate(kem, new Uint8Array(auto.ml_kem768.params.publicKeyBytes));
+    scratch.fill(0);
+    for (const value of [pair.publicKey, sig, result.ciphertext]) {
+      expect(value.buffer.byteLength).toBe(value.length);
+      expect(value[0]).toBe(72);
+    }
+    await client.destroy(pair.privateKey);
+  });
+
+  it('rejects overlapping KEM outputs and clears discarded shared secrets', async () => {
+    const pk = new Uint8Array(auto.ml_kem768.params.publicKeyBytes);
+    const ciphertext = new Uint8Array(auto.ml_kem768.params.ciphertextBytes).fill(1);
+    const overlap = ciphertext.subarray(1, 33);
+    const secret = new Uint8Array(32).fill(2);
+    const short = new Uint8Array(31).fill(3);
+    const client = createClient({
+      ...provider,
+      async open() { return { publicKey: pk, privateKey: 'session' }; },
+      encapsulate: vi.fn()
+        .mockResolvedValueOnce({ ciphertext, sharedSecret: overlap })
+        .mockResolvedValueOnce({ ciphertext: message, sharedSecret: secret }),
+      decapsulate: vi.fn().mockResolvedValueOnce(short).mockResolvedValueOnce(null),
+    }, [kem]);
+    const { privateKey } = await client.open(kem, 'session');
+    await expect(client.encapsulate(kem, pk)).rejects.toThrow('Overlapping');
+    await expect(client.encapsulate(kem, pk)).rejects.toThrow('bytes');
+    await expect(client.decapsulate(privateKey, ciphertext)).rejects.toThrow('bytes');
+    await expect(client.decapsulate(privateKey, ciphertext)).rejects.toThrow('Uint8Array');
+    for (const rejected of [overlap, secret, short]) expect(rejected.every(x => x === 0)).toBe(true);
+    await client.destroy(privateKey);
+  });
+
   it('can use a sign-only remote key and snapshots inputs before yielding', async () => {
     const destroy = vi.fn();
     const client = createClient({
@@ -174,7 +273,7 @@ describe('adapter boundary', () => {
       async sign() { return message; },
       async verify() { return 1 as unknown as boolean; },
       async encapsulate() {
-        return { ciphertext: new Uint8Array(auto.ml_kem768.params.ciphertextBytes), sharedSecret: message };
+        return { ciphertext: new Uint8Array(auto.ml_kem768.params.ciphertextBytes), sharedSecret: message.slice() };
       },
     }, [dsa, kem]);
     await expect(client.open(dsa, '')).rejects.toThrow('reference');

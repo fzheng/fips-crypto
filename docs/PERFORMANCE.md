@@ -33,18 +33,18 @@ Each row uses the full npm package or Noble in a separate production build using
 
 | Import | Exports retained | JS | WASM | Total | Gzip | 2.0.2 gzip |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| `fips-crypto` | `init, ml_kem768` | 26,073 | 263,036 | 289,109 | 77,854 | 89,728 |
-| `fips-crypto/auto` | `ml_kem768` | 26,423 | 263,036 | 289,459 | 77,982 | 90,415 |
-| `fips-crypto/ml-kem` | `initMlKem, ml_kem768` | 25,615 | 263,036 | 288,651 | 77,788 | 88,854 |
-| `fips-crypto/ml-dsa` | `initMlDsa, ml_dsa65` | 25,449 | 263,036 | 288,485 | 77,728 | 88,792 |
-| `fips-crypto/slh-dsa` | `initSlhDsa, slh_dsa_sha2_128f` | 25,626 | 263,036 | 288,662 | 77,816 | 89,155 |
-| `fips-crypto/bitcoin` | `shrincs, p2mr` | 27,711 | 263,036 | 290,747 | 78,705 | 89,770 |
-| `fips-crypto/legacy` | `recoverV1KeyPair` | 24,585 | 263,036 | 287,621 | 77,490 | 88,561 |
+| `fips-crypto` | `init, ml_kem768` | 26,163 | 263,036 | 289,199 | 77,879 | 89,728 |
+| `fips-crypto/auto` | `ml_kem768` | 26,513 | 263,036 | 289,549 | 78,008 | 90,415 |
+| `fips-crypto/ml-kem` | `initMlKem, ml_kem768` | 25,705 | 263,036 | 288,741 | 77,814 | 88,854 |
+| `fips-crypto/ml-dsa` | `initMlDsa, ml_dsa65` | 25,539 | 263,036 | 288,575 | 77,754 | 88,792 |
+| `fips-crypto/slh-dsa` | `initSlhDsa, slh_dsa_sha2_128f` | 25,716 | 263,036 | 288,752 | 77,843 | 89,155 |
+| `fips-crypto/bitcoin` | `shrincs, p2mr` | 27,801 | 263,036 | 290,837 | 78,728 | 89,770 |
+| `fips-crypto/legacy` | `recoverV1KeyPair` | 24,675 | 263,036 | 287,711 | 77,518 | 88,561 |
 | `@noble/post-quantum/ml-kem.js` | `ml_kem768` | 26,385 | 0 | 26,385 | 8,980 | — |
 | `@noble/post-quantum/ml-dsa.js` | `ml_dsa65` | 26,672 | 0 | 26,672 | 9,516 | — |
 | `@noble/post-quantum/slh-dsa.js` | `slh_dsa_sha2_128f` | 26,107 | 0 | 26,107 | 9,497 | — |
 
-The ML-KEM-768 auto example fell from 373,869 to 289,459 bytes before compression and from 90,415 to 77,982 bytes with gzip. Build flags, compiler versions and embedded source paths may change the exact byte counts. The JS wrappers can drop unused algorithms. All cryptographic families still use one shared WASM asset. Do not add separate rows to estimate an application that imports multiple families. Reading metadata avoids a WASM request, and the [P2MR helpers](BITCOIN.md#p2mr-api) use Web Crypto.
+The ML-KEM-768 auto example fell from 373,869 to 289,549 bytes before compression and from 90,415 to 78,008 bytes with gzip. Build flags, compiler versions and embedded source paths may change the exact byte counts. The JS wrappers can drop unused algorithms. All cryptographic families still use one shared WASM asset. Do not add separate rows to estimate an application that imports multiple families. Reading metadata avoids a WASM request, and the [P2MR helpers](BITCOIN.md#p2mr-api) use Web Crypto.
 
 The package also stores one copy of WASM for both Node.js and browsers. This reduces installation size separately from the browser savings. Node.js native crypto has no corresponding browser bundle. Actual transfer depends on bundler settings, caching and server compression.
 
@@ -55,8 +55,8 @@ Both distributions include the [WASM provider client](PROVIDERS.md). Its allowli
 | Webpack output | Full | [Standards-only](STANDARDS-BUILD.md) |
 | --- | ---: | ---: |
 | WASM bytes before compression | 263,036 | 244,004 |
-| `ml_kem768` from `/auto`, gzip bytes including WASM | 77,982 | 71,761 |
-| `createClient, wasmProvider` from `/providers`, gzip bytes including WASM | 80,191 | 73,970 |
+| `ml_kem768` from `/auto`, gzip bytes including WASM | 78,008 | 71,787 |
+| `createClient, wasmProvider` from `/providers`, gzip bytes including WASM | 80,407 | 74,186 |
 
 ## Reproduce the comparison
 

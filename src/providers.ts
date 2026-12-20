@@ -49,6 +49,8 @@ export interface ProviderKeyPair<Key> {
  * Trusted adapter interface. Key is provider-owned, e.g. a remote key reference.
  * Implement only permitted operations. The client rejects missing operations.
  * Release a session reference in destroy, without deleting a persistent key.
+ * Transfer ownership of shared secrets to the client in dedicated writable
+ * byte arrays. Never overlap their storage with ciphertext bytes.
  */
 export interface CryptoProvider<Key> {
   readonly algorithms: readonly AlgorithmName[];
@@ -100,7 +102,8 @@ function checked(bytes: Uint8Array, length?: number): Uint8Array {
   return bytes;
 }
 
-// Snapshot caller inputs before crossing an asynchronous adapter boundary.
+// Snapshot caller inputs before yielding. Return public outputs in exact-sized
+// arrays so their backing storage cannot expose adjacent adapter-owned bytes.
 function copy(bytes: Uint8Array, length?: number) {
   return new Uint8Array(checked(bytes, length));
 }
@@ -108,6 +111,15 @@ function copy(bytes: Uint8Array, length?: number) {
 function contextBytes(context?: Uint8Array) {
   checkContext(context);
   return context === undefined ? new Uint8Array() : new Uint8Array(context);
+}
+
+function wipeRejectedSecret(secret: Uint8Array) {
+  // A malformed adapter result may also contain a detached or non-byte view.
+  try {
+    Uint8Array.prototype.fill.call(secret, 0);
+  } catch {
+    // Preserve the original validation error.
+  }
 }
 
 function signatureName(name: AlgorithmName): asserts name is SignatureName {
@@ -135,7 +147,16 @@ export function createClient<Key>(
       throw new Error('Unsupported provider algorithm');
     }
   }
-  const keys = new WeakMap<PrivateKey, { key: Key }>();
+  // Pin both the methods and their receiver. Adding an operation later must
+  // not expand a client's permissions or redirect an existing key handle.
+  const keygen = provider.keygen?.bind(provider);
+  const open = provider.open?.bind(provider);
+  const destroy = provider.destroy.bind(provider);
+  const sign = provider.sign?.bind(provider);
+  const verify = provider.verify?.bind(provider);
+  const encapsulate = provider.encapsulate?.bind(provider);
+  const decapsulate = provider.decapsulate?.bind(provider);
+  const keys = new WeakMap<PrivateKey, { key: Key, active: number, drained?: () => void }>();
 
   function authorize(name: AlgorithmName) {
     if (!allowed.has(name)) throw new Error('Algorithm outside client allowlist');
@@ -144,18 +165,31 @@ export function createClient<Key>(
   function lookup(handle: PrivateKey) {
     const entry = keys.get(handle);
     if (!entry) throw new Error('Unknown or destroyed private key');
-    return entry.key;
+    return entry;
+  }
+
+  // Register before calling an adapter, including adapters that yield before
+  // using the key. Releasing the last operation unblocks a pending destroy.
+  async function useKey(handle: PrivateKey, operation: (key: Key) => Promise<Uint8Array>) {
+    const entry = lookup(handle);
+    entry.active++;
+    try {
+      return await operation(entry.key);
+    } finally {
+      if (--entry.active === 0) entry.drained?.();
+    }
   }
 
   async function retain(name: AlgorithmName, pair: ProviderKeyPair<Key>) {
-    if (pair.privateKey == null) throw new TypeError('Missing provider private key');
+    const key = pair.privateKey;
+    if (key == null) throw new TypeError('Missing provider private key');
     try {
       const publicKey = copy(pair.publicKey, standard[name].params.publicKeyBytes);
       const privateKey = Object.freeze({ algorithm: name }) as PrivateKey;
-      keys.set(privateKey, { key: pair.privateKey });
+      keys.set(privateKey, { key, active: 0 });
       return { publicKey, privateKey };
     } catch (error) {
-      await provider.destroy(pair.privateKey);
+      await destroy(key);
       throw error;
     }
   }
@@ -163,35 +197,37 @@ export function createClient<Key>(
   return Object.freeze({
     async keygen(name: AlgorithmName) {
       authorize(name);
-      if (!provider.keygen) throw new Error('Provider does not support keygen');
-      return retain(name, await provider.keygen(name));
+      if (!keygen) throw new Error('Provider does not support keygen');
+      return retain(name, await keygen(name));
     },
     async open(name: AlgorithmName, reference: string) {
       authorize(name);
-      if (!provider.open) throw new Error('Provider does not support open');
+      if (!open) throw new Error('Provider does not support open');
       if (typeof reference !== 'string' || !reference) throw new TypeError('Expected a key reference');
-      return retain(name, await provider.open(name, reference));
+      return retain(name, await open(name, reference));
     },
     async destroy(handle: PrivateKey) {
-      const key = lookup(handle);
+      const entry = lookup(handle);
       keys.delete(handle);
-      await provider.destroy(key);
+      if (entry.active) await new Promise<void>(resolve => { entry.drained = resolve; });
+      await destroy(entry.key);
     },
-    async sign(handle: PrivateKey, message: Uint8Array, context?: Uint8Array) {
-      const key = lookup(handle);
-      const name = handle.algorithm;
-      signatureName(name);
-      if (!provider.sign) throw new Error('Provider does not support sign');
-      const signature = await provider.sign(name, key, copy(message), contextBytes(context));
-      return checked(signature, signatures[name].params.signatureBytes);
+    sign(handle: PrivateKey, message: Uint8Array, context?: Uint8Array) {
+      return useKey(handle, async key => {
+        const name = handle.algorithm;
+        signatureName(name);
+        if (!sign) throw new Error('Provider does not support sign');
+        const signature = await sign(name, key, copy(message), contextBytes(context));
+        return copy(signature, signatures[name].params.signatureBytes);
+      });
     },
     async verify(name: SignatureName, publicKey: Uint8Array, message: Uint8Array,
                  signature: Uint8Array, context?: Uint8Array) {
       authorize(name);
       signatureName(name);
-      if (!provider.verify) throw new Error('Provider does not support verify');
+      if (!verify) throw new Error('Provider does not support verify');
       const params = signatures[name].params;
-      const valid = await provider.verify(name, copy(publicKey, params.publicKeyBytes), copy(message),
+      const valid = await verify(name, copy(publicKey, params.publicKeyBytes), copy(message),
         copy(signature, params.signatureBytes), contextBytes(context));
       if (typeof valid !== 'boolean') throw new TypeError('Expected a boolean verification result');
       return valid;
@@ -199,22 +235,37 @@ export function createClient<Key>(
     async encapsulate(name: KemName, publicKey: Uint8Array) {
       authorize(name);
       kemName(name);
-      if (!provider.encapsulate) throw new Error('Provider does not support encapsulate');
+      if (!encapsulate) throw new Error('Provider does not support encapsulate');
       const params = kems[name].params;
-      const { ciphertext, sharedSecret } = await provider.encapsulate(name, copy(publicKey, params.publicKeyBytes));
-      return {
-        ciphertext: checked(ciphertext, params.ciphertextBytes),
-        sharedSecret: checked(sharedSecret, params.sharedSecretBytes),
-      };
+      const { ciphertext, sharedSecret } = await encapsulate(name, copy(publicKey, params.publicKeyBytes));
+      try {
+        checked(sharedSecret, params.sharedSecretBytes);
+        checked(ciphertext, params.ciphertextBytes);
+        if (ciphertext.buffer === sharedSecret.buffer &&
+            ciphertext.byteOffset < sharedSecret.byteOffset + params.sharedSecretBytes &&
+            sharedSecret.byteOffset < ciphertext.byteOffset + params.ciphertextBytes) {
+          throw new Error('Overlapping ciphertext and shared secret');
+        }
+        return { ciphertext: new Uint8Array(ciphertext), sharedSecret };
+      } catch (error) {
+        wipeRejectedSecret(sharedSecret);
+        throw error;
+      }
     },
-    async decapsulate(handle: PrivateKey, ciphertext: Uint8Array) {
-      const key = lookup(handle);
-      const name = handle.algorithm;
-      kemName(name);
-      if (!provider.decapsulate) throw new Error('Provider does not support decapsulate');
-      const params = kems[name].params;
-      const secret = await provider.decapsulate(name, key, copy(ciphertext, params.ciphertextBytes));
-      return checked(secret, params.sharedSecretBytes);
+    decapsulate(handle: PrivateKey, ciphertext: Uint8Array) {
+      return useKey(handle, async key => {
+        const name = handle.algorithm;
+        kemName(name);
+        if (!decapsulate) throw new Error('Provider does not support decapsulate');
+        const params = kems[name].params;
+        const secret = await decapsulate(name, key, copy(ciphertext, params.ciphertextBytes));
+        try {
+          return checked(secret, params.sharedSecretBytes);
+        } catch (error) {
+          wipeRejectedSecret(secret);
+          throw error;
+        }
+      });
     },
   });
 }

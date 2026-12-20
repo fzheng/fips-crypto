@@ -41,8 +41,8 @@ For a registry installation, run `npm audit signatures` in the consuming project
 
 ## How the release is produced
 
-1. A read-only build job checks the tag and name, installs from lockfiles, builds both archives and [repeats both builds](REPRODUCIBLE-BUILDS.md). It requires matching bytes, the package file policy, independent interoperability checks, browser scenarios and scans.
-2. A separate job verifies the manifest digest and files, then [attests](https://github.com/actions/attest) the two archives and ZIP. It does not check out project code.
+1. A read-only build job checks the tag, package name and current main commit, installs from lockfiles, builds both archives and [repeats both builds](REPRODUCIBLE-BUILDS.md). It requires matching bytes, the package file policy, independent interoperability checks, browser scenarios and scans.
+2. A separate job verifies the exact set of filenames, manifest digest and package bytes, then [attests](https://github.com/actions/attest) the two archives and ZIP. It does not check out project code.
 3. A separate [trusted npm publisher](https://docs.npmjs.com/trusted-publishers/) rechecks digests and publishes only the tested full tarball with lifecycle scripts disabled and provenance requested.
 4. After npm succeeds, a job with repository write access verifies the files, prepares release notes, attaches the four assets and downloads them to check the published bytes. The publishing jobs never run the package.
 

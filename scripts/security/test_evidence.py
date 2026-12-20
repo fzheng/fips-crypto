@@ -6,6 +6,7 @@ import json
 import os
 import subprocess
 import tarfile
+import tomllib
 import unittest
 import zipfile
 from contextlib import redirect_stdout
@@ -19,6 +20,7 @@ import scans
 import verify
 
 VERSION = json.loads(Path("package.json").read_bytes())["version"]
+NPM_COUNTS = dict.fromkeys(("info", "low", "moderate", "high", "critical", "total"), 0)
 
 
 class EvidenceZip(unittest.TestCase):
@@ -47,6 +49,12 @@ class EvidenceZip(unittest.TestCase):
         self.files["security-assurance.pdf"] = b"invalid"
         with self.assertRaisesRegex(ValueError, "PDF"):
             verify.contents(evidence.bundle(self.files))
+
+    def test_ambiguous_json_is_rejected_even_with_matching_manifest(self):
+        for record in (b'{"scan":{"status":"failed","status":"passed"}}', b'{"total":NaN}', b'{"total":Infinity}'):
+            self.files["test-results.json"] = record
+            with self.subTest(record=record), self.assertRaises(ValueError):
+                verify.contents(evidence.bundle(self.files))
 
     def test_duplicate_tamper_and_symlink(self):
         for change in ("duplicate", "tamper", "symlink", "incomplete manifest"):
@@ -84,11 +92,18 @@ class EvidenceZip(unittest.TestCase):
         build = dict(version=VERSION, repository="fzheng/fips-crypto", artifacts={}, profile="release",
                      dirty=False, commit="a" * 40, tag="v" + VERSION, runId="123", rebuild="matched",
                      lockfiles={n: verify.sha(Path(n).read_bytes()) for n in ("Cargo.lock", "package-lock.json")})
-        tests = dict(status="passed", vitest=1, keygenFixtures=sum(len(g["tests"]) for g in groups))
-        interop = {}
-        av = dict(status="passed", detections=0, scannedFiles={"full": 3, "standards": 2})
-        vulns = dict(status="passed", npm={"vulnerabilities": {"total": 0}}, rustsec={"findings": 0},
-                     osv={"queries": 1, "findings": 0})
+        build.update(generatedAt=scans.now(), tools=dict(node="v26", npm="12", openssl="4"))
+        tests = dict(status="passed", vitest=1, skipped=0, checks=verify.CHECKS,
+                     keygenFixtures=sum(len(g["tests"]) for g in groups))
+        interop = dict(node="v26", openssl="4")
+        scan = dict(status="passed", checkedAt=build["generatedAt"], scope="test")
+        av = dict(**scan, scanner="ClamAV 1.4.0/12345/Sat Dec 19 01:27:06 2026",
+                  detections=0, scannedFiles={"full": 3, "standards": 2})
+        rust_count = len(tomllib.loads(Path("Cargo.lock").read_text())["package"])
+        vulns = dict(**scan, npm=dict(version="12", dependencies={"dev": 1}, vulnerabilities=NPM_COUNTS.copy()),
+                     rustsec=dict(findings=0, version="0.22.2", database={"advisory-count": 1},
+                                  lockfile={"dependency-count": rust_count}),
+                     osv=dict(endpoint=scans.OSV, queries=len(scans.osv_queries()), findings=0))
         docs = {"build-provenance.json": build, "test-results.json": tests, "interoperability-report.json": interop,
                 "malware-scan-report.json": av, "vulnerability-report.json": vulns}
         for profile in verify.PROFILES:
@@ -106,15 +121,35 @@ class EvidenceZip(unittest.TestCase):
         self.enterContext(patch.object(subprocess, "check_output", return_value=build["commit"]))
         args = (b"", build["artifacts"]["full"], build["artifacts"]["standards"])
         self.assertEqual(verify.verify(*args, release=True), build)
+        with patch.dict(av, status="not_run", reason="omitted"):
+            with self.assertRaisesRegex(ValueError, "Missing required scan"):
+                verify.verify(*args)  # A claimed release requires all checks, even without the CLI flag.
+            with patch.dict(build, profile="local", tag=None, runId=None):
+                self.assertEqual(verify.verify(*args), build)
+                with self.assertRaisesRegex(ValueError, "release evidence"):
+                    verify.verify(*args, release=True)
         with self.assertRaisesRegex(ValueError, "Wrong full package"):
             verify.verify(b"", args[2], args[1])
         for target, change in [
             (build, {"lockfiles": {}}), (build, {"rebuild": "not_run"}), (build, {"profile": "local"}),
+            (build, {"runId": "invalid"}), (build, {"dirty": 0}),
+            (tests, {"skipped": 1}), (tests, {"checks": ["lint"]}), (tests, {"vitest": True}),
             (tests, {"keygenFixtures": 0}), (tests["full"]["browser"][0], {"passed": 0}),
+            (interop, {"openssl": "wrong"}),
             (interop["standards"], {"parameters": []}), (interop["full"], {"sha256": args[2]["sha256"]}),
             (docs["standards/cbom.cdx.json"]["components"][0], {"name": "SHRINCS"}),
+            (docs["full/cbom.cdx.json"]["components"][-1], {"name": "SHRINCS"}),
+            (docs["full/cbom.cdx.json"]["components"][0]["cryptoProperties"]["algorithmProperties"],
+             {"certificationLevel": ["FIPS140-3-L3"]}),
+            (docs["full/sbom.cdx.json"]["components"][0], {"version": "0.0.0"}),
+            (docs["standards/sbom.cdx.json"]["metadata"]["component"], {"version": "0.0.0"}),
+            (docs["standards/sbom.spdx.json"]["packages"][1], {"name": "wrong"}),
+            (docs["full/dependency-inventory.json"]["components"][0], {"sha512": "a"*128}),
             (docs["full/dependency-inventory.json"], {"runtimeNpmDependencies": ["other"]}),
             (av, {"status": "not_run"}), (av["scannedFiles"], {"full": 1}), (vulns["osv"], {"findings": 1}),
+            (av, {"scanner": ""}), (av, {"detections": False}), (av, {"checkedAt": "not a timestamp"}),
+            (vulns["osv"], {"queries": 1}), (vulns["rustsec"]["lockfile"], {"dependency-count": 1}),
+            (vulns["npm"]["vulnerabilities"], {"critical": 1}),
         ]:
             with self.subTest(change=change), patch.dict(target, change), self.assertRaises(ValueError):
                 verify.verify(*args, release=True)
@@ -136,7 +171,7 @@ class PackagePolicy(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "profile"):
             verify.archive_info(self.package, VERSION, "standards")
 
-    def mutate(self, manifest=None, extra=None):
+    def mutate(self, manifest=None, extra=None, omit=None):
         # Keep the real pack layout. The file policy examines names and manifest
         # fields, so avoid recompressing other payloads on every negative test.
         pkg = json.loads(self.files["package.json"])
@@ -144,8 +179,10 @@ class PackagePolicy(unittest.TestCase):
         buf = io.BytesIO()
         with tarfile.open(fileobj=buf, mode="w:gz") as archive:
             for name in self.files:
+                if name == omit:
+                    continue
                 item = tarfile.TarInfo("package/" + name)
-                data = json.dumps(pkg).encode() if name == "package.json" else b""
+                data = json.dumps(pkg).encode() if name == "package.json" else b"x"
                 item.size = len(data)
                 archive.addfile(item, io.BytesIO(data))
             if extra is not None:
@@ -155,12 +192,40 @@ class PackagePolicy(unittest.TestCase):
     def test_identity_hooks_and_dependencies(self):
         changes = [{"name": "other"}, {"version": "0.0.0"}, {"bin": {}}, {"exports": {}}]
         changes += [{"scripts": {hook: "never executed"}} for hook in
-                    ("install", "preinstall", "postinstall", "prepare", "dependencies")]
+                    ("install", "preinstall", "postinstall", "prepare", "dependencies", "prepack",
+                     "postpack", "predependencies", "postdependencies", "publish", "postpublish")]
         changes += [{key: {"other": "1"}} for key in
                     ("dependencies", "optionalDependencies", "peerDependencies", "bundledDependencies", "workspaces")]
         for change in changes:
             with self.subTest(change=change), self.assertRaises(ValueError):
                 verify.archive_info(self.mutate(change), VERSION, "full")
+
+    def test_package_routing_and_profile(self):
+        pkg = json.loads(self.files["package.json"])
+        root = pkg["exports"]["."]
+        # Changing conditional export order changes Node's entry point.
+        for target in [{**root, "import": "./dist/esm/legacy.js"}, dict(reversed(root.items()))]:
+            changed = {**pkg["exports"], ".": target}
+            with self.subTest(target=target), self.assertRaisesRegex(ValueError, "Changed export targets"):
+                verify.archive_info(self.mutate({"exports": changed}), VERSION, "full")
+        for change in ({"private": True}, {"browser": "x"}, {"main": "./examples/providers.mjs"},
+                       {"publishConfig": {"registry": "invalid"}}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                verify.archive_info(self.mutate(change), VERSION, "full")
+        with self.assertRaisesRegex(ValueError, "Unknown package profile"):
+            verify.archive_info(self.package, VERSION, "unknown")
+
+    def test_incomplete_or_concatenated_tar_streams(self):
+        import gzip
+        raw = gzip.decompress(self.mutate())
+        with tarfile.open(fileobj=io.BytesIO(raw), mode="r:") as archive:
+            archive.getmembers()
+            end = archive.offset
+        for data in (raw[:end], raw + raw):
+            with self.subTest(length=len(data)), self.assertRaisesRegex(ValueError, "tar ending"):
+                verify.archive_info(gzip.compress(data), VERSION, "full")
+        with self.assertRaisesRegex(ValueError, "Unexpected package contents"):
+            verify.archive_info(self.mutate(omit="dist/cjs/providers.js"), VERSION, "full")
 
     def test_unexpected_tar_entries_and_expansion(self):
         symlink = tarfile.TarInfo("package/docs/EXTRA.md")
@@ -175,6 +240,23 @@ class PackagePolicy(unittest.TestCase):
 
 
 class Collection(unittest.TestCase):
+    def test_no_skipped_vitest_cases(self):
+        report = dict(success=True, numPassedTests=5, numTotalTests=5, numFailedTests=0,
+                      numPendingTests=0, numTodoTests=0)
+        self.assertEqual(evidence.vitest_passed(report), 5)
+        for change in ({"success": False}, {"numPassedTests": 0}, {"numTotalTests": 6}, {"numFailedTests": 1},
+                       {"numPendingTests": 1}, {"numTodoTests": 1}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                evidence.vitest_passed(dict(report, **change))
+
+    def test_no_ignored_or_filtered_rust_cases(self):
+        passed = "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.0s"
+        self.assertEqual(evidence.rust_passed(passed + "\n" + passed), 16)
+        for output in ("", passed.replace("8 passed", "0 passed"), passed.replace("0 ignored", "1 ignored"),
+                       passed.replace("0 filtered", "1 filtered"), passed + "\ntest result: FAILED."):
+            with self.subTest(output=output), self.assertRaises(ValueError):
+                evidence.rust_passed(output)
+
     def test_complete_browser_matrix_only(self):
         rows = [f"{engine} 1.0 {bundler} {scenario} 2 checks passed"
                 for engine, bundler, scenario in itertools.product(
@@ -225,6 +307,11 @@ class ScannerReports(unittest.TestCase):
     def test_osv_batches_and_incomplete_results(self):
         queries = scans.osv_queries()
         self.assertEqual({q["package"]["ecosystem"] for q in queries}, {"npm", "crates.io"})
+        with patch("urllib.request.urlopen", return_value=io.BytesIO(b'{"results":[{}]}')):
+            self.assertEqual(scans.query_osv(queries[:1]), [{}])
+        for reply in (b'{"results":[{}],"error":"incomplete"}', b'{"results":[],"results":[{}]}'):
+            with patch("urllib.request.urlopen", return_value=io.BytesIO(reply)), self.assertRaises(ValueError):
+                scans.query_osv(queries[:1])
         batches = []
 
         def clean(batch):
@@ -243,14 +330,16 @@ class ScannerReports(unittest.TestCase):
 
     @patch.object(scans, "check_osv", return_value={"queries": 1, "findings": 0})
     def test_advisory_reports(self, _osv):
-        npm = {"metadata": {"dependencies": {"dev": 100}, "vulnerabilities": {"total": 0}}, "vulnerabilities": {}}
+        npm = {"metadata": {"dependencies": {"dev": 100}, "vulnerabilities": NPM_COUNTS.copy()}, "vulnerabilities": {}}
         rust = {"settings": {"ignore": []}, "database": {"advisory-count": 100}, "warnings": {},
-                "lockfile": {"dependency-count": 25}, "vulnerabilities": {"count": 0, "found": False}}
+                "lockfile": {"dependency-count": 25}, "vulnerabilities": {"count": 0, "found": False, "list": []}}
         self.run.side_effect = [json.dumps(npm), json.dumps(rust), "npm-version", "cargo-audit-version"]
         report = scans.advisories()
         self.assertEqual(report["status"], "passed")
         self.assertEqual(report["rustsec"]["findings"], 0)
         for js, rs in [(dict(npm, error="failed"), rust), (dict(npm, vulnerabilities={"unexpected": {}}), rust),
+                       (dict(npm, metadata=dict(npm["metadata"], vulnerabilities={"total": 0})), rust),
+                       (npm, dict(rust, vulnerabilities={"count": 0, "found": False, "list": ["finding"]})),
                        (npm, dict(rust, vulnerabilities={"count": 1, "found": True})),
                        (npm, dict(rust, settings={"ignore": ["advisory"]})),
                        (npm, dict(rust, database={"advisory-count": 0}))]:
@@ -278,7 +367,7 @@ class ScannerReports(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 scans.malware(archives)
         for summary in ("", "Scanned files: 3", clean.replace("3", "2"), clean.replace("0", "1"),
-                        clean + "\nTotal errors: 1"):
+                        clean + "\nTotal errors: 1", clean + "\nInfected files: 1", clean + "\nScanned files: 0"):
             self.run.side_effect = [version(), summary]
             with self.subTest(summary=summary), self.assertRaises(ValueError):
                 scans.malware(archives)

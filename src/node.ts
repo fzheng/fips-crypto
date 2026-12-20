@@ -27,6 +27,21 @@ const native = crypto as unknown as NativeCrypto;
 const available = Number(versions.node.split('.')[0]) >= 26 &&
   typeof native.encapsulate === 'function' && typeof native.decapsulate === 'function';
 
+// Keep direct JavaScript adapter calls inside the same advertised set.
+// A Node KeyObject carries its own algorithm, so check it before dispatch.
+function requireAlgorithm(name: AlgorithmName, kind?: 'kem' | 'signature') {
+  if (!available || !algorithmNames.includes(name) ||
+      (kind && name.startsWith('ML-KEM-') !== (kind === 'kem'))) {
+    throw new TypeError('Unsupported native algorithm');
+  }
+}
+
+function requirePrivateKey(name: AlgorithmName, key: NativeKey) {
+  if (key?.type !== 'private' || key.asymmetricKeyType !== name.toLowerCase()) {
+    throw new TypeError('Native key does not match the requested algorithm');
+  }
+}
+
 function publicKey(name: AlgorithmName, key: Uint8Array) {
   return native.createPublicKey({ key, format: 'raw-public', asymmetricKeyType: name.toLowerCase() });
 }
@@ -35,23 +50,31 @@ function publicKey(name: AlgorithmName, key: Uint8Array) {
 export const nodeProvider = Object.freeze<CryptoProvider<NativeKey>>({
   algorithms: available ? algorithmNames : Object.freeze([]),
   async keygen(name) {
+    requireAlgorithm(name);
     const pair = native.generateKeyPairSync(name.toLowerCase());
+    requirePrivateKey(name, pair.privateKey);
     return { publicKey: pair.publicKey.export({ format: 'raw-public' }), privateKey: pair.privateKey };
   },
   destroy() {
     // The client drops its reference. Node controls the lifetime of the KeyObject.
   },
-  async sign(_name, key, message, context) {
+  async sign(name, key, message, context) {
+    requireAlgorithm(name, 'signature');
+    requirePrivateKey(name, key);
     return native.sign(null, message, { key, context });
   },
   async verify(name, key, message, signature, context) {
+    requireAlgorithm(name, 'signature');
     return native.verify(null, message, { key: publicKey(name, key), context }, signature);
   },
   async encapsulate(name, key) {
+    requireAlgorithm(name, 'kem');
     const { ciphertext, sharedKey } = native.encapsulate(publicKey(name, key));
     return { ciphertext, sharedSecret: sharedKey };
   },
-  async decapsulate(_name, key, ciphertext) {
+  async decapsulate(name, key, ciphertext) {
+    requireAlgorithm(name, 'kem');
+    requirePrivateKey(name, key);
     return native.decapsulate(key, ciphertext);
   },
 });

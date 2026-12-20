@@ -134,7 +134,7 @@ node ./node_modules/fips-crypto/dist/verify-integrity.cjs
 npm run verify:integrity
 ```
 
-Both target directories and their fixed sets of binding files must be present. The verifier rejects missing, mismatched or malformed manifests and unexpected executable binding files. This check covers neither the complete npm archive nor the origin of the manifests.
+Both target directories and their fixed sets of binding files must be present. The verifier rejects missing, mismatched or malformed manifests, duplicate entries and unexpected executable binding files. It also compares the verified WASM digest with the hash pinned in the Node loader to detect mixed builds. This check covers neither the complete npm archive nor the origin of the manifests.
 
 ### Runtime WASM integrity check
 

@@ -16,7 +16,7 @@ Before upgrading, review [seed backup compatibility](docs/MIGRATION.md). Version
 
 The [Bitcoin APIs](docs/BITCOIN.md) target specific draft revisions for offline testing. Never use them to secure real funds. Treat a signature or proof accepted contrary to the pinned specification as a security issue. Please include the draft revision and a minimal reproduction using disposable test data. Never submit live keys, wallet seeds or production secrets.
 
-The [2.0.0 review](docs/SECURITY-REVIEW.md) covers changes before publication. **1.0.0 users of the auto entry point** should keep byte arrays unchanged until the promise settles and read the [buffer reuse guidance](docs/MIGRATION.md#mutable-inputs-in-100).
+Read the [2.1.0 internal review](docs/SECURITY-REVIEW-210.md) for provider, worker and distribution checks. The [2.0.0 review](docs/SECURITY-REVIEW.md) covers changes before publication. **1.0.0 users of the auto entry point** should keep byte arrays unchanged until the promise settles and read the [buffer reuse guidance](docs/MIGRATION.md#mutable-inputs-in-100).
 
 ## Maintenance and compatibility
 

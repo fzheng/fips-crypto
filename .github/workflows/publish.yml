@@ -23,8 +23,11 @@ jobs:
           node-version: '26.15.1'
           package-manager-cache: false
 
-      - name: Check release tag and package identity
+      - name: Check release tag, main commit and package identity
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" == "$GITHUB_SHA" ]]
           node -e 'const p = require("./package.json"); if (p.name !== "fips-crypto" || process.env.GITHUB_REF_NAME !== "v" + p.version) process.exit(1)'
 
       - name: Install build tools
@@ -70,13 +73,35 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: npm-release
-      - name: Check release artifacts
+      # Keep privileged jobs independent of repository code. Never use
+      # downloaded filenames as instructions to read files from the runner.
+      - &verify-release
+        name: Verify the exact release file set
         env:
           EXPECTED: ${{ needs.build.outputs.manifest }}
         run: |
-          [[ "$EXPECTED" =~ ^[a-f0-9]{64}$ ]]
-          echo "$EXPECTED  SHA256SUMS" | sha256sum --check -
-          sha256sum --check SHA256SUMS
+          python3 -I - <<'PY'
+          import hashlib, os, pathlib, re
+          tag = os.environ["GITHUB_REF_NAME"]
+          if not re.fullmatch(r"v[0-9]+[.][0-9]+[.][0-9]+(?:-[a-zA-Z0-9.-]+)?", tag):
+              raise SystemExit("Unexpected version tag")
+          version = tag[1:]
+          names = [f"fips-crypto-{version}-security-evidence.zip", f"fips-crypto-{version}.tgz",
+                   f"fips-crypto-standards-{version}.tgz"]
+          if set(os.listdir()) != {*names, "SHA256SUMS"}:
+              raise SystemExit("Missing or unexpected release file")
+          def read(name):
+              path = pathlib.Path(name)
+              if path.is_symlink() or not path.is_file() or path.stat().st_size > 16 * 1024 * 1024:
+                  raise SystemExit("Invalid release file")
+              return path.read_bytes()
+          manifest = read("SHA256SUMS")
+          if hashlib.sha256(manifest).hexdigest() != os.environ["EXPECTED"]:
+              raise SystemExit("Release manifest mismatch")
+          actual = "".join(f"{hashlib.sha256(read(n)).hexdigest()}  {n}\n" for n in sorted(names))
+          if actual.encode() != manifest:
+              raise SystemExit("Release file digest or manifest entry mismatch")
+          PY
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
           subject-checksums: SHA256SUMS
@@ -99,16 +124,11 @@ jobs:
         with:
           name: npm-release
 
+      - *verify-release
       # npm trusted publishing uses OIDC. This job runs no project or lifecycle scripts.
-      - name: Check archive digest and publish with provenance
-        env:
-          EXPECTED: ${{ needs.build.outputs.manifest }}
+      - name: Publish only the verified full package with provenance
         run: |
-          [[ "$EXPECTED" =~ ^[a-f0-9]{64}$ ]]
-          echo "$EXPECTED  SHA256SUMS" | sha256sum --check -
-          sha256sum --check SHA256SUMS
           archive="fips-crypto-${GITHUB_REF_NAME#v}.tgz"
-          grep -Fq "  $archive" SHA256SUMS
           npm publish "./$archive" --ignore-scripts --provenance --access public --registry=https://registry.npmjs.org/
 
   release:
@@ -122,16 +142,13 @@ jobs:
         with:
           name: npm-release
 
+      - *verify-release
       - name: Publish release notes for the existing tag
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          EXPECTED: ${{ needs.build.outputs.manifest }}
         run: |
-          [[ "$EXPECTED" =~ ^[a-f0-9]{64}$ ]]
-          echo "$EXPECTED  SHA256SUMS" | sha256sum --check -
-          sha256sum --check SHA256SUMS
           version=${GITHUB_REF_NAME#v}
           full="fips-crypto-$version.tgz"
           standards="fips-crypto-standards-$version.tgz"

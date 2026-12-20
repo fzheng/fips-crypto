@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { installPackage, run } from './packed-project.cjs';
+import { checkInstalled } from './security/check-installed.cjs';
 
 function checkWasm(bytes) {
   const expected = [
@@ -55,7 +56,7 @@ try {
       assert.doesNotMatch(readFileSync(join(installed, file), 'utf8'), excluded, file);
     }
   }
-  run(process.execPath, [join(installed, 'dist', 'verify-integrity.cjs')], project);
+  checkInstalled(project);
   run(process.execPath, ['--input-type=module', '-e', `
     import assert from 'node:assert/strict';
     import { timingSafeEqual } from 'node:crypto';

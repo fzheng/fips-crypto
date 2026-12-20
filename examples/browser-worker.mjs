@@ -18,7 +18,7 @@ export async function runWorkerExample() {
       };
       worker.onmessageerror = () => reject(new Error('Could not read the worker reply'));
       worker.onmessage = ({ data }) => {
-        if (data.error) reject(new Error('Signing failed in the worker'));
+        if (!data || data.error) reject(new Error('Signing failed in the worker'));
         else resolve(data);
       };
       worker.postMessage(message);
