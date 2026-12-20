@@ -59,6 +59,10 @@
  * @packageDocumentation
  */
 
+import { initMlKem } from './ml-kem.js';
+import { initMlDsa } from './ml-dsa.js';
+import { initSlhDsa } from './slh-dsa.js';
+
 // =============================================================================
 // ML-KEM Exports (FIPS 203)
 // =============================================================================
@@ -185,9 +189,6 @@ export { FipsCryptoError, ErrorCodes } from './types.js';
  * - In browsers, WASM is fetched and compiled
  */
 export async function init(): Promise<void> {
-  const { initMlKem } = await import('./ml-kem.js');
-  const { initMlDsa } = await import('./ml-dsa.js');
-  const { initSlhDsa } = await import('./slh-dsa.js');
   await Promise.all([initMlKem(), initMlDsa(), initSlhDsa()]);
 }
 
@@ -206,5 +207,5 @@ export async function init(): Promise<void> {
  * console.log(`Using fips-crypto v${VERSION}`);
  * ```
  */
-export const VERSION = '2.0.2';
+export const VERSION = '2.1.0';
 

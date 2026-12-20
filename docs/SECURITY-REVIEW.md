@@ -2,7 +2,7 @@
 
 **17 December 2026 · Local source and package review**
 
-> This record covers 2.0.0 only. See the [2.0.2 test results](INTEROPERABILITY.md#local-results-for-202) and [instructions for repeating the checks](../CONTRIBUTING.md#browser-and-release-checks).
+> This record covers 2.0.0 only. See the [2.1.0 test results](INTEROPERABILITY.md#local-results-for-210), [worker boundaries](SECURITY-MODEL.md#worker-boundaries) and [instructions for repeating the checks](../CONTRIBUTING.md#browser-and-release-checks).
 
 The review covered the TypeScript entry points, Rust algorithms and WASM bindings, deterministic recovery, draft Bitcoin formats, integrity tooling and npm release workflow. It included source inspection, negative tests, independent implementations and installation of the built package. It provides no independent audit, FIPS 140 validation, constant-time guarantee or Bitcoin consensus approval.
 

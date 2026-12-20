@@ -87,7 +87,7 @@ jobs:
       - name: Run JS tests with coverage
         run: npm run test:coverage
 
-      - name: Run packed artifact smoke test
+      - name: Test packed installation, bundlers and workers
         if: matrix.os == 'ubuntu-latest' && matrix.node-version == 26
         run: |
           npm run lint
@@ -97,6 +97,23 @@ jobs:
           mv "$(npm pack --ignore-scripts --silent)" release.tgz
           npm run test:pack -- ./release.tgz
           npm run test:browser -- ./release.tgz
+
+      - name: Compare Node.js implementations and browser bundles
+        if: matrix.os == 'ubuntu-latest' && matrix.node-version == 26
+        run: |
+          mkdir -p benchmarks/results
+          npm run --silent bench:compare -- --json > benchmarks/results/compare.json
+          npm run --silent bench:bundle -- --json ./release.tgz > benchmarks/results/bundle.json
+
+      - name: Upload comparison samples
+        if: matrix.os == 'ubuntu-latest' && matrix.node-version == 26
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: provider-and-bundle-comparison
+          path: |
+            benchmarks/results/compare.json
+            benchmarks/results/bundle.json
+          if-no-files-found: error
 
       - name: Run benchmarks
         if: matrix.os == 'ubuntu-latest' && matrix.node-version == 22

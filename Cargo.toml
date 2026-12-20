@@ -3,15 +3,16 @@ resolver = "2"
 members = ["rust"]
 
 [workspace.package]
-version = "2.0.2"
+version = "2.1.0"
 edition = "2024"
 license = "MIT"
 authors = ["Feng Zheng <fzheng@users.noreply.github.com>"]
 repository = "https://github.com/fzheng/fips-crypto"
 
-# Release profile for optimized WASM builds
+# Keep cryptographic dependencies optimized for speed. Level 2 on the
+# library limits code growth from inlining across the parameter sets.
 [profile.release]
-opt-level = 3
+opt-level = 2
 lto = true
 codegen-units = 1
 panic = "abort"

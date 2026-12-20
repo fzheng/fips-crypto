@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'child_process';
-import { existsSync, readFileSync } from 'fs';
+import { existsSync, readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
 
 const ROOT = join(__dirname, '..', '..');
@@ -13,6 +13,15 @@ function runNode(script: string): string {
 }
 
 describe('published artifact smoke checks', () => {
+  it('uses one shared binary and ships no benchmark or bundler runtime dependencies', () => {
+    const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+    expect(Object.keys(pkg.dependencies ?? {})).toEqual([]);
+    const files = readdirSync(join(ROOT, 'dist'), { encoding: 'utf8', recursive: true });
+    expect(files.filter(name => name.endsWith('.wasm'))).toEqual([join('pkg', 'fips_crypto_wasm_bg.wasm')]);
+    expect(readFileSync(join(ROOT, 'dist', 'pkg-node', 'fips_crypto_wasm.js'), 'utf8'))
+      .toContain('../pkg/fips_crypto_wasm_bg.wasm');
+  });
+
   it('marks dist/cjs as CommonJS', () => {
     const markerPath = join(ROOT, 'dist', 'cjs', 'package.json');
     expect(existsSync(markerPath)).toBe(true);

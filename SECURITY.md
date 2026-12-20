@@ -4,6 +4,7 @@
 
 | Version | Supported |
 |---------|-----------|
+| 2.1.x   | Yes       |
 | 2.0.x   | Yes       |
 | 1.0.x   | Yes       |
 | 0.7.x   | Yes       |
@@ -78,7 +79,7 @@ node ./node_modules/fips-crypto/dist/verify-integrity.cjs
 npm run verify:integrity
 ```
 
-The verifier checks both WASM targets and their JavaScript bindings. It requires trusted manifests and verifier code. The built-in runtime check applies only to Node and trusts the loader. Review the origin of the entire package before running its code.
+In 2.1.x the verifier checks the shared WASM binary and both sets of JavaScript bindings. See [browser deployment and worker boundaries](docs/BROWSERS.md) for asset and key handling. It requires trusted manifests and verifier code. The built-in runtime check applies only to Node and trusts the loader. Review the origin of the entire package before running its code.
 
 ## Verifying Package Provenance
 

@@ -1,0 +1,90 @@
+{
+  "versions": {
+    "fips-crypto": "2.1.0",
+    "@noble/post-quantum": "0.8.0",
+    "node": "26.15.1",
+    "webpack": "5.114.0"
+  },
+  "results": [
+    {
+      "specifier": "fips-crypto",
+      "exports": "init, ml_kem768",
+      "jsBytes": 26073,
+      "wasmBytes": 263100,
+      "totalBytes": 289173,
+      "gzipBytes": 77879
+    },
+    {
+      "specifier": "fips-crypto/auto",
+      "exports": "ml_kem768",
+      "jsBytes": 26423,
+      "wasmBytes": 263100,
+      "totalBytes": 289523,
+      "gzipBytes": 78007
+    },
+    {
+      "specifier": "fips-crypto/ml-kem",
+      "exports": "initMlKem, ml_kem768",
+      "jsBytes": 25615,
+      "wasmBytes": 263100,
+      "totalBytes": 288715,
+      "gzipBytes": 77813
+    },
+    {
+      "specifier": "fips-crypto/ml-dsa",
+      "exports": "initMlDsa, ml_dsa65",
+      "jsBytes": 25449,
+      "wasmBytes": 263100,
+      "totalBytes": 288549,
+      "gzipBytes": 77753
+    },
+    {
+      "specifier": "fips-crypto/slh-dsa",
+      "exports": "initSlhDsa, slh_dsa_sha2_128f",
+      "jsBytes": 25626,
+      "wasmBytes": 263100,
+      "totalBytes": 288726,
+      "gzipBytes": 77841
+    },
+    {
+      "specifier": "fips-crypto/bitcoin",
+      "exports": "shrincs, p2mr",
+      "jsBytes": 27711,
+      "wasmBytes": 263100,
+      "totalBytes": 290811,
+      "gzipBytes": 78730
+    },
+    {
+      "specifier": "fips-crypto/legacy",
+      "exports": "recoverV1KeyPair",
+      "jsBytes": 24585,
+      "wasmBytes": 263100,
+      "totalBytes": 287685,
+      "gzipBytes": 77515
+    },
+    {
+      "specifier": "@noble/post-quantum/ml-kem.js",
+      "exports": "ml_kem768",
+      "jsBytes": 26385,
+      "wasmBytes": 0,
+      "totalBytes": 26385,
+      "gzipBytes": 8980
+    },
+    {
+      "specifier": "@noble/post-quantum/ml-dsa.js",
+      "exports": "ml_dsa65",
+      "jsBytes": 26672,
+      "wasmBytes": 0,
+      "totalBytes": 26672,
+      "gzipBytes": 9516
+    },
+    {
+      "specifier": "@noble/post-quantum/slh-dsa.js",
+      "exports": "slh_dsa_sha2_128f",
+      "jsBytes": 26107,
+      "wasmBytes": 0,
+      "totalBytes": 26107,
+      "gzipBytes": 9497
+    }
+  ]
+}

@@ -35,7 +35,9 @@ npm test
 | `npm run test:pack` | Smoke-test the packed npm artifact |
 | `npm run test:browser` | Test a packed installation in Chromium, Firefox and WebKit |
 | `npm run test:interop` | Cross-check the 18 standard suites with Node.js 26 / OpenSSL |
-| `npm run bench` | Run benchmarks |
+| `npm run bench` | Run Vitest microbenchmarks |
+| `npm run bench:compare` | Compare warmed calls with Noble and native Node.js 26 |
+| `npm run bench:bundle` | Measure JS, WASM and gzip bytes for each import using a packed install |
 | `npm run lint` | Run ESLint |
 | `npm run verify:integrity` | Verify local built artifact checksums |
 | `cargo test` | Run Rust tests |
@@ -54,6 +56,10 @@ npm run test:interop
 
 When changing a standard entry point, check the [2.x compatibility policy](SECURITY.md#maintenance-and-compatibility). Keep the ACVP key digests and parameter names consistent across explicit and auto initialization. Test successful calls, failed signature checks, implicit rejection and input errors separately. Update the byte format guide, API comments and migration guide alongside any relevant changes.
 
+## Comparative benchmarks
+
+Use Node.js 26 for the [comparison harness](docs/PERFORMANCE.md). After building, use `npm run bench:compare -- --smoke` for a quick correctness check or `npm run bench:compare` for a full measurement. The Linux Node.js 26 job uploads raw JSON for both comparisons. Report hardware, tool versions and workload with timing results. Keep all three provider APIs on the same parameter set and message, and check interoperability before timing.
+
 ## Browser and release checks
 
 After building, install the pinned Playwright engines. Linux hosts may need the [Playwright system dependencies](https://playwright.dev/docs/browsers#install-system-dependencies) as well. To test exactly one tarball, run the following commands from the repository root in a POSIX shell.
@@ -61,19 +67,21 @@ After building, install the pinned Playwright engines. Linux hosts may need the 
 ```bash
 node_modules/.bin/playwright install --only-shell chromium firefox webkit
 npm run test:interop
+npm run bench:compare -- --smoke
 npm run verify:integrity
 archive=$(npm pack --ignore-scripts --silent)
 npm run test:pack -- "./$archive"
 npm run test:browser -- "./$archive"
+npm run bench:bundle -- "./$archive"
 ```
 
-Both package tests install the archive offline with lifecycle scripts disabled. Omitting the archive builds a temporary tarball from the current distribution. The browser runner bundles that installation with webpack and routes an isolated HTTPS origin to the local files. Its CSP is `default-src 'none'` with `script-src 'self' 'wasm-unsafe-eval'` and `connect-src 'self'`. Each engine gets fresh contexts for successful operations, malformed WASM and an unavailable entropy source. A failed launch or skipped asset fails the test.
+The package, browser and bundle commands install the archive offline with lifecycle scripts disabled. Without a path they pack the current distribution. The smoke test checks for one WASM file, the guides, the Node signing worker, the Bitcoin demo and both native examples on Node.js 26+. The broader interoperability suite runs against the built checkout.
 
-The package smoke test requires the guides and runnable examples in the archive. It executes the offline Bitcoin example on all supported Node.js versions and both native examples on Node.js 26+. The broader interoperability suite runs against the built checkout.
+The browser runner creates [production builds](docs/BROWSERS.md) with webpack, Vite and esbuild, then serves each through a local HTTPS fixture with a restrictive CSP. Each browser and bundler combination uses fresh contexts for metadata, normal operations, failed initialization, unavailable randomness and worker signing. A skipped asset, unexpected network request or engine launch failure fails the test. Keep the esbuild worker filename and its WASM copy step aligned with the guide.
 
 The release workflow accepts tags matching `v` plus the exact package version. It tests one archive, uploads it, then checks its SHA-256 in a separate OIDC job. Review tag protections and the [trusted publisher](https://docs.npmjs.com/trusted-publishers/) settings before triggering a release. The [2.0.0 review record](docs/SECURITY-REVIEW.md) describes local results and remaining risks for that release.
 
-Before tagging, move the relevant changes in `CHANGELOG.md` under a heading such as `## [2.1.0] - 2027-01-15`. After npm accepts the archive, a separate job creates the GitHub release for the existing tag. It includes the npm link, archive digest, matching changelog section and GitHub-generated notes. If the version has no changelog entry, GitHub still generates notes.
+Before tagging, move the relevant changes in `CHANGELOG.md` under a heading such as `## [2.1.1] - 2027-01-15`. After npm accepts the archive, a separate job creates the GitHub release for the existing tag. It includes the npm link, archive digest, matching changelog section and GitHub-generated notes. If the version has no changelog entry, GitHub still generates notes.
 
 If only the GitHub release fails, select **Re-run failed jobs** in the original Publish run to avoid publishing to npm again. The job leaves published releases unchanged and stops for review if a draft already exists.
 
@@ -118,7 +126,7 @@ npm run test:vectors
 
 When changing draft revisions, review key formats, message binding, signature limits and negative cases. Update [Bitcoin documentation](docs/BITCOIN.md), the fixture generator and its pinned digest together. Avoid real keys, real funds and caller-managed one-time counters. Preserve the v1 recovery fixtures across upgrades.
 
-The workspace `Cargo.lock` records the dependency versions used for the npm WASM build. After a wasm-bindgen upgrade, check both targets, the Node loader integrity patch and the packed artifact.
+The workspace `Cargo.lock` records the dependency versions used for the npm WASM build. After a wasm-bindgen upgrade, check that web and Node builds produce identical bytes and that the Node integrity guard runs before instantiation. Inspect the web initializer and re-run all browser and archive checks.
 
 ## Project Structure
 
@@ -145,6 +153,8 @@ fips-crypto/
 |-- tests/
 |   |-- unit/
 |   `-- vectors/
+|-- benchmarks/
+|-- examples/
 |-- docs/
 |-- scripts/
 `-- dist/

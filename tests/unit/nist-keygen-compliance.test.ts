@@ -56,6 +56,7 @@ describe('NIST ACVP key generation', () => {
     it(`${variant} preserves the parameter set and seeded key bytes through /auto`, async () => {
       const wrapper = auto[name];
       expect(wrapper.params).toEqual(alg.params);
+      expect(wrapper.params).not.toBe(alg.params);
       await checkSeededKeys(wrapper, tests[0]);
     });
 

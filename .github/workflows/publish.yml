@@ -47,6 +47,7 @@ jobs:
           npm run lint
           npm run test:coverage
           npm run test:interop
+          npm run bench:compare -- --smoke
           npm run verify:integrity
 
       - name: Pack once and test that archive

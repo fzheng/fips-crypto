@@ -1,8 +1,9 @@
-// Executed by actual browser engines after webpack resolves the installed npm exports.
+// Run in real browser engines against each bundler's production output.
 import * as fips from 'fips-crypto';
 import { ml_kem768, ml_dsa65, slh_dsa_sha2_128f } from 'fips-crypto/auto';
 import { shrincs, p2mr } from 'fips-crypto/bitcoin';
 import { recoverV1KeyPair } from 'fips-crypto/legacy';
+import { runWorkerExample } from './browser-worker.mjs';
 import nist from './nist-keygen.json';
 import vectors from './shrincs-vectors.json';
 
@@ -27,10 +28,24 @@ const digest = async data => hex(new Uint8Array(await crypto.subtle.digest('SHA-
 
 async function run() {
   assert(window.isSecureContext && crypto.subtle, 'Secure browser context required');
+  if (location.search === '?metadata') {
+    // The runner also verifies that this scenario never requests the WASM asset.
+    assert(ml_dsa65.params.signatureBytes === 3309, 'ML-DSA metadata');
+    return;
+  }
+  if (location.search === '?worker') {
+    const signing = runWorkerExample();
+    const overlap = await runWorkerExample().catch(error => error);
+    assert(overlap.message === 'Worker already busy', 'Overlapping worker request');
+    assert(await signing === true, 'Worker signature verification');
+    return;
+  }
   if (location.search === '?bad-wasm') {
     await rejects(fips.init(), 'WASM_NOT_INITIALIZED');
     await rejects(shrincs.keygen(), 'WASM_NOT_INITIALIZED');
     await rejects(ml_kem768.keygen(), 'WASM_NOT_INITIALIZED');
+    const failure = await runWorkerExample().catch(error => error);
+    assert(failure.message === 'Signing failed in the worker', 'Worker accepted invalid WASM');
     return;
   }
   if (location.search === '?rng-failure') {

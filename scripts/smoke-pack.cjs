@@ -17,9 +17,12 @@ try {
   const installedDir = path.join(projectDir, 'node_modules', 'fips-crypto');
   const nativeExamples = ['examples/node-ml-dsa.mjs', 'examples/node-ml-kem.mjs'];
   const bitcoinExample = 'examples/bitcoin-proposals.mjs';
+  const nodeWorker = 'examples/node-worker.mjs';
   for (const file of [
     'docs/BITCOIN.md', 'docs/INTEROPERABILITY.md', 'docs/MIGRATION.md', 'docs/SECURITY-MODEL.md',
     'docs/SECURITY-REVIEW.md', 'SECURITY.md', 'CHANGELOG.md', 'CONTRIBUTING.md',
+    'docs/PERFORMANCE.md', 'docs/BROWSERS.md', 'examples/worker-shared.mjs',
+    'examples/browser-worker.mjs', 'examples/browser-worker-sign.mjs', nodeWorker,
     bitcoinExample, ...nativeExamples,
   ]) {
     if (!fs.existsSync(path.join(installedDir, file))) throw new Error(`Missing packed file: ${file}`);
@@ -27,6 +30,12 @@ try {
 
   // Execute the installed examples as a consumer would. Native raw keys require Node 26+.
   run(NODE_BIN, [path.join(installedDir, bitcoinExample)], projectDir);
+  run(NODE_BIN, [path.join(installedDir, nodeWorker)], projectDir);
+  const binaries = fs.readdirSync(path.join(installedDir, 'dist'), { recursive: true })
+    .filter(name => name.endsWith('.wasm'));
+  if (binaries.length !== 1 || binaries[0] !== path.join('pkg', 'fips_crypto_wasm_bg.wasm')) {
+    throw new Error('Expected one shared WASM binary in the installed package');
+  }
   if (Number(process.versions.node.split('.')[0]) >= 26) {
     for (const file of nativeExamples) {
       run(NODE_BIN, [path.join(installedDir, file)], projectDir);
@@ -125,8 +134,13 @@ try {
     const output: Uint8Array = p2mr.scriptPubKey(await p2mr.leafHash(msg));
     await recoverV1KeyPair('ML-DSA-44', msg);
   `);
+  // Check every shipped declaration, including internal dependencies that
+  // might not be reached by the example consumer.
+  const typesDir = path.join(installedDir, 'dist', 'types');
+  const declarations = fs.readdirSync(typesDir)
+    .filter(file => file.endsWith('.d.ts')).map(file => path.join(typesDir, file));
   run(NODE_BIN, [require.resolve('typescript/bin/tsc'), '--noEmit', '--strict',
-    '--target', 'ES2022', '--module', 'NodeNext', 'consumer.mts'], projectDir);
+    '--target', 'ES2022', '--module', 'NodeNext', 'consumer.mts', ...declarations], projectDir);
 
   const verifyBinRelative = installedPkg.bin?.['fips-crypto-verify-integrity'];
   if (verifyBinRelative !== './dist/verify-integrity.cjs') {

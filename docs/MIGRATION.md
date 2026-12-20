@@ -1,8 +1,17 @@
 # Migration guide
 
-**Upgrading from 2.0.0 or 2.0.1?** Keep your imports, keys and parameter sets. Version 2.0.2 adds interoperability examples and tests. See the [2.x compatibility policy](../SECURITY.md#maintenance-and-compatibility) for what stays stable.
+**Upgrading from 2.0.x?** Keep your imports, keys and parameter sets. Version 2.1.0 changes how the application loads WASM. See the [2.x compatibility policy](../SECURITY.md#maintenance-and-compatibility) for what stays stable.
 
 **Restoring 1.0.0 keys?** Check the [seed compatibility table](#upgrading-from-100-to-200) before generating anything.
+
+## Upgrading a browser build
+
+1. Rebuild the application and worker entry points with a modern ES module target. The dynamically loaded web binding uses top-level `await`. Reading `.params` still works before loading WASM.
+2. Use the [webpack, Vite or esbuild recipe](BROWSERS.md#browser-project). The new browser loader resolves the WASM file relative to its module. For esbuild, include the explicit copy step. Remove stale cached chunks and deploy the matching JS and WASM together.
+3. Check MIME types, secure context, asset URLs and worker policy in staging. Re-run both successful and failed initialization in a fresh page.
+4. For Node.js, include the full package when deploying. The Node loader now reads `dist/pkg/fips_crypto_wasm_bg.wasm` and verifies it before instantiation. A deployment that copied only `dist/pkg-node/` will be incomplete.
+
+The package still has zero runtime npm dependencies. The comparison providers and browser build tools are development dependencies. See [measurements and methodology](PERFORMANCE.md).
 
 ## Hybrid migration
 

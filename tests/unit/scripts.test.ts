@@ -61,7 +61,7 @@ describe('scripts/generate-checksums.cjs', () => {
 
   it.each([
     ['pkg', [WASM, BINDINGS, LOADER]],
-    ['pkg-node', [WASM, LOADER]],
+    ['pkg-node', [LOADER]],
   ] as const)('generates a reproducible, complete manifest for %s', (target, files) => {
     const path = join(dir, target, MANIFEST);
     const before = readFileSync(path, 'utf8');
@@ -76,7 +76,7 @@ describe('scripts/generate-checksums.cjs', () => {
 
   it.each([
     ['pkg', BINDINGS],
-    ['pkg-node', WASM],
+    ['pkg', WASM],
     ['pkg-node', LOADER],
   ])('does not rewrite either manifest when %s/%s is missing', (target, file) => {
     const path = join(dir, 'pkg', MANIFEST);
@@ -119,7 +119,7 @@ describe('scripts/verify-integrity.cjs', () => {
     const result = run('dist', VERIFY);
     expect(result.status).toBe(0);
     expect(result.output).toContain('All checksums verified OK');
-    expect(result.output.match(/\[OK\]/g)).toHaveLength(5);
+    expect(result.output.match(/\[OK\]/g)).toHaveLength(4);
     for (const file of [WASM, LOADER, BINDINGS]) {
       expect(result.output).toContain(`[OK]   ${file}`);
     }
@@ -187,13 +187,18 @@ describe('scripts/verify-integrity.cjs', () => {
     expectFailure('Unexpected JavaScript or WASM file');
   });
 
+  it('rejects a second WASM file even if the contents match', () => {
+    cpSync(join(dir, 'dist', 'pkg', WASM), join(dir, 'dist', 'pkg-node', WASM));
+    expectFailure('Unexpected JavaScript or WASM file');
+  });
+
   it('fails when a file was changed', () => {
     writeFileSync(join(dir, 'dist', 'pkg', WASM), 'changed');
     expectFailure('HASH MISMATCH');
   });
 
   it.skipIf(process.platform === 'win32')('rejects symlinks to matching files', () => {
-    const path = join(dir, 'dist', 'pkg-node', WASM);
+    const path = join(dir, 'dist', 'pkg', WASM);
     cpSync(path, join(dir, WASM));
     rmSync(path);
     symlinkSync(join(dir, WASM), path);
@@ -220,11 +225,13 @@ describe('scripts/patch-wasm.cjs', () => {
   it('embeds the current hash before instantiation and can run again unchanged', () => {
     const loader = join(dir, 'pkg-node', LOADER);
     const original = readFileSync(loader, 'utf8');
-    const hash = digest(join(dir, 'pkg-node', WASM));
+    const hash = digest(join(dir, 'pkg', WASM));
     expect(original).toContain(`const __expectedHash = '${hash}'`);
     expect(original).toContain('WASM integrity check failed');
     // Simulate fresh wasm-bindgen output by removing only the inserted guard.
-    const bare = original.replace(/const __expectedHash = [\s\S]*?(?=const wasmModule = )/, '');
+    const bare = original.replace(/const __expectedHash = [\s\S]*?(?=const wasmModule = )/, '')
+      .replace('../pkg/' + WASM, WASM);
+    cpSync(join(dir, 'pkg', WASM), join(dir, 'pkg-node', WASM));
     expect(bare).not.toContain('__expectedHash');
     writeFileSync(loader, bare);
     for (let i = 0; i < 2; i++) {
@@ -250,15 +257,31 @@ describe('scripts/patch-wasm.cjs', () => {
     expect(result.output).toContain('Unable to verify the Node WASM integrity guard');
   });
 
-  it('blocks a build if the Node binary is missing', () => {
-    rmSync(join(dir, 'pkg-node', WASM));
+  it('rejects different target binaries before sharing one', () => {
+    const loader = join(dir, 'pkg-node', LOADER);
+    writeFileSync(loader, readFileSync(loader, 'utf8').replace('../pkg/' + WASM, WASM));
+    writeFileSync(join(dir, 'pkg-node', WASM), 'different binary');
+    const result = run('scripts', PATCH);
+    expect(result.status).toBe(1);
+    expect(result.output).toContain('Node and browser WASM binaries differ');
+  });
+
+  it('fails closed on an unknown web initializer', () => {
+    writeFileSync(join(dir, 'pkg', LOADER), '// unknown loader');
+    const result = run('scripts', PATCH);
+    expect(result.status).toBe(1);
+    expect(result.output).toContain('Unexpected wasm-bindgen web loader');
+  });
+
+  it('blocks a build if the shared binary is missing', () => {
+    rmSync(join(dir, 'pkg', WASM));
     const result = run('scripts', PATCH);
     expect(result.status).toBe(1);
     expect(result.output).toContain(WASM);
   });
 
   it('rejects a changed binary both when rechecking the guard and at load time', () => {
-    writeFileSync(join(dir, 'pkg-node', WASM), 'changed');
+    writeFileSync(join(dir, 'pkg', WASM), 'changed');
     const patch = run('scripts', PATCH);
     expect(patch.status).toBe(1);
     expect(patch.output).toContain('Unable to verify the Node WASM integrity guard');

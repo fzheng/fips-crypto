@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-20
+
+### Added
+
+- Compare nine operations across three representative parameter sets with `@noble/post-quantum` and native Node.js. [Measurements and methodology](docs/PERFORMANCE.md) include entry point sizes and reproducible commands.
+- Run [Node.js](examples/node-worker.mjs) and [browser](examples/browser-worker.mjs) signing workers with disposable ML-DSA-65 keys. See the [browser build recipes](docs/BROWSERS.md).
+
+### Changed
+
+- Node.js and browsers share one WASM binary. The Node loader verifies it before use. The auto entry point reuses standard algorithm definitions and allows bundlers to drop unused wrappers.
+- Browser builds now use a lazy ES module with top-level `await` and a relative WASM URL. Review the [asset migration steps](docs/MIGRATION.md#upgrading-a-browser-build), especially for esbuild and deployments that copy selected files.
+- Existing 2.x public operations, key formats and Bitcoin draft revisions are unchanged. The new tools are development dependencies only.
+
+### Testing
+
+- Run production webpack, Vite and esbuild bundles in Chromium, Firefox and WebKit. Tests cover lazy loading, worker replies, overlapping requests, failed WASM initialization and unavailable randomness.
+- Check all three benchmark providers against one another before measurement. CI records raw timings and bundle sizes without imposing hardware-specific performance thresholds.
+
 ## [2.0.2] - 2026-12-20
 
 ### Added
@@ -273,7 +291,8 @@ The cryptographic algorithms and API signatures are unchanged from 2.0.0.
 - TypeScript/JavaScript wrappers with ESM and CJS support
 - SLH-DSA parameter set definitions (stubs)
 
-[Unreleased]: https://github.com/fzheng/fips-crypto/compare/v2.0.2...HEAD
+[Unreleased]: https://github.com/fzheng/fips-crypto/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/fzheng/fips-crypto/compare/v2.0.2...v2.1.0
 [2.0.2]: https://github.com/fzheng/fips-crypto/compare/v2.0.1...v2.0.2
 [2.0.1]: https://github.com/fzheng/fips-crypto/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/fzheng/fips-crypto/compare/1.0.0...v2.0.0

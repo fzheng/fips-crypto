@@ -113,11 +113,15 @@ Omit seeds for fresh key generation and encapsulation. The library relies on the
 
 Before regenerating old keys, read the [v1 migration guide](MIGRATION.md#upgrading-from-100-to-200). Recovery intentionally reproduces historical nonstandard seed derivations and is unsuitable for key generation in new protocols.
 
+## Worker boundaries
+
+The [signing examples](BROWSERS.md#worker-boundaries) keep disposable signing keys in a dedicated worker. Secret bytes are never posted to the caller. The main thread verifies a demonstration signature, and the worker terminates. An attacker controlling the application can still replace the worker, request signatures or supply another verification key. Authenticate the expected key independently. Bound input sizes and concurrent jobs.
+
 ## Supply Chain Integrity
 
 ### Build-time checksums
 
-Every build generates SHA-256 checksums of the WASM binary and JS binding files (`checksums.sha256`). These checksums are included in the published npm package.
+The web and Node builds must produce byte-identical WASM before packaging. The build keeps one binary in `dist/pkg/`, points the guarded Node loader at it and generates SHA-256 manifests (`checksums.sha256`) for the binary and both sets of JS bindings. A differing binary or an unrecognized loader fails the build.
 
 ### Verification
 

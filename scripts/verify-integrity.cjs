@@ -12,7 +12,7 @@ const path = require('node:path');
 // Never use filenames supplied by the manifest to access the filesystem.
 const TARGETS = {
   pkg: ['fips_crypto_wasm_bg.wasm', 'fips_crypto_wasm_bg.js', 'fips_crypto_wasm.js'],
-  'pkg-node': ['fips_crypto_wasm_bg.wasm', 'fips_crypto_wasm.js'],
+  'pkg-node': ['fips_crypto_wasm.js'],
 };
 
 function readFile(file) {
