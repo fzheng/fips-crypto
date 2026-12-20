@@ -13,6 +13,8 @@ This document describes the development workflow for `fips-crypto`.
 3. `wasm-pack`: `cargo install wasm-pack --locked --version 0.14.0`
 4. Use Node.js 26 for the full development suite, including native OpenSSL interoperability. The published library targets Node.js 20+.
 
+For evidence generation use a POSIX system with Python 3.11+ and ReportLab. The [rebuild guide](docs/REPRODUCIBLE-BUILDS.md) lists the pinned release environment, Playwright setup and optional local scanners. A fresh checkout needs `cargo fetch --locked` before offline inventory tests.
+
 ### Getting Started
 
 ```bash
@@ -32,6 +34,11 @@ npm test
 | `npm run test:vectors` | Run the FIPS, libbitcoinpqc, SHRINCS and P2MR vector tests |
 | `node examples/bitcoin-proposals.mjs` | Run the offline draft example |
 | `npm run test:coverage` | Run tests with coverage |
+| `npm run build:standards -- ./tmp` | Compile and pack a separate standards-only release |
+| `npm run test:standards -- ./tmp/fips-crypto-standards-2.1.0.tgz` | Check its WASM exports, API isolation, types, providers and interoperability |
+| `npm run test:security` | Test the inventory generators, package policy, scanner failures and evidence verification after building |
+| `npm run security:evidence -- --rebuild` | Produce both tested archives and a local evidence ZIP from a clean checkout |
+| `npm run security:verify -- ZIP FULL_TGZ STANDARDS_TGZ` | Check the bundle against the two archives. Add `--release` for tagged release evidence |
 | `npm run test:pack` | Smoke-test the packed npm artifact |
 | `npm run test:browser` | Test a packed installation in Chromium, Firefox and WebKit |
 | `npm run test:interop` | Cross-check the 18 standard suites with Node.js 26 / OpenSSL |
@@ -75,15 +82,17 @@ npm run test:browser -- "./$archive"
 npm run bench:bundle -- "./$archive"
 ```
 
-The package, browser and bundle commands install the archive offline with lifecycle scripts disabled. Without a path they pack the current distribution. The smoke test checks for one WASM file, the guides, the Node signing worker, the Bitcoin demo and both native examples on Node.js 26+. The broader interoperability suite runs against the built checkout.
+The package, browser and bundle commands install the archive offline with lifecycle scripts disabled. Without a path they pack the current distribution. The smoke test checks for one WASM file, the guides, the Node signing worker, the Bitcoin demo, provider client and native examples on Node.js 26+. Add `--interop` after the archive path to run OpenSSL checks against the installation. Both distributions run the [browser matrix](docs/INTEROPERABILITY.md#local-results-for-210).
 
 The browser runner creates [production builds](docs/BROWSERS.md) with webpack, Vite and esbuild, then serves each through a local HTTPS fixture with a restrictive CSP. Each browser and bundler combination uses fresh contexts for metadata, normal operations, failed initialization, unavailable randomness and worker signing. A skipped asset, unexpected network request or engine launch failure fails the test. Keep the esbuild worker filename and its WASM copy step aligned with the guide.
 
-The release workflow accepts tags matching `v` plus the exact package version. It tests one archive, uploads it, then checks its SHA-256 in a separate OIDC job. Review tag protections and the [trusted publisher](https://docs.npmjs.com/trusted-publishers/) settings before triggering a release. The [2.0.0 review record](docs/SECURITY-REVIEW.md) describes local results and remaining risks for that release.
+The Node.js 26 Linux job rehearses both builds, tests, clean comparisons and [evidence generation](docs/SECURITY-ASSURANCE.md). CI evidence has a local profile. CodeQL, Clippy, dependency review, Dependabot and scheduled OpenSSF Scorecard checks complement release scans.
 
-Before tagging, move the relevant changes in `CHANGELOG.md` under a heading such as `## [2.1.1] - 2027-01-15`. After npm accepts the archive, a separate job creates the GitHub release for the existing tag. It includes the npm link, archive digest, matching changelog section and GitHub-generated notes. If the version has no changelog entry, GitHub still generates notes.
+The release workflow accepts tags matching `v` plus the exact package version. It requires the [full release checks](docs/SUPPLY-CHAIN.md#how-the-release-is-produced) and verifies the manifest digest before attestation, npm publication and GitHub release creation. Review tag protections and the [trusted publisher](https://docs.npmjs.com/trusted-publishers/) settings before triggering a release. The [2.0.0 review record](docs/SECURITY-REVIEW.md) describes local results and remaining risks for that release.
 
-If only the GitHub release fails, select **Re-run failed jobs** in the original Publish run to avoid publishing to npm again. The job leaves published releases unchanged and stops for review if a draft already exists.
+Before tagging, move the relevant changes in `CHANGELOG.md` under a heading such as `## [2.1.1] - 2027-01-15`. After npm accepts the archive, a separate job creates the GitHub release for the existing tag. It includes both tarballs, security evidence, checksums, the npm link, matching changelog section and GitHub-generated notes. If the version has no changelog entry, GitHub still generates notes.
+
+If only the GitHub release fails, select **Re-run failed jobs** in the original Publish run to avoid publishing to npm again. The job downloads and verifies all four assets. It leaves published releases unchanged and stops for review if a draft exists or any published file differs or is missing.
 
 ## Pull Request Checklist
 
@@ -141,6 +150,8 @@ fips-crypto/
 |-- src/
 |   |-- index.ts
 |   |-- auto.ts
+|   |-- providers.ts
+|   |-- node.ts
 |   |-- bitcoin.ts
 |   |-- p2mr.ts
 |   |-- legacy.ts
@@ -151,12 +162,14 @@ fips-crypto/
 |   |-- slh-dsa.ts
 |   `-- types.ts
 |-- tests/
+|   |-- browser/
 |   |-- unit/
 |   `-- vectors/
 |-- benchmarks/
 |-- examples/
 |-- docs/
 |-- scripts/
+|   `-- security/
 `-- dist/
 ```
 

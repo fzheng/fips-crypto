@@ -3,7 +3,9 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 const DIST_DIR = path.join(ROOT, 'dist');
-const wasmModules = ['ml-kem.js', 'ml-dsa.js', 'slh-dsa.js', 'wasm.js'];
+const wasmModules = ['ml-kem.js', 'ml-dsa.js', 'slh-dsa.js'];
+// The full build also has a lazy loader for the optional entry points.
+if (fs.existsSync(path.join(ROOT, 'src', 'wasm.ts'))) wasmModules.push('wasm.js');
 
 function copyFreshDir(srcDir, destDir) {
   fs.rmSync(destDir, { recursive: true, force: true });

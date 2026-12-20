@@ -76,6 +76,13 @@ function readAssets(dir, assets = new Map(), base = '/') {
 async function bundle(project) {
   const installed = join(project, 'node_modules', 'fips-crypto');
   const wasm = join(installed, 'dist', 'pkg', wasmName);
+  const standard = JSON.parse(readFileSync(join(installed, 'package.json'))).fipsCryptoProfile === 'standards';
+  writeFileSync(join(project, 'profile.js'), standard ? 'export const profile = {};' : `
+    import { shrincs, p2mr } from 'fips-crypto/bitcoin';
+    import { recoverV1KeyPair } from 'fips-crypto/legacy';
+    import vectors from './shrincs-vectors.json';
+    export const profile = { shrincs, p2mr, recoverV1KeyPair, vectors };
+  `);
   for (const file of ['browser/consumer.js', 'vectors/nist-keygen.json', 'vectors/shrincs-vectors.json']) {
     copyFileSync(new URL('../tests/' + file, import.meta.url), join(project, file.split('/').pop()));
   }

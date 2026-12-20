@@ -80,7 +80,11 @@ try {
     node: process.versions.node, webpack: webpack.version,
   };
   const results = [];
-  for (const [i, [specifier, exports]] of cases.entries()) {
+  const standard = pkg.fipsCryptoProfile === 'standards';
+  if (standard) versions.profile = 'standards';
+  const selected = cases.filter(([name]) => !standard || !['fips-crypto/bitcoin', 'fips-crypto/legacy'].includes(name));
+  if (pkg.exports['./providers']) selected.push(['fips-crypto/providers', 'createClient, wasmProvider']);
+  for (const [i, [specifier, exports]] of selected.entries()) {
     results.push(await measure(project, specifier, exports, i));
   }
   if (values.json) console.log(JSON.stringify({ versions, results }, null, 2));

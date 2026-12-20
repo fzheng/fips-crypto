@@ -5,10 +5,16 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
-description = "Post-quantum cryptography library implementing FIPS 203, 204, 205 and experimental BIP 363 signatures"
+description = "WebAssembly core for ML-KEM, ML-DSA and SLH-DSA in fips-crypto"
 
 [lib]
 crate-type = ["cdylib", "rlib"]
+
+[features]
+# The standards-only distribution builds with --no-default-features.
+default = ["bitcoin", "legacy"]
+bitcoin = []
+legacy = []
 
 [dependencies]
 wasm-bindgen = "0.2"

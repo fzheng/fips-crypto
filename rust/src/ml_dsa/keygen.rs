@@ -82,6 +82,7 @@ pub fn ml_dsa_keygen(
 }
 
 /// Recover existing ML-DSA-44/87 keys from a version 1.0.0 seed only.
+#[cfg(feature = "legacy")]
 pub(super) fn ml_dsa_keygen_legacy(
     seed: &[u8],
     params: &MlDsaParams,
@@ -95,6 +96,7 @@ pub(super) fn ml_dsa_keygen_legacy(
 
 enum SeedMapping {
     Fips204,
+    #[cfg(feature = "legacy")]
     LegacyV1,
 }
 
@@ -116,6 +118,7 @@ fn derive_keypair(xi: &[u8; 32], params: &MlDsaParams, mapping: SeedMapping) -> 
     // 4. (s1, s2) = ExpandS(rho', l, k, eta)
     let (s1_sampling, s2_sampling) = match mapping {
         SeedMapping::Fips204 => sampling::expand_s(&rho_prime, params.l, params.k, params.eta),
+        #[cfg(feature = "legacy")]
         SeedMapping::LegacyV1 => sampling::expand_s_legacy(&rho_prime, params.l, params.k),
     };
     let s1 = convert_polyvec(&s1_sampling);

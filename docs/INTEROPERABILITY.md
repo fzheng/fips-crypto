@@ -4,7 +4,7 @@ The 18 standard algorithms take and return raw bytes. Use the same parameter set
 
 ## Try both directions with Node.js
 
-The examples ship with `fips-crypto` starting in 2.0.2. Use Node.js 26+ with the corresponding OpenSSL algorithms enabled. Each example generates disposable keys in memory and prints only the result.
+The examples ship with the full `fips-crypto` package starting in 2.0.2. Both 2.1.0 distributions also include the [provider example](../examples/providers.mjs) with private handles. Use Node.js 26+ with the corresponding OpenSSL algorithms enabled. Each example generates disposable keys in memory and prints only the result.
 
 ```bash
 node ./node_modules/fips-crypto/examples/node-ml-dsa.mjs
@@ -62,12 +62,12 @@ Checked on 20 December 2026 UTC on macOS arm64 with Node.js 26.15.1, OpenSSL 4.1
 | Scope | Results |
 | --- | --- |
 | Standard algorithms | All 18 parameter sets passed two-way interoperability with Node.js. The [benchmark checks](PERFORMANCE.md#what-the-harness-measures) also exercised every provider pairing with Noble 0.8.0 for ML-KEM-768, ML-DSA-65 and SLH-DSA-SHA2-128f. |
-| Unit suites | 1,029 Vitest tests including 162 NIST ACVP key generation cases, plus 236 Rust tests in each of the debug and release profiles. |
-| Package | An offline install checked ESM, CommonJS, TypeScript, the single shared WASM file, checksums, recovery, Bitcoin, the Node worker and both native examples. |
+| Unit suites | 1,064 Vitest tests including 162 NIST ACVP key generation cases, plus 236 Rust tests with default features and 231 without. |
+| Package | Offline installs checked ESM, CommonJS, TypeScript, WASM exports, integrity and provider selection. The full build also exercised recovery, Bitcoin, the Node worker and native examples. |
 | Browser builds | webpack 5.114.0, Vite 8.4.4 and esbuild 0.28.2 each emitted one byte-identical WASM asset from the installed package. |
-| Engines | Playwright 1.66.1 ran each production build in Chromium 161.0.8219.4, Firefox 162.0.1 and WebKit 27.2. Each of the nine combinations passed 381 checks. |
+| Engines | Playwright 1.66.1 ran each production build in Chromium 161.0.8219.4, Firefox 162.0.1 and WebKit 27.2. Each of the nine combinations passed 383 checks for the full package and 361 for the standards-only archive. |
 
-The 3,429 browser assertions repeat the same 381 checks across the matrix. Each combination covers metadata without fetching WASM (2), cryptographic operations and inputs (354), malformed WASM including worker failure (5), unavailable randomness (17) and worker signing and concurrency (3). See the [deployment guide](BROWSERS.md) for test conditions and limits.
+The 6,696 browser assertions repeat the same scenarios across the matrix. Each combination covers metadata without fetching WASM (2), cryptographic operations and inputs including provider signatures (356 full, 339 standards), malformed WASM including worker failure (5 or 4), unavailable randomness (17 or 13) and worker signing and concurrency (3). The standards-only scenarios omit Bitcoin and legacy tests. The [security evidence](SECURITY-ASSURANCE.md) reports both profiles separately. See the [deployment guide](BROWSERS.md) for test conditions and limits.
 
 ### Local results for 2.0.2
 

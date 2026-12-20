@@ -2,6 +2,8 @@
 
 The 2.1.0 browser entry points load a relative WASM asset on demand. Use a production build that supports ES modules, dynamic import, `import.meta.url` and top-level `await`. Serve the output over HTTPS or localhost. The examples below use a POSIX shell, Node.js 26 for build tooling and an installed copy of `fips-crypto` 2.1.0.
 
+Both the full npm package and the [standards-only build](STANDARDS-BUILD.md) include the browser worker files and the browser-safe [WASM provider](PROVIDERS.md). The Node worker example below is part of the full package. Keep the `fips-crypto/node` entry point out of browser bundles. The [test matrix](INTEROPERABILITY.md#local-results-for-210) exercises both distributions separately.
+
 ## Run a signing worker
 
 The [Node.js example](../examples/node-worker.mjs) runs directly on Node.js 20+.

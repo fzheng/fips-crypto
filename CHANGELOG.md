@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Evaluate both distributions through the [Government Security Assurance Center](docs/GOVERNMENT.md). The release workflow generates [security evidence](docs/SECURITY-ASSURANCE.md) with software and cryptography inventories, test and scan reports, a PDF summary and archive digests.
+- Install a separate [standards-only archive](docs/STANDARDS-BUILD.md) that omits Bitcoin and legacy recovery from the compiled WASM, JavaScript and declarations. The full npm package keeps both optional APIs.
+- Select [WASM, native Node.js 26+ or a custom provider](docs/PROVIDERS.md) with per-client algorithm allowlists and private key handles.
+
 - Compare nine operations across three representative parameter sets with `@noble/post-quantum` and native Node.js. [Measurements and methodology](docs/PERFORMANCE.md) include entry point sizes and reproducible commands.
 - Run [Node.js](examples/node-worker.mjs) and [browser](examples/browser-worker.mjs) signing workers with disposable ML-DSA-65 keys. See the [browser build recipes](docs/BROWSERS.md).
 
@@ -21,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Existing 2.x public operations, key formats and Bitcoin draft revisions are unchanged. The new tools are development dependencies only.
 
 ### Testing
+
+- Test both packed distributions in browsers and against Node.js OpenSSL. Check the standards-only WASM export table and reject missing or inconsistent evidence.
+- Require byte-identical rebuilds, npm, RustSec, OSV and ClamAV checks, and [GitHub attestations](docs/SUPPLY-CHAIN.md) before publishing. The GitHub release includes the archives, evidence ZIP and checksums.
 
 - Run production webpack, Vite and esbuild bundles in Chromium, Firefox and WebKit. Tests cover lazy loading, worker replies, overlapping requests, failed WASM initialization and unavailable randomness.
 - Check all three benchmark providers against one another before measurement. CI records raw timings and bundle sizes without imposing hardware-specific performance thresholds.

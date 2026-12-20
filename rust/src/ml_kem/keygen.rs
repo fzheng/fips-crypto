@@ -63,6 +63,7 @@ pub fn ml_kem_keygen<const K: usize>(
 }
 
 /// Recover an existing version 1.0.0 key using the old untagged G(d).
+#[cfg(feature = "legacy")]
 pub(super) fn ml_kem_keygen_legacy<const K: usize>(
     seed: &[u8],
     params: &MlKemParams,
@@ -73,6 +74,7 @@ pub(super) fn ml_kem_keygen_legacy<const K: usize>(
 
 enum SeedMapping {
     Fips203,
+    #[cfg(feature = "legacy")]
     LegacyV1,
 }
 
@@ -112,6 +114,7 @@ fn k_pke_keygen<const K: usize>(
             tagged[32] = K as u8;
             g(tagged.as_ref())
         }
+        #[cfg(feature = "legacy")]
         SeedMapping::LegacyV1 => g(d),
     };
     let rho = &g_output[..32];
@@ -265,8 +268,11 @@ mod tests {
         let ek_rho = &keypair.ek[keypair.ek.len() - 32..];
         assert_eq!(ek_rho, rho, "Last 32 bytes of ek should be rho");
 
-        let legacy = ml_kem_keygen_legacy::<MLKEM768_K>(&seed, &ML_KEM_768).unwrap();
-        assert_eq!(&legacy.ek[legacy.ek.len() - 32..], &g(d)[..32]);
-        assert_ne!(legacy.ek, keypair.ek);
+        #[cfg(feature = "legacy")]
+        {
+            let legacy = ml_kem_keygen_legacy::<MLKEM768_K>(&seed, &ML_KEM_768).unwrap();
+            assert_eq!(&legacy.ek[legacy.ek.len() - 32..], &g(d)[..32]);
+            assert_ne!(legacy.ek, keypair.ek);
+        }
     }
 }

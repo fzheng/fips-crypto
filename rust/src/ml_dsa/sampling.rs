@@ -167,6 +167,7 @@ pub fn expand_s(
 }
 
 /// Recovery only. Version 1.0.0 skipped nibbles 5 through 14 for eta = 2.
+#[cfg(feature = "legacy")]
 pub(super) fn expand_s_legacy(sigma: &[u8; 64], l: usize, k: usize) -> (DsaPolyVec, DsaPolyVec) {
     expand_s_with(sigma, l, k, Sampler::LegacyEta2)
 }
@@ -175,6 +176,7 @@ pub(super) fn expand_s_legacy(sigma: &[u8; 64], l: usize, k: usize) -> (DsaPolyV
 enum Sampler {
     Eta2,
     Eta4,
+    #[cfg(feature = "legacy")]
     LegacyEta2,
 }
 
@@ -184,6 +186,7 @@ impl Sampler {
         match self {
             Self::Eta2 if b < 15 => Some(2 - i32::from(b % 5)),
             Self::Eta4 if b < 9 => Some(4 - i32::from(b)),
+            #[cfg(feature = "legacy")]
             Self::LegacyEta2 if b < 5 => Some(2 - i32::from(b)),
             _ => None,
         }
@@ -521,6 +524,7 @@ mod tests {
         for b in 0u8..16 {
             assert_eq!(Sampler::Eta2.coefficient(b), eta2.get(b as usize).copied());
             assert_eq!(Sampler::Eta4.coefficient(b), eta4.get(b as usize).copied());
+            #[cfg(feature = "legacy")]
             assert_eq!(Sampler::LegacyEta2.coefficient(b), eta2[..5].get(b as usize).copied());
         }
     }

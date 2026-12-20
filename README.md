@@ -6,16 +6,17 @@
 [![CI](https://github.com/fzheng/fips-crypto/actions/workflows/ci.yml/badge.svg)](https://github.com/fzheng/fips-crypto/actions/workflows/ci.yml)
 [![license](https://img.shields.io/npm/l/fips-crypto.svg)](https://github.com/fzheng/fips-crypto/blob/main/LICENSE)
 
-[Quick start](#quick-start) · [Plan a migration](#plan-a-post-quantum-migration) · [Node.js interoperability](#exchange-keys-and-signatures-with-nodejs) · [Bitcoin experiments](#bitcoin-post-quantum-research) · [Benchmarks](#performance-and-bundle-size) · [Workers](#sign-in-a-worker) · [Test results](#validation-and-testing) · [API](#api)
+[Quick start](#quick-start) · [Government assurance](docs/GOVERNMENT.md) · [Plan a migration](#plan-a-post-quantum-migration) · [Node.js interoperability](#exchange-keys-and-signatures-with-nodejs) · [Bitcoin experiments](#bitcoin-post-quantum-research) · [Providers](#choose-a-cryptographic-provider) · [Benchmarks](#performance-and-bundle-size) · [Workers](#sign-in-a-worker) · [Test results](#validation-and-testing) · [API](#api)
 
 - **Migrating an application?** [Check signature sizes](#will-the-signature-fit-in-a-4-kib-field), [plan a hybrid rollout](docs/MIGRATION.md#hybrid-migration) or [try ML-KEM](#establish-a-shared-secret). We [tested all 18 ML-KEM, ML-DSA and SLH-DSA parameter sets against OpenSSL](docs/INTEROPERABILITY.md#local-results-for-210).
+- **Evaluating software for an agency?** Use the [Government Security Assurance Center](docs/GOVERNMENT.md) to verify the release, inspect software and cryptography inventories and pilot a [standards-only build](docs/STANDARDS-BUILD.md).
 - **Building Bitcoin tooling?** [Run the offline demo](#bitcoin-post-quantum-research) to verify SHRINCS signatures and P2MR proofs with `fips-crypto/bitcoin`.
 
 > **FIPS scope** — The standard API implements [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final), [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final) and [FIPS 205](https://csrc.nist.gov/pubs/fips/205/final) algorithms. This package has no [FIPS 140-2 or 140-3 module validation](https://csrc.nist.gov/projects/cryptographic-module-validation-program). Where validation is required, use it for evaluation only.
 
 ## Quick start
 
-Use `fips-crypto` when Node.js and browser code need the same byte-level API. The package includes prebuilt WebAssembly compiled from Rust, TypeScript declarations and **zero runtime npm dependencies**. For a Node-only application with keys already managed by OpenSSL, check [native crypto support](https://nodejs.org/api/crypto.html) first. Keeping private keys in their existing provider can simplify deployment.
+Use `fips-crypto` when Node.js and browser code need the same byte-level API. The package includes prebuilt WebAssembly compiled from Rust, TypeScript declarations and **zero runtime npm dependencies**. See the [Rust and build dependencies](docs/DEPENDENCIES.md). For a Node-only application with keys already managed by OpenSSL, check [native crypto support](https://nodejs.org/api/crypto.html) first. Keeping private keys in their existing provider can simplify deployment.
 
 Version 2.1.0 includes [webpack, Vite and esbuild recipes](docs/BROWSERS.md), signing workers for both runtimes and [comparisons with Noble and native Node.js](docs/PERFORMANCE.md). Existing 2.x keys and imports still work. Browser users should review the [asset migration notes](docs/MIGRATION.md#upgrading-a-browser-build).
 
@@ -137,7 +138,7 @@ The standard API expects raw `Uint8Array` values. For example, parse an ML-DSA-6
 
 ## Bitcoin post-quantum research
 
-Test a hash-based signature and a Pay-to-Merkle-Root (P2MR) script commitment in Node.js 20+. The `fips-crypto/bitcoin` module targets specific draft revisions for offline research.
+Test a hash-based signature and a Pay-to-Merkle-Root (P2MR) script commitment in Node.js 20+. The full npm package includes `fips-crypto/bitcoin` for offline research with specific draft revisions. The standards-only archive omits these APIs.
 
 > **Use disposable keys only. Never use wallet keys or send bitcoin to these outputs.** These experiments provide no protection for live funds.
 
@@ -157,6 +158,24 @@ The [`shrincs` API](docs/BITCOIN.md#shrincs-api) signs statelessly and verifies 
 
 See the [Bitcoin API, draft revisions and Waystone proposal](docs/BITCOIN.md) for scope and limitations. Working with [libbitcoinpqc](https://github.com/cryptoquick/libbitcoinpqc/tree/616eb293205cd7e3c401e1710114a10dbd9d00b0/tests/vectors)? The standard API has cross-implementation tests for its ML-DSA-44 and SLH-DSA-SHA2-128s vectors.
 
+## Choose a cryptographic provider
+
+Use the existing byte APIs for portable Rust/WASM. When your deployment requires explicit key custody or an algorithm allowlist, use a provider client. A client stays with the selected backend. Unsupported operations fail without switching providers.
+
+| Need | Choose |
+| --- | --- |
+| Node.js and browsers | `wasmProvider` from `fips-crypto/providers` |
+| Node.js 26+ with OpenSSL support | `nodeProvider` from `fips-crypto/node` |
+| Keys held by an HSM or KMS | Supply a [trusted adapter](docs/PROVIDERS.md#connect-an-existing-signing-service) for your service |
+
+Run the [provider example](examples/providers.mjs) on Node.js 26+ to check WASM and native signatures and exchange an ML-KEM-768 secret. Private key handles belong to one client. Release them with `await client.destroy(privateKey)` after pending operations finish.
+
+```bash
+node ./node_modules/fips-crypto/examples/providers.mjs
+```
+
+[Pin allowed algorithms](docs/PROVIDERS.md#start-with-an-explicit-policy) · [Check the validation boundary](docs/STANDARDS-COMPLIANCE.md)
+
 ## Performance and bundle size
 
 How much work does a request do, and what must a browser download? The answers differ by algorithm. These are warmed calls on one Apple M2 Max with Node.js 26.15.1 and OpenSSL 4.1.1. Values are median microseconds per operation. Lower is faster.
@@ -168,7 +187,7 @@ How much work does a request do, and what must a browser download? The answers d
 | ML-DSA-65 verify | 136.5 | 183.5 | 94.4 |
 | SLH-DSA-SHA2-128f sign | 47,050.4 | 23,211.1 | 4,096.2 |
 
-For ML-KEM-768 via `/auto`, the complete webpack production build fell from **90,415 to 78,007 bytes gzipped** since 2.0.2, including lazy JS and WASM. The corresponding Noble import used 8,980 bytes. Choose according to your runtime, operations and download budget. See [all nine operations, seven entry points and reproduction commands](docs/PERFORMANCE.md).
+For ML-KEM-768 via `/auto`, the complete webpack production build fell from **90,415 to 77,982 bytes gzipped** since 2.0.2, including lazy JS and WASM. The [standards-only build](docs/STANDARDS-BUILD.md) used 71,761 bytes and the corresponding Noble import used 8,980 bytes. Choose according to your runtime, operations and download budget. See [all nine operations, both package profiles and reproduction commands](docs/PERFORMANCE.md).
 
 ## Sign in a worker
 
@@ -187,7 +206,7 @@ The [internal 2.0.0 security review](https://github.com/fzheng/fips-crypto/blob/
 | Evaluation question | [Local results for 2.1.0](docs/INTEROPERABILITY.md#local-results-for-210) |
 | --- | --- |
 | Do other implementations agree? | Two-way checks with Node.js 26 and OpenSSL 4.1.1 across all 18 standard parameter sets, plus 162 [NIST ACVP](https://github.com/usnistgov/ACVP-Server/tree/c719d09ba78c58c8a2083f0967c23fafb2e088bc/gen-val/json-files) key generation cases. |
-| Does the installed package work in browsers? | Playwright ran 381 checks for each combination of webpack, Vite or esbuild with Chromium, Firefox or WebKit. The checks include worker signing, corrupt WASM and unavailable randomness. |
+| Does the installed package work in browsers? | Each of nine browser and bundler combinations passed 383 checks for the full package and 361 for the standards-only build. These include provider and worker signing, corrupt WASM and unavailable randomness. |
 | Can I compare Bitcoin results? | [Pinned test fixtures](https://github.com/fzheng/fips-crypto/blob/v2.0.0/CONTRIBUTING.md#independent-fixtures) cover the Python SHRINCS implementation, BIP 360 examples and libbitcoinpqc signatures. |
 
 [Reproduce the tests](CONTRIBUTING.md#browser-and-release-checks) · [Read the release notes](https://github.com/fzheng/fips-crypto/releases) · [Verify your installation](#supply-chain-integrity)
@@ -203,6 +222,8 @@ The [internal 2.0.0 security review](https://github.com/fzheng/fips-crypto/blob/
 | `fips-crypto/ml-kem` | Call `await initMlKem()` for key encapsulation. |
 | `fips-crypto/ml-dsa` | Call `await initMlDsa()` for lattice-based signatures. |
 | `fips-crypto/slh-dsa` | Call `await initSlhDsa()` for hash-based signatures. |
+| `fips-crypto/providers` | [Create a client](docs/PROVIDERS.md) with WASM or your own adapter and a required algorithm allowlist. |
+| `fips-crypto/node` | Native Node.js 26+ provider for that client. |
 | `fips-crypto/bitcoin` | On-demand `shrincs` and `p2mr` for [offline experiments](docs/BITCOIN.md). |
 | `fips-crypto/legacy` | On-demand `recoverV1KeyPair` for [affected 1.0.0 seeds](docs/MIGRATION.md) only. |
 
@@ -297,6 +318,10 @@ The standard API is the first maintenance priority. Across 2.x minor and patch r
 Read the [security model](docs/SECURITY-MODEL.md) and [report vulnerabilities privately](SECURITY.md#reporting-a-vulnerability). The [response targets](SECURITY.md#response-timeline) are 48 hours for acknowledgment and seven days for an initial assessment.
 
 ### Supply chain integrity
+
+Start with the [Government Security Assurance Center](docs/GOVERNMENT.md). The 2.1.0 release workflow attaches a [security evidence ZIP](docs/SECURITY-ASSURANCE.md) with a PDF summary, dependency and cryptography inventories, test results, scanner reports and digests for both packages. [Authenticate the release artifacts](docs/SUPPLY-CHAIN.md#verify-a-release) and [compare a clean rebuild](docs/REPRODUCIBLE-BUILDS.md) before installation.
+
+For the full package installed from npm, also run these checks from your application.
 
 ```bash
 npm audit signatures

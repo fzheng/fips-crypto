@@ -29,24 +29,34 @@ Native Node.js had the lowest median in each row on this machine. Among the two 
 
 ## Browser bundle sizes
 
-Each row is a separate production build using webpack 5.114.0 and an ES2022 target. Both providers use numeric module and chunk IDs assigned in build order to keep temporary paths from changing the results. The entry exports the named algorithm and initializer where necessary. The totals include every emitted JS chunk and WASM file, including lazy chunks. Gzip uses level 9 on each file separately. The last column repeats the same build against the published 2.0.2 archive. All sizes are **bytes**.
+Each row uses the full npm package or Noble in a separate production build using webpack 5.114.0 and an ES2022 target. Both providers use numeric module and chunk IDs assigned in build order to keep temporary paths from changing the results. The entry exports the named algorithm and initializer where necessary. The totals include every emitted JS chunk and WASM file, including lazy chunks. Gzip uses level 9 on each file separately. The last column repeats the same build against the published 2.0.2 archive. All sizes are **bytes**.
 
 | Import | Exports retained | JS | WASM | Total | Gzip | 2.0.2 gzip |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| `fips-crypto` | `init, ml_kem768` | 26,073 | 263,100 | 289,173 | 77,879 | 89,728 |
-| `fips-crypto/auto` | `ml_kem768` | 26,423 | 263,100 | 289,523 | 78,007 | 90,415 |
-| `fips-crypto/ml-kem` | `initMlKem, ml_kem768` | 25,615 | 263,100 | 288,715 | 77,813 | 88,854 |
-| `fips-crypto/ml-dsa` | `initMlDsa, ml_dsa65` | 25,449 | 263,100 | 288,549 | 77,753 | 88,792 |
-| `fips-crypto/slh-dsa` | `initSlhDsa, slh_dsa_sha2_128f` | 25,626 | 263,100 | 288,726 | 77,841 | 89,155 |
-| `fips-crypto/bitcoin` | `shrincs, p2mr` | 27,711 | 263,100 | 290,811 | 78,730 | 89,770 |
-| `fips-crypto/legacy` | `recoverV1KeyPair` | 24,585 | 263,100 | 287,685 | 77,515 | 88,561 |
+| `fips-crypto` | `init, ml_kem768` | 26,073 | 263,036 | 289,109 | 77,854 | 89,728 |
+| `fips-crypto/auto` | `ml_kem768` | 26,423 | 263,036 | 289,459 | 77,982 | 90,415 |
+| `fips-crypto/ml-kem` | `initMlKem, ml_kem768` | 25,615 | 263,036 | 288,651 | 77,788 | 88,854 |
+| `fips-crypto/ml-dsa` | `initMlDsa, ml_dsa65` | 25,449 | 263,036 | 288,485 | 77,728 | 88,792 |
+| `fips-crypto/slh-dsa` | `initSlhDsa, slh_dsa_sha2_128f` | 25,626 | 263,036 | 288,662 | 77,816 | 89,155 |
+| `fips-crypto/bitcoin` | `shrincs, p2mr` | 27,711 | 263,036 | 290,747 | 78,705 | 89,770 |
+| `fips-crypto/legacy` | `recoverV1KeyPair` | 24,585 | 263,036 | 287,621 | 77,490 | 88,561 |
 | `@noble/post-quantum/ml-kem.js` | `ml_kem768` | 26,385 | 0 | 26,385 | 8,980 | — |
 | `@noble/post-quantum/ml-dsa.js` | `ml_dsa65` | 26,672 | 0 | 26,672 | 9,516 | — |
 | `@noble/post-quantum/slh-dsa.js` | `slh_dsa_sha2_128f` | 26,107 | 0 | 26,107 | 9,497 | — |
 
-The ML-KEM-768 auto example fell from 373,869 to 289,523 bytes before compression and from 90,415 to 78,007 bytes with gzip. Build flags, compiler versions and embedded source paths may change the exact byte counts. The JS wrappers can drop unused algorithms. All cryptographic families still use one shared WASM asset. Do not add separate rows to estimate an application that imports multiple families. Reading metadata avoids a WASM request, and the [P2MR helpers](BITCOIN.md#p2mr-api) use Web Crypto.
+The ML-KEM-768 auto example fell from 373,869 to 289,459 bytes before compression and from 90,415 to 77,982 bytes with gzip. Build flags, compiler versions and embedded source paths may change the exact byte counts. The JS wrappers can drop unused algorithms. All cryptographic families still use one shared WASM asset. Do not add separate rows to estimate an application that imports multiple families. Reading metadata avoids a WASM request, and the [P2MR helpers](BITCOIN.md#p2mr-api) use Web Crypto.
 
 The package also stores one copy of WASM for both Node.js and browsers. This reduces installation size separately from the browser savings. Node.js native crypto has no corresponding browser bundle. Actual transfer depends on bundler settings, caching and server compression.
+
+### Full and standards-only builds
+
+Both distributions include the [WASM provider client](PROVIDERS.md). Its allowlist can select any of the 18 algorithms at runtime, so this import retains more JavaScript than a single algorithm. The timing table above uses the direct byte API. It does not measure the provider client or an external signing device.
+
+| Webpack output | Full | [Standards-only](STANDARDS-BUILD.md) |
+| --- | ---: | ---: |
+| WASM bytes before compression | 263,036 | 244,004 |
+| `ml_kem768` from `/auto`, gzip bytes including WASM | 77,982 | 71,761 |
+| `createClient, wasmProvider` from `/providers`, gzip bytes including WASM | 80,191 | 73,970 |
 
 ## Reproduce the comparison
 
@@ -57,6 +67,8 @@ npm run bench:compare
 npm run bench:bundle
 npm run --silent bench:compare -- --json > benchmarks/results/compare.json
 npm run --silent bench:bundle -- --json > benchmarks/results/bundle.json
+npm run build:standards -- ./tmp
+npm run bench:bundle -- ./tmp/fips-crypto-standards-2.1.0.tgz
 ```
 
 The full samples, batch counts, package versions and bundle measurements for these tables are in `benchmarks/reports/2.1.0/` in the source repository. Use `npm run bench:compare -- --smoke` for the same functional checks and one call per case without a performance threshold. For the broader parameter-set and Bitcoin microbenchmarks, run `npm run bench -- --run`.

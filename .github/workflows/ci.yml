@@ -39,6 +39,13 @@ jobs:
       - name: Run Rust tests
         run: cargo test --locked
 
+      - name: Check standards-only Rust and run Clippy
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          rustup component add clippy
+          cargo clippy --locked --all-targets
+          cargo test --locked --no-default-features
+
   js-tests:
     name: JS Tests (node ${{ matrix.node-version }}, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -81,29 +88,28 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
-      - name: Build WASM + TypeScript
-        run: npm run build
+      - name: Build and run JS tests with coverage
+        if: matrix.os != 'ubuntu-latest' || matrix.node-version != 26
+        run: |
+          npm run build
+          npm run test:coverage
 
-      - name: Run JS tests with coverage
-        run: npm run test:coverage
-
-      - name: Test packed installation, bundlers and workers
+      - name: Rebuild both packages and exercise the evidence workflow
         if: matrix.os == 'ubuntu-latest' && matrix.node-version == 26
         run: |
-          npm run lint
-          npm run verify:integrity
-          npm run test:interop
           node_modules/.bin/playwright install --with-deps --only-shell chromium firefox webkit
-          mv "$(npm pack --ignore-scripts --silent)" release.tgz
-          npm run test:pack -- ./release.tgz
-          npm run test:browser -- ./release.tgz
+          sudo apt-get update
+          sudo apt-get install -y python3-reportlab
+          /usr/bin/python3 -B scripts/security/evidence.py --rebuild
 
       - name: Compare Node.js implementations and browser bundles
         if: matrix.os == 'ubuntu-latest' && matrix.node-version == 26
         run: |
           mkdir -p benchmarks/results
+          version=$(node -p 'require("./package.json").version')
           npm run --silent bench:compare -- --json > benchmarks/results/compare.json
-          npm run --silent bench:bundle -- --json ./release.tgz > benchmarks/results/bundle.json
+          npm run --silent bench:bundle -- --json "./security-evidence/fips-crypto-$version.tgz" > benchmarks/results/bundle.json
+          npm run --silent bench:bundle -- --json "./security-evidence/fips-crypto-standards-$version.tgz" > benchmarks/results/standards.json
 
       - name: Upload comparison samples
         if: matrix.os == 'ubuntu-latest' && matrix.node-version == 26
@@ -113,6 +119,8 @@ jobs:
           path: |
             benchmarks/results/compare.json
             benchmarks/results/bundle.json
+            benchmarks/results/standards.json
+            security-evidence/
           if-no-files-found: error
 
       - name: Run benchmarks

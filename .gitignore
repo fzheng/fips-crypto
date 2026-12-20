@@ -76,6 +76,8 @@ pnpm-lock.yaml
 
 # npm pack output
 *.tgz
+security-evidence/
+__pycache__/
 
 # Optional npm cache directory
 .npm

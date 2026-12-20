@@ -122,7 +122,7 @@ export interface MlKemAlgorithm {
    * Generate a key pair with fresh randomness by omitting the seed.
    *
    * @param seed - 64 bytes for deterministic tests or restoring a trusted seed backup.
-   * @remarks To restore 1.0.0 seeds, use recoverV1KeyPair from fips-crypto/legacy.
+   * @remarks For 1.0.0 seeds, follow the migration guide using the full distribution.
    * @returns Raw public and expanded secret keys.
    * @throws {FipsCryptoError} If WASM is uninitialized or the seed length is invalid.
    */
@@ -203,7 +203,7 @@ export interface MlDsaAlgorithm {
    * Generate a key pair with fresh randomness by omitting the seed.
    *
    * @param seed - 32 bytes for deterministic tests or restoring a trusted seed backup.
-   * @remarks To recover 1.0.0 ML-DSA-44 or ML-DSA-87 seeds, use fips-crypto/legacy.
+   * @remarks For 1.0.0 ML-DSA-44 or ML-DSA-87 seeds, follow the migration guide using the full distribution.
    * @returns Raw public and expanded secret keys.
    */
   keygen(seed?: Uint8Array): Promise<MlDsaKeyPair>;
@@ -400,7 +400,7 @@ export const ErrorCodes = {
   WASM_NOT_INITIALIZED: 'WASM_NOT_INITIALIZED',
   /** Key has wrong length for the algorithm */
   INVALID_KEY_LENGTH: 'INVALID_KEY_LENGTH',
-  /** ML-KEM key encoding or embedded hash check failed, or SHRINCS rejected a signing key. */
+  /** A key check failed, such as ML-KEM encoding or embedded hash validation. */
   INVALID_KEY: 'INVALID_KEY',
   /** Ciphertext has wrong length for the algorithm */
   INVALID_CIPHERTEXT_LENGTH: 'INVALID_CIPHERTEXT_LENGTH',

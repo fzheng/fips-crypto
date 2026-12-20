@@ -80,6 +80,7 @@ pub fn ml_kem_512_keygen(seed: Option<Vec<u8>>) -> Result<JsValue, JsError> {
 }
 
 /// Recover an existing ML-KEM-512 key pair from a version 1.0.0 seed.
+#[cfg(feature = "legacy")]
 #[wasm_bindgen(js_name = mlKem512KeyGenLegacy)]
 pub fn ml_kem_512_keygen_legacy(seed: Vec<u8>) -> Result<JsValue, JsError> {
     let seed = Zeroizing::new(seed);
@@ -152,6 +153,7 @@ pub fn ml_kem_768_keygen(seed: Option<Vec<u8>>) -> Result<JsValue, JsError> {
 }
 
 /// Recover an existing ML-KEM-768 key pair from a version 1.0.0 seed.
+#[cfg(feature = "legacy")]
 #[wasm_bindgen(js_name = mlKem768KeyGenLegacy)]
 pub fn ml_kem_768_keygen_legacy(seed: Vec<u8>) -> Result<JsValue, JsError> {
     let seed = Zeroizing::new(seed);
@@ -224,6 +226,7 @@ pub fn ml_kem_1024_keygen(seed: Option<Vec<u8>>) -> Result<JsValue, JsError> {
 }
 
 /// Recover an existing ML-KEM-1024 key pair from a version 1.0.0 seed.
+#[cfg(feature = "legacy")]
 #[wasm_bindgen(js_name = mlKem1024KeyGenLegacy)]
 pub fn ml_kem_1024_keygen_legacy(seed: Vec<u8>) -> Result<JsValue, JsError> {
     let seed = Zeroizing::new(seed);

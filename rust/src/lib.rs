@@ -61,6 +61,7 @@ pub mod ml_dsa;
 pub mod slh_dsa;
 
 /// Experimental draft BIP 363. No Bitcoin consensus or wallet support.
+#[cfg(feature = "bitcoin")]
 pub mod shrincs;
 
 // =============================================================================

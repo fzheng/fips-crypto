@@ -59,6 +59,7 @@ pub fn ml_dsa_44_keygen(seed: Option<Vec<u8>>) -> Result<JsValue, JsError> {
 }
 
 /// Recover an existing ML-DSA-44 key pair from a version 1.0.0 seed.
+#[cfg(feature = "legacy")]
 #[wasm_bindgen(js_name = mlDsa44KeyGenLegacy)]
 pub fn ml_dsa_44_keygen_legacy(seed: Vec<u8>) -> Result<JsValue, JsError> {
     let seed = Zeroizing::new(seed);
@@ -148,6 +149,7 @@ pub fn ml_dsa_87_keygen(seed: Option<Vec<u8>>) -> Result<JsValue, JsError> {
 }
 
 /// Recover an existing ML-DSA-87 key pair from a version 1.0.0 seed.
+#[cfg(feature = "legacy")]
 #[wasm_bindgen(js_name = mlDsa87KeyGenLegacy)]
 pub fn ml_dsa_87_keygen_legacy(seed: Vec<u8>) -> Result<JsValue, JsError> {
     let seed = Zeroizing::new(seed);

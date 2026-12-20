@@ -15,10 +15,14 @@ const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'fips-crypto-pack-smoke-'
 try {
   const projectDir = installPackage(tempRoot, process.argv[2]);
   const installedDir = path.join(projectDir, 'node_modules', 'fips-crypto');
-  const nativeExamples = ['examples/node-ml-dsa.mjs', 'examples/node-ml-kem.mjs'];
+  const nativeExamples = ['examples/node-ml-dsa.mjs', 'examples/node-ml-kem.mjs', 'examples/providers.mjs'];
   const bitcoinExample = 'examples/bitcoin-proposals.mjs';
   const nodeWorker = 'examples/node-worker.mjs';
   for (const file of [
+    'docs/GOVERNMENT.md', 'docs/SECURITY-ASSURANCE.md', 'docs/STANDARDS-COMPLIANCE.md',
+    'docs/SUPPLY-CHAIN.md', 'docs/REPRODUCIBLE-BUILDS.md', 'docs/THREAT-MODEL.md',
+    'docs/SECURITY-AUDITS.md', 'docs/VULNERABILITY-MANAGEMENT.md', 'docs/DEPENDENCIES.md',
+    'docs/STANDARDS-BUILD.md', 'docs/PROVIDERS.md',
     'docs/BITCOIN.md', 'docs/INTEROPERABILITY.md', 'docs/MIGRATION.md', 'docs/SECURITY-MODEL.md',
     'docs/SECURITY-REVIEW.md', 'SECURITY.md', 'CHANGELOG.md', 'CONTRIBUTING.md',
     'docs/PERFORMANCE.md', 'docs/BROWSERS.md', 'examples/worker-shared.mjs',
@@ -26,6 +30,27 @@ try {
     bitcoinExample, ...nativeExamples,
   ]) {
     if (!fs.existsSync(path.join(installedDir, file))) throw new Error(`Missing packed file: ${file}`);
+  }
+
+  // Verify the published reader journeys, including links inside the guides.
+  const read = file => fs.readFileSync(path.join(installedDir, file), 'utf8');
+  const readme = read('README.md');
+  const intro = readme.split('\n## ')[0];
+  if (!intro.includes('(docs/GOVERNMENT.md)') || !intro.includes('(#bitcoin-post-quantum-research)') ||
+      !readme.includes('## Bitcoin post-quantum research')) throw new Error('Missing README navigation');
+  const guides = fs.readdirSync(path.join(installedDir, 'docs')).map(file => path.join('docs', file));
+  for (const file of ['README.md', 'SECURITY.md', 'CONTRIBUTING.md', 'CHANGELOG.md', ...guides]) {
+    for (const [, link] of read(file).matchAll(/\]\(([^)\s]+)\)/g)) {
+      if (/^https?:/.test(link)) continue;
+      const [relative, fragment] = link.split('#');
+      const target = relative ? path.join(path.dirname(file), relative) : file;
+      if (!fs.existsSync(path.join(installedDir, target))) throw new Error(`Broken link in ${file}: ${link}`);
+      if (fragment) {
+        const headings = Array.from(read(target).matchAll(/^#+ (.+)$/gm),
+          m => m[1].toLowerCase().replace(/[^a-z0-9 -]/g, '').replaceAll(' ', '-'));
+        if (!headings.includes(fragment)) throw new Error(`Missing heading in ${file}: ${link}`);
+      }
+    }
   }
 
   // Execute the installed examples as a consumer would. Native raw keys require Node 26+.
@@ -39,6 +64,11 @@ try {
   if (Number(process.versions.node.split('.')[0]) >= 26) {
     for (const file of nativeExamples) {
       run(NODE_BIN, [path.join(installedDir, file)], projectDir);
+    }
+    if (process.argv.includes('--interop')) {
+      const check = path.join(projectDir, 'test-interop.mjs');
+      fs.copyFileSync(path.join(__dirname, 'test-interop.mjs'), check);
+      console.log(run(NODE_BIN, [check], projectDir));
     }
   }
 
@@ -98,6 +128,10 @@ try {
     runNode(`
       (async () => {
         const assert = require('node:assert/strict');
+        const { createClient, wasmProvider } = ${load}('fips-crypto/providers');
+        const { nodeProvider } = ${load}('fips-crypto/node');
+        assert.equal(typeof createClient, 'function');
+        assert.ok(wasmProvider && nodeProvider);
         const { shrincs, p2mr } = ${load}('fips-crypto/bitcoin');
         const { recoverV1KeyPair } = ${load}('fips-crypto/legacy');
         const msg = Uint8Array.of(0x6a);
@@ -117,6 +151,9 @@ try {
   }
 
   fs.writeFileSync(path.join(projectDir, 'consumer.mts'), `
+    import { createClient } from 'fips-crypto/providers';
+    import { nodeProvider } from 'fips-crypto/node';
+    createClient(nodeProvider, ['ML-DSA-65']);
     import { init } from 'fips-crypto';
     import { ml_kem768 } from 'fips-crypto/auto';
     import { ml_dsa65 } from 'fips-crypto/ml-dsa';

@@ -2,7 +2,9 @@
 
 > **Compliance scope** — The standard API implements FIPS 203 (ML-KEM), FIPS 204 (ML-DSA) and FIPS 205 (SLH-DSA). The package has no FIPS 140-2 or 140-3 module validation. Where validation is required, restrict use to evaluation.
 
-The standard algorithms, the [experimental Bitcoin module](BITCOIN.md) and [v1 seed recovery](MIGRATION.md#upgrading-from-100-to-200) have separate interfaces. Only the first group targets NIST FIPS algorithms. All use the same WASM artifact except P2MR hashing, which uses Web Crypto.
+The standard algorithms, the [experimental Bitcoin module](BITCOIN.md) and [v1 seed recovery](MIGRATION.md#upgrading-from-100-to-200) have separate interfaces. Only the first group targets NIST FIPS algorithms. In the full npm distribution these byte APIs share one WASM artifact except P2MR hashing, which uses Web Crypto. The [standards-only build](STANDARDS-BUILD.md) omits the Bitcoin and recovery implementations entirely.
+
+The optional [provider API](PROVIDERS.md) pins one backend and a set of permitted standard algorithms. Opaque handles prevent accidental key interchange across clients. A trusted adapter can still access its underlying keys. Node and external providers have their own error handling, randomness, memory and validation boundaries. The implementation details below concern the Rust/WASM backend. Review the [deployment threat model](THREAT-MODEL.md) and [assurance evidence](GOVERNMENT.md) for each environment.
 
 See the [2.0.0 review](SECURITY-REVIEW.md) for verified fixes, test scope and open questions.
 

@@ -1,5 +1,7 @@
 # Security Policy
 
+For acquisition or deployment review, use the [Government Security Assurance Center](docs/GOVERNMENT.md), [standards mapping](docs/STANDARDS-COMPLIANCE.md) and [audit record](docs/SECURITY-AUDITS.md). Neither build has FIPS 140 validation. An adapter for a validated device does not extend the device's validation to this package.
+
 ## Supported Versions
 
 | Version | Supported |
@@ -53,7 +55,12 @@ If you discover a security vulnerability in fips-crypto, please report it respon
   - High: 7 days
   - Medium/Low: Next release cycle
 
+See [vulnerability management](docs/VULNERABILITY-MANAGEMENT.md) for containment, artifact comparison and follow-up.
+
 ### Scope
+
+- Provider allowlist violations, private-handle lifetime errors or unintended backend changes
+- Inclusion of excluded code in a standards-only build, incomplete evidence or mismatched release assets
 
 The following are considered in-scope for security reports:
 
@@ -70,7 +77,7 @@ The following are considered in-scope for security reports:
 
 ## Supply Chain Verification
 
-Every published release includes SHA-256 checksums for all WASM and JS binding files. Verify package integrity after installation:
+[Authenticate release assets](docs/SUPPLY-CHAIN.md) before installation. Starting with the 2.1.0 workflow, the full npm package and the [standards-only archive](docs/STANDARDS-BUILD.md) have separate digests and [inventories](docs/DEPENDENCIES.md). The following check covers only the WASM and JS bindings after installation.
 
 ```bash
 node ./node_modules/fips-crypto/dist/verify-integrity.cjs

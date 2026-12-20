@@ -47,7 +47,7 @@
  *
  * - This entry point targets FIPS 203, 204 and 205. The package has no FIPS 140 validation.
  * - Use a protocol implementation for TLS, hybrid key exchange and composite signatures.
- * - Draft BIP primitives and v1 seed recovery have separate entry points.
+ * - Only the full distribution includes experimental and recovery entry points.
  * - Rust keypair structs are zeroized on drop. JS copies remain caller-owned.
  * - ML-KEM implements implicit rejection for CCA security
  *

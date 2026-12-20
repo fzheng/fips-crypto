@@ -72,17 +72,27 @@
       },
       "import": "./dist/esm/legacy.js",
       "require": "./dist/cjs/legacy.js"
+    },
+    "./providers": {
+      "types": "./dist/types/providers.d.ts",
+      "node": {
+        "import": "./dist/node-esm/providers.js",
+        "require": "./dist/cjs/providers.js"
+      },
+      "import": "./dist/esm/providers.js",
+      "require": "./dist/cjs/providers.js"
+    },
+    "./node": {
+      "types": "./dist/types/node.d.ts",
+      "node": {
+        "import": "./dist/node-esm/node.js",
+        "require": "./dist/cjs/node.js"
+      }
     }
   },
   "files": [
     "dist",
-    "docs/BITCOIN.md",
-    "docs/BROWSERS.md",
-    "docs/INTEROPERABILITY.md",
-    "docs/MIGRATION.md",
-    "docs/PERFORMANCE.md",
-    "docs/SECURITY-MODEL.md",
-    "docs/SECURITY-REVIEW.md",
+    "docs/*.md",
     "SECURITY.md",
     "CHANGELOG.md",
     "examples/*.mjs",
@@ -105,7 +115,12 @@
     "bench:compare": "node benchmarks/compare.mjs",
     "bench:bundle": "node benchmarks/bundle.mjs",
     "lint": "eslint src tests --ext .ts",
-    "clean": "shx rm -rf dist pkg pkg-node"
+    "clean": "shx rm -rf dist pkg pkg-node",
+    "build:standards": "node scripts/build-standards.mjs",
+    "test:standards": "node scripts/test-standards.mjs",
+    "test:security": "node --test scripts/security/*.test.mjs && python3 -B -m unittest discover -s scripts/security",
+    "security:evidence": "python3 -B scripts/security/evidence.py",
+    "security:verify": "python3 -B scripts/security/verify.py"
   },
   "repository": {
     "type": "git",

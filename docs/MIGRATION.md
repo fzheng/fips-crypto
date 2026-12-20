@@ -4,6 +4,13 @@
 
 **Restoring 1.0.0 keys?** Check the [seed compatibility table](#upgrading-from-100-to-200) before generating anything.
 
+## Choosing a distribution and provider in 2.1.0
+
+- Keep the full npm package if you need [Bitcoin research](BITCOIN.md) or a historical key recovery operation. Importing only a standard subpath still includes the full WASM file.
+- If policy excludes the optional implementations, [verify and install the standards-only tarball](STANDARDS-BUILD.md). Both distributions have the same package name and version. Check the lockfile source, integrity string and deployed asset hashes. Never mix files from the two builds.
+- The existing standard APIs still work. To keep keys in an existing service, test the [provider interface](PROVIDERS.md) with disposable keys, pin the allowed algorithms and confirm your service's context and key policies. This API cannot move existing secrets into a new provider automatically.
+- Record the [release evidence](GOVERNMENT.md) and your own interoperability, failure and rollback tests before replacing an existing component.
+
 ## Upgrading a browser build
 
 1. Rebuild the application and worker entry points with a modern ES module target. The dynamically loaded web binding uses top-level `await`. Reading `.params` still works before loading WASM.

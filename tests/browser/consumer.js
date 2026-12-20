@@ -1,11 +1,11 @@
 // Run in real browser engines against each bundler's production output.
 import * as fips from 'fips-crypto';
 import { ml_kem768, ml_dsa65, slh_dsa_sha2_128f } from 'fips-crypto/auto';
-import { shrincs, p2mr } from 'fips-crypto/bitcoin';
-import { recoverV1KeyPair } from 'fips-crypto/legacy';
+import { createClient, wasmProvider } from 'fips-crypto/providers';
+import * as extra from './profile.js';
 import { runWorkerExample } from './browser-worker.mjs';
 import nist from './nist-keygen.json';
-import vectors from './shrincs-vectors.json';
+const { shrincs, p2mr, recoverV1KeyPair, vectors } = extra.profile;
 
 let checks = 0;
 function assert(value, label) {
@@ -42,7 +42,7 @@ async function run() {
   }
   if (location.search === '?bad-wasm') {
     await rejects(fips.init(), 'WASM_NOT_INITIALIZED');
-    await rejects(shrincs.keygen(), 'WASM_NOT_INITIALIZED');
+    if (shrincs) await rejects(shrincs.keygen(), 'WASM_NOT_INITIALIZED');
     await rejects(ml_kem768.keygen(), 'WASM_NOT_INITIALIZED');
     const failure = await runWorkerExample().catch(error => error);
     assert(failure.message === 'Signing failed in the worker', 'Worker accepted invalid WASM');
@@ -56,6 +56,7 @@ async function run() {
     } });
     await fips.init();
     for (const [alg, size] of [[ml_kem768, 64], [ml_dsa65, 32], [slh_dsa_sha2_128f, 48], [shrincs, 48]]) {
+      if (!alg) continue;
       const before = calls;
       await rejects(alg.keygen());
       assert(calls > before, alg.params.name + ' keygen did not request entropy');
@@ -71,7 +72,7 @@ async function run() {
 
   await rejects(fips.ml_kem768.keygen(), 'WASM_NOT_INITIALIZED');
   const [kem] = await Promise.all([ml_kem768.keygen(), fips.init(), fips.init()]);
-  assert(nist.groups.length === 18 && vectors.length === 10, 'Missing test vectors');
+  assert(nist.groups.length === 18 && (!shrincs || vectors.length === 10), 'Missing test vectors');
   for (const group of nist.groups) {
     const alg = Object.values(fips).find(value => value?.params?.name === group.variant);
     for (const test of group.tests) {
@@ -96,6 +97,7 @@ async function run() {
   const ctx = Uint8Array.of(0x80);
   const msg = Uint8Array.of(1, 2, 3);
   for (const alg of [ml_dsa65, slh_dsa_sha2_128f, shrincs]) {
+    if (!alg) continue;
     const { publicKey, secretKey } = await alg.keygen();
     const input = msg.slice();
     const pending = alg.sign(secretKey, input, ctx);
@@ -107,6 +109,16 @@ async function run() {
     sig[sig.length - 1] ^= 0x80;
     assert(!await alg.verify(publicKey, msg, sig, ctx), alg.params.name + ' altered signature');
   }
+  const client = createClient(wasmProvider, ['ML-DSA-65']);
+  const pair = await client.keygen('ML-DSA-65');
+  try {
+    const signature = await client.sign(pair.privateKey, msg, ctx);
+    assert(await client.verify('ML-DSA-65', pair.publicKey, msg, signature, ctx), 'Provider signature');
+    assert(!await client.verify('ML-DSA-65', pair.publicKey, msg, signature), 'Provider context');
+  } finally {
+    await client.destroy(pair.privateKey);
+  }
+  if (!shrincs) return;
   for (const v of vectors) {
     assert(await shrincs.verify(bytes(v.publicKey), bytes(v.message), bytes(v.signature), bytes(v.context)), v.name);
   }

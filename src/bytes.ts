@@ -27,7 +27,7 @@ export function checkSeed(
   }
 }
 
-/** ML-DSA, SLH-DSA and SHRINCS allow contexts of up to 255 bytes. */
+/** The signature APIs allow contexts of up to 255 bytes. */
 export function checkContext(context?: Uint8Array): void {
   if (context === undefined) return;
   checkBytes(context);
