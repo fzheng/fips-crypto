@@ -56,7 +56,21 @@ The **Verify published npm package and README** job runs after GitHub release cr
 - Download the exact version with `npm pack` and compare it byte for byte with the tested tarball. Install in a temporary project with a fresh cache and lifecycle scripts disabled. Verify the lockfile, absence of runtime dependencies and every installed file, including the README.
 - Run `npm audit signatures` and check the verified provenance against the archive digest, repository, workflow, tag and commit.
 
-Missing versions, stale README text, delayed signatures and temporary connection errors trigger another attempt after 30 seconds for up to 25 minutes. An integrity mismatch, invalid signature or wrong source commit fails immediately. A failed check leaves both publications in place. [Retry only the failed jobs](../CONTRIBUTING.md#browser-and-release-checks) after investigating. A newer stable release supersedes `latest`, so use the version-specific commands above for historical releases.
+Missing versions, stale README text, delayed signatures and temporary connection errors trigger another attempt after 30 seconds for up to 25 minutes. An integrity mismatch, invalid signature or wrong source commit fails immediately. A failed check leaves both publications in place. [Retry only the failed jobs](../CONTRIBUTING.md#browser-and-release-checks) after investigating.
+
+## Manual npm verification
+
+Open [Verify npm package and README](https://github.com/fzheng/fips-crypto/actions/workflows/verify-npm.yml) in GitHub Actions. Select **Run workflow**, leave the branch on `main`, enter the existing release tag (for example, `v2.2.0`) and run it. The equivalent CLI command is
+
+```sh
+gh workflow run verify-npm.yml --repo fzheng/fips-crypto --ref main -f tag=v2.2.0
+```
+
+This read-only workflow downloads the full GitHub release archive and verifies its attestation against the Publish workflow, tag and release commit. It reads `package.json` and `README.md` from that commit and runs the current verifier. It works for 2.2.0 and compatible later releases even after CI artifacts expire. It cannot publish packages, create releases or move tags.
+
+The [automatic checks](#automatic-npm-verification) and retry window apply. When a newer stable version is already `latest`, the manual run compares the requested release's archived and installed README with its tag. The run summary identifies when the registry Markdown belongs to the newer version. Check the summary for the source commit and package SHA-256 digest.
+
+## Run the verifier locally
 
 To repeat the check from a matching release checkout that includes the verifier, use the tag, commit and authenticated downloads from [Verify a release](#verify-a-release). Use Python 3.11+ and the workflow's Node.js version with npm supporting `--include-attestations`.
 

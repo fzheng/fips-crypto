@@ -101,6 +101,8 @@ Before tagging, move the relevant changes in `CHANGELOG.md` under a heading such
 
 After the GitHub release, a read-only job [verifies the public npm package and README](docs/SUPPLY-CHAIN.md#automatic-npm-verification). It retries propagation delays every 30 seconds for up to 25 minutes. Run `npm run test:security` to exercise the retry and failure cases offline.
 
+To recheck an existing release such as `v2.2.0`, use the separate [manual npm verification workflow](docs/SUPPLY-CHAIN.md#manual-npm-verification). It reads the authenticated GitHub release asset and has no publishing permissions.
+
 If npm publication succeeded but a later job failed, inspect the failed step in the original Publish run. The release job checks all four assets and stops for review if a draft exists or a published file differs or is missing. Investigate any integrity or provenance mismatch before retrying. For a temporary failure, select **Re-run failed jobs** while the build artifact is available (seven days). This leaves successful jobs alone. Never rerun the publisher to fix a verification failure.
 
 ## Pull Request Checklist

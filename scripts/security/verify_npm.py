@@ -49,7 +49,7 @@ def metadata():
         conn.close()
 
 
-def check_metadata(doc, version, integrity, readme):
+def check_metadata(doc, version, integrity, readme, *, allow_older=False):
     require(doc["name"] == PACKAGE, "Wrong registry package")
     package = doc.get("versions", {}).get(version)
     if package is None:
@@ -62,15 +62,21 @@ def check_metadata(doc, version, integrity, readme):
         raise Pending("Registry signature or provenance missing")
     require(dist["attestations"]["url"] == f"{REGISTRY}-/npm/v1/attestations/{PACKAGE}@{version}",
             "Unexpected attestation URL")
-    # npm exposes one top-level README for latest. For a non-latest
-    # prerelease, compare its own archived and installed READMEs instead.
-    if doc.get("dist-tags", {}).get("latest") == version:
+    # npm exposes only the README for latest. Manual checks may target a
+    # superseded release, but a lagging dist-tag must still trigger retries.
+    latest = doc.get("dist-tags", {}).get("latest")
+    if latest == version:
         if doc.get("readme") != readme:
             raise Pending("Registry README is missing or stale")
-    elif "-" not in version:
-        raise Pending("npm latest still points to another version")
-    else:
+        print("Registry README matches the tagged README.", flush=True)
+    elif "-" in version:
         print("Non-latest prerelease. Checking its archived and installed READMEs only.", flush=True)
+    elif (allow_older and latest in doc["versions"] and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", latest)
+          and tuple(map(int, latest.split("."))) > tuple(map(int, version.split(".")))):
+        print(f"Registry README belongs to newer release {latest}. Checking archived and installed READMEs only.",
+              flush=True)
+    else:
+        raise Pending("npm latest still points to another version")
 
 
 def npm(directory, *args):
@@ -143,8 +149,9 @@ def check_install(folder, version, info, files):
                 f"Installed file differs from tested archive: {name}")
 
 
-def check_public_copy(version, commit, archive, info, files):
-    check_metadata(metadata(), version, info["integrity"], files["README.md"].decode("utf-8"))
+def check_public_copy(version, commit, archive, info, files, *, allow_older=False):
+    check_metadata(metadata(), version, info["integrity"], files["README.md"].decode("utf-8"),
+                   allow_older=allow_older)
     spec = f"{PACKAGE}@{version}"
     # Start each retry with a clean consumer and cache. Use the normal npm
     # download path so a cached tarball 404 cannot be mistaken for success.
@@ -174,7 +181,7 @@ def wait_for_npm(check, timeout=25 * 60, interval=30):
             time.sleep(interval)
 
 
-def verify(tag, commit, directory):
+def verify(tag, commit, directory, *, allow_older=False):
     version = read_json(Path("package.json").read_bytes())["version"]
     require(tag == "v" + version and re.fullmatch(r"v\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?", tag),
             "Tag and checkout version must match")
@@ -182,7 +189,7 @@ def verify(tag, commit, directory):
     archive = (directory / names(version)[0]).read_bytes()
     info, files = archive_info(archive, version, "full")
     require(files["README.md"] == Path("README.md").read_bytes(), "Tested README differs from tagged source")
-    wait_for_npm(lambda: check_public_copy(version, commit, archive, info, files))
+    wait_for_npm(lambda: check_public_copy(version, commit, archive, info, files, allow_older=allow_older))
     print(f"Verified {PACKAGE}@{version}, README, clean install and npm provenance for {commit}.")
     print(f"SHA-256 {info['sha256']}")
 
@@ -192,9 +199,11 @@ if __name__ == "__main__":
     parser.add_argument("tag")
     parser.add_argument("commit")
     parser.add_argument("directory", type=Path, help="directory containing the tested release archive")
+    parser.add_argument("--allow-older", action="store_true",
+                        help="Allow a newer stable latest tag when manually checking a previous release")
     args = parser.parse_args()
     try:
-        verify(args.tag, args.commit, args.directory)
+        verify(args.tag, args.commit, args.directory, allow_older=args.allow_older)
     except Exception:
         print("Post-release check failed. Investigate before retrying. Re-run only failed jobs, never republish.",
               flush=True)

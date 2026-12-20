@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - The Publish workflow [verifies the public npm package and README](docs/SUPPLY-CHAIN.md#automatic-npm-verification) after each GitHub release. It retries while npm serves stale data and checks the downloaded archive, clean install, signatures and provenance against the tested release.
+- Maintainers can [verify an existing npm release from GitHub Actions](docs/SUPPLY-CHAIN.md#manual-npm-verification) using its signed GitHub release archive, even after build artifacts expire.
 
 ## [2.2.0] - 2026-12-20
 

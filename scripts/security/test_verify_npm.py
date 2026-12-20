@@ -157,6 +157,28 @@ class PublishedPackage(unittest.TestCase):
         with self.assertRaisesRegex(public.Pending, "README"):
             public.check_metadata(doc, version, INFO["integrity"], "prerelease")
 
+    def test_manual_check_of_superseded_version_still_checks_the_installed_readme(self):
+        doc = self.metadata.return_value
+        doc["dist-tags"]["latest"] = "1.10.0"
+        doc["versions"].update(registry("1.10.0")["versions"])
+        doc["readme"] = "new version"
+        with self.assertRaisesRegex(public.Pending, "latest"):
+            self.check()
+        public.check_public_copy(VERSION, COMMIT, ARCHIVE, INFO, FILES, allow_older=True)
+        self.files["README.md"] = b"new version"
+        with self.assertRaisesRegex(ValueError, "README"):
+            public.check_public_copy(VERSION, COMMIT, ARCHIVE, INFO, FILES, allow_older=True)
+
+    def test_manual_check_waits_for_propagation(self):
+        doc = self.metadata.return_value
+        doc.pop("readme")
+        doc["versions"].update(registry("1.2.2")["versions"])
+        for latest in ("1.2.2", "3.0.0", None, VERSION):
+            doc["dist-tags"]["latest"] = latest
+            with self.subTest(latest=latest), self.assertRaises(public.Pending):
+                public.check_public_copy(VERSION, COMMIT, ARCHIVE, INFO, FILES, allow_older=True)
+        self.run.assert_not_called()
+
     def test_tag_and_readme_must_match_before_contacting_npm(self):
         version = json.loads(Path("package.json").read_bytes())["version"]
         with TemporaryDirectory() as temp:
