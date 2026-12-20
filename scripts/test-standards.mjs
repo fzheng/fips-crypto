@@ -10,9 +10,15 @@ import { installPackage, run } from './packed-project.cjs';
 import { checkInstalled } from './security/check-installed.cjs';
 
 function checkWasm(bytes) {
+  // wasm-bindgen 0.2.130 exposes two runtime globals for abort handling.
+  // Check their kinds so no extra callable exports can hide under these names.
+  const nonFunctions = new Map([
+    ['memory', 'memory'], ['__wbindgen_externrefs', 'table'],
+    ['__abort_handler', 'global'], ['__instance_terminated', 'global'],
+  ]);
   const expected = [
-    'init', 'memory', 'version', '__wbindgen_malloc', '__wbindgen_realloc',
-    '__wbindgen_exn_store', '__externref_table_alloc', '__wbindgen_externrefs',
+    ...nonFunctions.keys(), 'init', 'version', '__wbindgen_malloc', '__wbindgen_realloc',
+    '__wbindgen_exn_store', '__externref_table_alloc',
     '__externref_table_dealloc', '__wbindgen_free', '__wbindgen_start',
   ];
   for (const kem of ['512', '768', '1024']) {
@@ -25,8 +31,11 @@ function checkWasm(bytes) {
   for (const signer of signers) {
     for (const op of ['KeyGen', 'Sign', 'Verify']) expected.push(signer + op);
   }
-  const actual = WebAssembly.Module.exports(new WebAssembly.Module(bytes)).map(entry => entry.name);
-  assert.deepEqual(actual.sort(), expected.sort(), 'Unexpected standards-only WASM exports');
+  const actual = WebAssembly.Module.exports(new WebAssembly.Module(bytes));
+  assert.deepEqual(actual.map(entry => entry.name).sort(), expected.sort(), 'Unexpected standards-only WASM exports');
+  for (const { name, kind } of actual) {
+    assert.equal(kind, nonFunctions.get(name) ?? 'function', 'Unexpected WASM export kind for ' + name);
+  }
 }
 
 const archive = process.argv[2];

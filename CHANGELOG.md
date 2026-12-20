@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Update the RustCrypto crates, zeroize and wasm-bindgen together. Check SHAKE output against known answers and verify generated loader patches for both binding formats.
+- Update Node.js declarations, Vitest, coverage and fast-check. Test both installed packages on Node.js 20 and run the full development suite on Node.js 22, 24 and 26.
+- Refresh pinned GitHub Actions. Keep PR coverage reports in Actions and send authenticated Codecov uploads on pushes to `dev` and `main`.
+
 ## [2.1.0] - 2026-12-20
 
 ### Added

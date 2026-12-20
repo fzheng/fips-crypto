@@ -11,7 +11,7 @@ This document describes the development workflow for `fips-crypto`.
    Windows: install [rustup-init.exe](https://rustup.rs/)
 2. WebAssembly target: `rustup target add wasm32-unknown-unknown`
 3. `wasm-pack`: `cargo install wasm-pack --locked --version 0.14.0`
-4. Use Node.js 26 for the full development suite, including native OpenSSL interoperability. The published library targets Node.js 20+.
+4. Use Node.js 26 for the full development suite, including native OpenSSL interoperability. Vitest 5 and fast-check 5 require a newer runtime than the published library, which still targets Node.js 20+.
 
 For evidence generation use a POSIX system with Python 3.11+ and ReportLab. The [rebuild guide](docs/REPRODUCIBLE-BUILDS.md) lists the pinned release environment, Playwright setup and optional local scanners. A fresh checkout needs `cargo fetch --locked` before offline inventory tests.
 
@@ -51,7 +51,11 @@ npm test
 
 ## Interoperability and compatibility
 
-CI runs the JS suite on Node.js 22, 24 and 26 across Linux, macOS and Windows, plus a Linux compatibility job on the minimum Node.js 20. The Linux Node.js 26 job runs the native interoperability and packed browser checks. Use Node.js 26 locally for the full suite.
+CI runs the JS suite with coverage on Node.js 22, 24 and 26 across Linux, macOS and Windows. The Linux Node.js 26 job runs the native interoperability and packed browser checks. The Node.js 20 compatibility job builds both archives on Node.js 26, switches to Node.js 20 and tests each offline installation. This includes 162 NIST key generation cases per archive, CommonJS and ESM imports, integrity checks and distribution-specific exports.
+
+Pull requests enforce the same coverage thresholds as branch builds. Download `pull-request-coverage` from the CI run for the JSON report. Only pushes to `dev` and `main` upload coverage to Codecov, so contributors and Dependabot can run all PR checks without the upload secret.
+
+Keep Vitest aligned with its coverage provider. Review the RustCrypto crates together when their shared digest traits change. After updating wasm-bindgen, test the generated loaders, the standards-only export list and both installed packages. Dependabot groups these related updates in [its configuration](https://github.com/fzheng/fips-crypto/blob/dev/.github/dependabot.yml).
 
 After building, run both [interoperability examples](docs/INTEROPERABILITY.md) from the checkout.
 

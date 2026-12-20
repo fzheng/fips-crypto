@@ -55,9 +55,10 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
         node-version: [22, 24, 26]
         include:
-          # Keep a compatibility check for the oldest supported Node.js major.
+          # Use a supported toolchain to build, then test both tarballs on Node 20.
           - os: ubuntu-latest
             node-version: 20
+            build-node: 26
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -83,16 +84,38 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version: ${{ matrix.build-node || matrix.node-version }}
 
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
       - name: Build and run JS tests with coverage
-        if: matrix.os != 'ubuntu-latest' || matrix.node-version != 26
+        if: matrix.node-version != 20 && (matrix.os != 'ubuntu-latest' || matrix.node-version != 26)
         run: |
           npm run build
           npm run test:coverage
+
+      - name: Pack both distributions for Node.js 20
+        if: matrix.node-version == 20
+        run: |
+          npm run build
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
+          npm run build:standards -- "$RUNNER_TEMP"
+
+      - name: Switch to the minimum supported Node.js major
+        if: matrix.node-version == 20
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+          package-manager-cache: false
+
+      - name: Test both installed packages on Node.js 20
+        if: matrix.node-version == 20
+        run: |
+          node -e "require('node:assert/strict').equal(process.versions.node.split('.')[0], '20')"
+          version=$(node -p 'require("./package.json").version')
+          npm run test:pack -- "$RUNNER_TEMP/fips-crypto-$version.tgz"
+          npm run test:standards -- "$RUNNER_TEMP/fips-crypto-standards-$version.tgz"
 
       - name: Rebuild both packages and exercise the evidence workflow
         if: matrix.os == 'ubuntu-latest' && matrix.node-version == 26
@@ -125,7 +148,7 @@ jobs:
 
       - name: Run benchmarks
         if: matrix.os == 'ubuntu-latest' && matrix.node-version == 22
-        run: npx vitest bench --run
+        run: npm run bench -- --run --reporter=default --reporter=json --outputFile.json=benchmarks/results/benchmark-results.json
 
       - name: Upload benchmark results
         if: matrix.os == 'ubuntu-latest' && matrix.node-version == 22
@@ -133,7 +156,7 @@ jobs:
         with:
           name: benchmark-results
           path: benchmarks/results/benchmark-results.json
-          if-no-files-found: ignore
+          if-no-files-found: error
 
       # PRs (including Dependabot and forks) must pass the same thresholds
       # without an upload token. Keep their reports available for review.
