@@ -692,11 +692,10 @@ mod tests {
     #[test]
     fn test_sample_cbd() {
         let seed = [0u8; 32];
-        let poly = Poly::sample_cbd(&seed, 0, 2);
-
-        // CBD with eta=2 should produce coefficients in [-2, 2]
-        for &coeff in &poly.coeffs {
-            assert!(coeff >= -2 && coeff <= 2);
+        // Cover the complete one-byte sample index, including the last one.
+        for nonce in u8::MIN..=u8::MAX {
+            let poly = Poly::sample_cbd(&seed, nonce, 2);
+            assert!(poly.coeffs.iter().all(|c| (-2..=2).contains(c)));
         }
     }
 
@@ -788,39 +787,25 @@ mod tests {
     fn test_sample_cbd3() {
         // CBD eta=3 should produce coefficients in [-3, 3]
         let seed = [0xABu8; 32];
-        let poly = Poly::sample_cbd(&seed, 0, 3);
-
-        for (i, &coeff) in poly.coeffs.iter().enumerate() {
-            assert!(
-                coeff >= -3 && coeff <= 3,
-                "CBD3 coefficient {} at index {} out of range [-3, 3]",
-                coeff, i
-            );
+        for nonce in u8::MIN..=u8::MAX {
+            let poly = Poly::sample_cbd(&seed, nonce, 3);
+            assert!(poly.coeffs.iter().all(|c| (-3..=3).contains(c)));
         }
     }
 
     #[test]
     fn test_sample_cbd_deterministic() {
-        // Same seed and nonce should produce the same polynomial
+        // Public fixtures exercise repeatability and separation of every index.
         let seed = [0x42u8; 32];
-        let poly1 = Poly::sample_cbd(&seed, 5, 2);
-        let poly2 = Poly::sample_cbd(&seed, 5, 2);
-
-        for i in 0..N {
-            assert_eq!(poly1.coeffs[i], poly2.coeffs[i],
-                "CBD not deterministic at index {}", i);
-        }
-
-        // Different nonce should produce different polynomial
-        let poly3 = Poly::sample_cbd(&seed, 6, 2);
-        let mut all_same = true;
-        for i in 0..N {
-            if poly1.coeffs[i] != poly3.coeffs[i] {
-                all_same = false;
-                break;
+        for eta in [2, 3] {
+            let mut seen = std::collections::HashSet::new();
+            for nonce in u8::MIN..=u8::MAX {
+                let sample = Poly::sample_cbd(&seed, nonce, eta);
+                let repeated = Poly::sample_cbd(&seed, nonce, eta);
+                assert_eq!(sample.coeffs, repeated.coeffs, "eta={eta} nonce={nonce}");
+                assert!(seen.insert(sample.coeffs), "Repeated sample for eta={eta} nonce={nonce}");
             }
         }
-        assert!(!all_same, "Different nonces produced identical polynomials");
     }
 
     #[test]

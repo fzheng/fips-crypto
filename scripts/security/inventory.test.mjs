@@ -52,7 +52,10 @@ test('lockfile counts, digests, placements, and build scopes match the project',
   assert.equal(components.length, cargo.length + dev.length);
   for (const c of dev) {
     assert.equal(npm[c.path].integrity, 'sha512-' + Buffer.from(c.sha512, 'hex').toString('base64'));
+    assert.equal(decodeURIComponent(c.purl), 'pkg:npm/' + c.name + '@' + c.version);
+    assert.equal(c.purl.split('@').length, 2, 'Only the version separator should remain unescaped');
   }
+  assert.match(dev.find(c => c.name === '@noble/post-quantum').purl, /^pkg:npm\/%40noble\/post-quantum@/);
   const crates = components.filter(c => c.purl?.startsWith('pkg:cargo/'));
   assert.deepEqual(crates.map(c => c.sha256).sort(), [...read('Cargo.lock').matchAll(/checksum = "([^"]+)"/g)].map(m => m[1]).sort());
   const role = name => crates.find(c => c.name === name).role;

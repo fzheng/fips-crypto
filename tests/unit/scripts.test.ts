@@ -164,7 +164,8 @@ describe('scripts/verify-integrity.cjs', () => {
   it('rejects duplicate digest entries even when the last digest matches', () => {
     const path = join(dir, 'dist', 'pkg', MANIFEST);
     const raw = readFileSync(path, 'utf8');
-    writeFileSync(path, raw.replace('{', `{"${WASM}":"${'0'.repeat(64)}",`));
+    expect(raw.startsWith('{')).toBe(true);
+    writeFileSync(path, `{"${WASM}":"${'0'.repeat(64)}",${raw.slice(1)}`);
     expectFailure('Invalid or incomplete');
   });
 

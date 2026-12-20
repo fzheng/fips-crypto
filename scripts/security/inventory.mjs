@@ -57,7 +57,7 @@ function npmPackages(lock, manifest) {
     assert.match(p.resolved, /^https:\/\/registry\.npmjs\.org\/[^?#]+$/);
     return {
       ref: refs.get(path), name, version: p.version, role: 'npm-development', path,
-      purl: 'pkg:npm/' + name.replace('@', '%40') + '@' + p.version,
+      purl: 'pkg:npm/' + name.split('/').map(encodeURIComponent).join('/') + '@' + encodeURIComponent(p.version),
       url: p.resolved, license: p.license ?? null,
       sha512: Buffer.from(p.integrity.slice(7), 'base64').toString('hex'),
       dependencies: edges(path, p),
