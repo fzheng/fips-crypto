@@ -1,332 +1,272 @@
 # fips-crypto
 
-Post-quantum cryptography for JavaScript and TypeScript with a Rust and WebAssembly core. The standard API covers ML-KEM, ML-DSA and SLH-DSA. The optional `fips-crypto/bitcoin` module supports offline experiments with SHRINCS and P2MR.
+**Post-quantum cryptography (PQC) for JavaScript and TypeScript.** Sign a release manifest, establish a shared secret and check whether the new keys and signatures fit your application. Use the same API in Node.js and browser builds.
 
-[![CI](https://github.com/fzheng/fips-crypto/actions/workflows/ci.yml/badge.svg)](https://github.com/fzheng/fips-crypto/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/fips-crypto.svg)](https://www.npmjs.com/package/fips-crypto)
-[![npm downloads](https://img.shields.io/npm/dw/fips-crypto.svg)](https://www.npmjs.com/package/fips-crypto)
-[![codecov](https://codecov.io/gh/fzheng/fips-crypto/graph/badge.svg?token=X6HH8RWTDZ)](https://codecov.io/gh/fzheng/fips-crypto)
-[![license](https://img.shields.io/npm/l/fips-crypto.svg?color=blue)](https://github.com/fzheng/fips-crypto/blob/main/LICENSE)
-[![FIPS 203](https://img.shields.io/badge/FIPS%20203-ML--KEM-blue)](https://csrc.nist.gov/pubs/fips/203/final)
-[![FIPS 204](https://img.shields.io/badge/FIPS%20204-ML--DSA-blue)](https://csrc.nist.gov/pubs/fips/204/final)
-[![FIPS 205](https://img.shields.io/badge/FIPS%20205-SLH--DSA-blue)](https://csrc.nist.gov/pubs/fips/205/final)
-[![provenance](https://img.shields.io/badge/provenance-sigstore-green)](https://www.npmjs.com/package/fips-crypto)
+[![CI](https://github.com/fzheng/fips-crypto/actions/workflows/ci.yml/badge.svg)](https://github.com/fzheng/fips-crypto/actions/workflows/ci.yml)
+[![license](https://img.shields.io/npm/l/fips-crypto.svg)](https://github.com/fzheng/fips-crypto/blob/main/LICENSE)
 
-**Upgrading from 1.0.0?** Version 2 corrects deterministic key generation for all ML-KEM sets and ML-DSA-44/87. Existing expanded keys remain usable. If you store only seeds, read the [migration guide](docs/MIGRATION.md) before upgrading. Use `fips-crypto/legacy` only for recovery.
+[Quick start](#quick-start) · [Plan a migration](#plan-a-post-quantum-migration) · [Bitcoin experiments](#bitcoin-post-quantum-research) · [Test results](#validation-and-testing) · [API](#api)
 
-> **Compliance** — This package implements algorithms from FIPS 203, 204 and 205. It has no FIPS 140-2 or 140-3 module validation. The experimental Bitcoin and legacy recovery APIs fall outside the FIPS algorithms.
+- **Migrating an application?** [Check signature sizes](#will-the-signature-fit-in-a-4-kib-field) or [try ML-KEM key establishment](#establish-a-shared-secret). We [tested all 18 ML-KEM, ML-DSA and SLH-DSA parameter sets against OpenSSL](#validation-and-testing).
+- **Building Bitcoin tooling?** [Run the offline demo](#bitcoin-post-quantum-research) to verify SHRINCS signatures and P2MR proofs with `fips-crypto/bitcoin`.
 
-## Bitcoin post-quantum research
+> **FIPS scope** — The standard API implements [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final), [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final) and [FIPS 205](https://csrc.nist.gov/pubs/fips/205/final) algorithms. This package has no [FIPS 140-2 or 140-3 module validation](https://csrc.nist.gov/projects/cryptographic-module-validation-program). Where validation is required, use it for evaluation only.
 
-**Offline testing only. Never fund draft outputs or use real wallet keys.** As of December 17, 2026, [Waystone](https://delvingbitcoin.org/t/waystone-bitcoin-cryptography-upgrade-proposal/3789) proposes a Bitcoin cryptography upgrade. Its hash-based option is [draft BIP 363 (SHRINCS)](https://github.com/bitcoin/bips/pull/2407). [Draft BIP 360 (P2MR)](https://bips.dev/360/) defines script commitments. Neither is an activated Bitcoin rule. This library provides primitives for testing and does not construct or sign Bitcoin transactions.
+## Quick start
 
-```ts
-import { shrincs } from 'fips-crypto/bitcoin';
+Run the ML-DSA-65 demo in a new **Node.js 20+** project. The package includes prebuilt WebAssembly compiled from Rust, TypeScript declarations and **zero runtime npm dependencies**.
 
-const message = new TextEncoder().encode('offline experiment');
-const { publicKey, secretKey } = await shrincs.keygen();
+```bash
+npm install fips-crypto@2
+node ./node_modules/fips-crypto/examples/digital-signatures.mjs
+```
+
+The [demo](https://github.com/fzheng/fips-crypto/blob/main/examples/digital-signatures.mjs) generates a fresh key pair. Verification passes for the original message and fails for a changed message or the wrong signing context.
+
+**Upgrading from 1.0.0?** Read the [seed recovery and buffer reuse guide](docs/MIGRATION.md) before upgrading. Version 2 changes how all ML-KEM sets and ML-DSA-44/87 derive keys from seeds. Existing valid expanded keys remain usable.
+
+### Sign a release manifest
+
+Save this as `manifest.mjs` and run `node manifest.mjs`. The context ties the signature to this use of the key. A verifier needs the same context, the exact bytes and a trusted public key.
+
+```js
+import { ml_dsa65 } from 'fips-crypto/auto';
+
+const utf8 = new TextEncoder();
+const manifest = utf8.encode('{"release":"2.0.1"}');
+const context = utf8.encode('example.org/release-manifest/v1');
+const { publicKey, secretKey } = await ml_dsa65.keygen();
+
 try {
-  const signature = await shrincs.sign(secretKey, message);
-  console.log(await shrincs.verify(publicKey, message, signature)); // true
+  const signature = await ml_dsa65.sign(secretKey, manifest, context);
+  console.log(await ml_dsa65.verify(publicKey, manifest, signature, context)); // true
+  console.log(signature.byteLength); // 3309
 } finally {
   secretKey.fill(0);
 }
 ```
 
-SHRINCS v0.2.0 uses 48-byte public keys and 82-byte secret keys. Signing uses the 5,777-byte stateless path. Verification accepts both paths, including compact stateful signatures. Safe stateful signing requires rollback-resistant storage. The separate `p2mr` helpers implement BIP 360 v0.13.0 script commitments and inclusion checks. See [research, draft revisions and API details](docs/BITCOIN.md) and the [runnable example](examples/bitcoin-proposals.mjs).
+### Will the signature fit in a 4 KiB field?
 
-## Why post-quantum cryptography matters
+The 3,309-byte ML-DSA-65 signature fits as raw bytes. Base64 expands it to **4,412 bytes** in UTF-8, over the 4,096-byte limit even before you add JSON or metadata.
 
-A sufficiently capable quantum computer running Shor's algorithm could compromise RSA and elliptic-curve systems, including the ECDSA and Schnorr signatures used in Bitcoin. [NIST's December 2026 statement](https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security) reaffirmed confidence in its post-quantum standards and called for faster migration of high-risk systems.
+Save this as `sizes.mjs`, set `limit` to your field size in bytes and run `node sizes.mjs`. You can read the algorithm parameters before loading WebAssembly or generating any keys.
 
-## Why fips-crypto
+```js
+import { ml_dsa44, ml_dsa65, ml_dsa87 } from 'fips-crypto/auto';
 
-- **Standards-focused** &mdash; implements NIST [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) (ML-KEM), [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final) (ML-DSA), and [FIPS 205](https://csrc.nist.gov/pubs/fips/205/final) (SLH-DSA)
-- **Rust + WebAssembly core** &mdash; Rust key-pair structs zeroize on drop, subject to [memory and timing limitations](docs/SECURITY-MODEL.md)
-- **TypeScript-first** &mdash; full type definitions, explicit input validation, clear error codes
-- **Tested and benchmarked** &mdash; NIST ACVP key generation, libbitcoinpqc signatures, Python SHRINCS fixtures and BIP 360 commitments
-- **Flexible** &mdash; ESM, CommonJS, auto-init; Node.js and browser builds tested using installed npm archives
+const limit = 4096;
+for (const { params } of [ml_dsa44, ml_dsa65, ml_dsa87]) {
+  const base64Bytes = 4 * Math.ceil(params.signatureBytes / 3);
+  console.log(params.name, base64Bytes, base64Bytes <= limit ? 'fits' : 'too large');
+}
+```
 
-## Try the standard API
+If a signature exceeds the limit, revisit the field size or encoding. Follow your protocol's security requirements when selecting a parameter set.
 
-Install [fips-crypto 2.0.0](https://www.npmjs.com/package/fips-crypto/v/2.0.0) to use the standard API and the optional Bitcoin and recovery entry points.
+## Plan a post-quantum migration
 
-```ts
-import { ml_kem768, ml_dsa65, slh_dsa_shake_192f } from 'fips-crypto/auto';
+[OMB M-26-15](https://www.whitehouse.gov/wp-content/uploads/2026/06/m-26-15-execution-of-the-migration-to-post-quantum-cryptography.pdf) directs U.S. federal agencies to prioritize critical IT for post-quantum migration. It excludes national security systems. [NIST's transition guidance](https://csrc.nist.gov/pubs/ir/8547/final) highlights interoperability, key sizes and performance. Start with one exchange between two components you can test.
 
-// Key encapsulation (ML-KEM)
+| What your application does today | What to prototype | What to measure |
+| --- | --- | --- |
+| Establishes session keys with ECDH or X25519 | [ML-KEM-768](#establish-a-shared-secret) | Can the handshake carry a 1,184-byte public key and a 1,088-byte ciphertext? |
+| Signs artifacts or messages with RSA or ECDSA | [ML-DSA-65](#sign-a-release-manifest) | Can every verifier read the encoded signature and reproduce the signed bytes? |
+| Needs a stateless hash-based signature option | [SLH-DSA](#compare-hash-based-signatures) | How much signing time can you trade for smaller signatures? |
+
+These examples show individual cryptographic operations. Choose parameters and message formats defined by your protocol. For TLS, certificates or a managed signing service, first check which post-quantum algorithms your provider supports.
+
+### Establish a shared secret
+
+Save this as `exchange.mjs` and run `node exchange.mjs` to test both sides of ML-KEM-768 in one process. In a protocol, the sender gets an authenticated copy of the recipient's public key and sends back the ciphertext. Each side keeps its own copy of the shared secret private.
+
+```js
+import { timingSafeEqual } from 'node:crypto';
+import { ml_kem768 } from 'fips-crypto/auto';
+
 const { publicKey, secretKey } = await ml_kem768.keygen();
-const { ciphertext, sharedSecret } = await ml_kem768.encapsulate(publicKey);
-const recovered = await ml_kem768.decapsulate(secretKey, ciphertext);
-
-// Digital signatures (ML-DSA)
-const message = new TextEncoder().encode('hello post-quantum world');
-const keys = await ml_dsa65.keygen();
-const signature = await ml_dsa65.sign(keys.secretKey, message);
-const valid = await ml_dsa65.verify(keys.publicKey, message, signature);
-
-// Hash-based signatures (SLH-DSA)
-const slhKeys = await slh_dsa_shake_192f.keygen();
-const slhSig = await slh_dsa_shake_192f.sign(slhKeys.secretKey, message);
-const slhValid = await slh_dsa_shake_192f.verify(slhKeys.publicKey, message, slhSig);
+let sender, recovered;
+try {
+  sender = await ml_kem768.encapsulate(publicKey);
+  recovered = await ml_kem768.decapsulate(secretKey, sender.ciphertext);
+  console.log(timingSafeEqual(sender.sharedSecret, recovered)); // true
+} finally {
+  secretKey.fill(0);
+  sender?.sharedSecret.fill(0);
+  recovered?.fill(0);
+}
 ```
 
-See the [fips-crypto-demo](https://github.com/fzheng/fips-crypto-demo) for an interactive app, or browse the [examples/](examples/) folder for ready-to-run scripts:
+ML-KEM establishes a 32-byte secret. Use a reviewed protocol for peer authentication, key derivation and authenticated encryption of your data. An altered ciphertext of the expected length can still produce a secret through implicit rejection. Successful decapsulation alone cannot authenticate the exchange. See [NIST SP 800-227](https://csrc.nist.gov/pubs/sp/800/227/final).
 
-- [Key Encapsulation](examples/key-encapsulation.mjs) — ML-KEM key exchange
-- [Digital Signatures](examples/digital-signatures.mjs) — ML-DSA signing with context binding
-- [Hash-Based Signatures](examples/hash-based-signatures.mjs) — SLH-DSA signing
-- [Bitcoin proposals](examples/bitcoin-proposals.mjs) — offline SHRINCS signatures and P2MR proofs
-- [Wallet simulation](examples/quantum-safe-wallet.mjs) — ML-DSA in a fictional payment protocol
-- [CommonJS Usage](examples/commonjs-usage.cjs) — `require()` with auto-init
+### Compare hash-based signatures
 
-## Performance
-
-The tables below are historical 1.x measurements on Node.js with Vitest bench. Re-run `npm run bench -- --run` on your target system for version 2, including the new key checks and Bitcoin benchmarks. Results are operations per second.
-
-### ML-KEM (FIPS 203)
-
-| Operation | ML-KEM-512 | ML-KEM-768 | ML-KEM-1024 |
-|-----------|-----------|-----------|------------|
-| keygen | 32,367 ops/s | 20,233 ops/s | 13,159 ops/s |
-| encapsulate | 28,805 ops/s | 19,790 ops/s | 13,832 ops/s |
-| decapsulate | 26,196 ops/s | 17,191 ops/s | 12,370 ops/s |
-
-### ML-DSA (FIPS 204)
-
-| Operation | ML-DSA-44 | ML-DSA-65 | ML-DSA-87 |
-|-----------|----------|----------|----------|
-| keygen | 10,718 ops/s | 7,428 ops/s | 4,315 ops/s |
-| sign | 3,625 ops/s | 2,073 ops/s | 1,754 ops/s |
-| verify | 14,052 ops/s | 8,355 ops/s | 5,165 ops/s |
-
-### SLH-DSA (FIPS 205) &mdash; fast variants
-
-| Operation | SHA2-128f | SHAKE-128f | SHA2-192f | SHAKE-192f |
-|-----------|----------|-----------|----------|-----------|
-| keygen | 694 ops/s | 450 ops/s | 463 ops/s | 305 ops/s |
-| sign | 29 ops/s | 18 ops/s | 18 ops/s | 11 ops/s |
-| verify | 478 ops/s | 312 ops/s | 316 ops/s | 218 ops/s |
-
-<details>
-<summary>Reproduce these benchmarks</summary>
+The [SLH-DSA example](https://github.com/fzheng/fips-crypto/blob/main/examples/hash-based-signatures.mjs) times signing and verification and prints signature sizes. The same `keygen`, `sign` and `verify` calls work for both ML-DSA and SLH-DSA.
 
 ```bash
-git clone https://github.com/fzheng/fips-crypto.git
-cd fips-crypto
-npm install && npm run build
-npm run bench
+node ./node_modules/fips-crypto/examples/hash-based-signatures.mjs
 ```
 
-Results vary by hardware and Node.js version.
-</details>
+To compare two variants at the same security level, replace `ml_dsa65` throughout `manifest.mjs` with `slh_dsa_sha2_192s`, then `slh_dsa_sha2_192f`. Expect a 16,224-byte signature from the smaller variant and 35,664 bytes from the faster-signing variant.
 
-## Supported algorithms
+### Before rollout
 
-### ML-KEM (FIPS 203)
+1. **Inventory both ends.** Record the protocol version, key format, signing context, storage limits and every system that reads old data.
+2. **Test both directions.** Exchange test messages with your peer implementation. Check valid and altered inputs, encoded sizes, latency and memory on target devices.
+3. **Plan the transition.** Authenticate version and algorithm choices, test key rotation and preserve the ability to verify old signatures or decrypt stored data. Review the [security model](docs/SECURITY-MODEL.md) and deployment requirements before using live keys.
 
-- `ml_kem512`
-- `ml_kem768` &mdash; recommended
-- `ml_kem1024`
+## Bitcoin post-quantum research
 
-### ML-DSA (FIPS 204)
+Test a hash-based signature and a Pay-to-Merkle-Root (P2MR) script commitment in Node.js 20+. The `fips-crypto/bitcoin` module targets specific draft revisions for offline research.
 
-- `ml_dsa44`
-- `ml_dsa65` &mdash; recommended
-- `ml_dsa87`
-
-### SLH-DSA (FIPS 205)
-
-All 12 parameter sets:
-
-- SHA2: `slh_dsa_sha2_128s`, `slh_dsa_sha2_128f`, `slh_dsa_sha2_192s`, `slh_dsa_sha2_192f`, `slh_dsa_sha2_256s`, `slh_dsa_sha2_256f`
-- SHAKE: `slh_dsa_shake_128s`, `slh_dsa_shake_128f`, `slh_dsa_shake_192s`, `slh_dsa_shake_192f`, `slh_dsa_shake_256s`, `slh_dsa_shake_256f`
-
-`f` variants sign faster with larger signatures. `s` variants produce smaller signatures but sign more slowly.
-
-## Choosing parameter sets
-
-| Use case | Recommended |
-|----------|-------------|
-| Key encapsulation (general) | `ml_kem768` |
-| Digital signatures (lattice-based) | `ml_dsa65` |
-| Hash-based signatures (balanced) | `slh_dsa_sha2_192f` or `slh_dsa_shake_192f` |
-| Smallest hash-based signatures | `slh_dsa_sha2_128s` or `slh_dsa_shake_128s` |
-
-## Installation
+> **Use disposable keys only. Never use wallet keys or send bitcoin to these outputs.** These experiments provide no protection for live funds.
 
 ```bash
-npm install fips-crypto@2.0.0
+npm install fips-crypto@2
+node ./node_modules/fips-crypto/examples/bitcoin-proposals.mjs
 ```
 
-For local development, [build this checkout](#building-from-source) and run `npm pack` to create an installable archive.
+The [demo source](https://github.com/fzheng/fips-crypto/blob/main/examples/bitcoin-proposals.mjs) shows two independent checks.
 
-### Entrypoints
+| Draft implemented | What you can test | What the demo rejects |
+| --- | --- | --- |
+| [BIP 363 v0.2.0 · SHRINCS](https://github.com/SHRINCS/bips/blob/0e04c857ad30c1fd26f7875e1981f64cf35f0c91/bip-0363.md) | Generate a key pair, sign a message statelessly and verify a 5,777-byte signature | A signature checked under the wrong context |
+| [BIP 360 v0.13.0 · Pay-to-Merkle-Root](https://github.com/bitcoin/bips/blob/c1adae92e056679a24d0849d46a9909e5f3cbf93/bip-0360.mediawiki) | Build a script tree and prove a script belongs to it | A Merkle proof with one byte changed |
 
-| Import path | Use case |
-|-------------|----------|
-| `fips-crypto/auto` | Lazy initialization on first use (recommended) |
-| `fips-crypto` | Explicit `init()` for precise control |
-| `fips-crypto/ml-kem` | ML-KEM-only import surface |
-| `fips-crypto/ml-dsa` | ML-DSA-only import surface |
-| `fips-crypto/slh-dsa` | SLH-DSA-only import surface |
-| `fips-crypto/bitcoin` | Experimental `shrincs` and `p2mr` with on-demand loading |
-| `fips-crypto/legacy` | `recoverV1KeyPair` for affected 1.0.0 seeds only |
+The [`shrincs` API](docs/BITCOIN.md#shrincs-api) signs statelessly and verifies both stateless and stateful signatures. The [`p2mr` API](docs/BITCOIN.md#p2mr-api) checks script inclusion only. These helpers cannot execute Bitcoin Script, sign a transaction or migrate a wallet.
 
-### Runtime support
-
-| Runtime | Status | Notes |
-|---------|--------|-------|
-| Node.js 20+ | Supported | CI tested on Linux, macOS, and Windows |
-| Browsers | Tested via webpack 5 | Headless Chromium, Firefox and WebKit on macOS. See the [review and limitations](docs/SECURITY-REVIEW.md). |
-| Bun | Untested | Community validation welcome |
-| Deno | Untested | Community validation welcome |
-
-For browsers, use a secure context with Web Crypto. The tested webpack 5 configuration enables `experiments: { asyncWebAssembly: true }`. Serve the generated chunks and the `.wasm` asset from your trusted origin with the WASM MIME type `application/wasm`. The [browser tests](CONTRIBUTING.md#browser-and-release-checks) use a restrictive content security policy. Protect the deployed assets as part of your application. Only the Node loader checks a built-in WASM digest.
-
-## API
-
-### Initialization
-
-`fips-crypto/auto` initializes lazily on first use (recommended). Use `import { init } from 'fips-crypto'` and call `await init()` if you need explicit control over when WASM loads.
-
-Use `Uint8Array` inputs. Version 2 snapshots byte arguments before auto-initialization. On 1.0.0, keep inputs unchanged until the promise settles and [review existing usage](docs/MIGRATION.md#mutable-inputs-in-100). Omit seeds for fresh randomness and reserve fixed seeds for tests or recovery. Never reuse seeds between parameter sets or protocols.
-
-### ML-KEM
-
-```ts
-keygen(seed?: Uint8Array)           // seed: exactly 64 bytes
-encapsulate(publicKey, seed?)       // seed: exactly 32 bytes
-decapsulate(secretKey, ciphertext)
-params                              // { name, publicKeyBytes, ... }
-```
-
-### ML-DSA
-
-```ts
-keygen(seed?: Uint8Array)                          // seed: exactly 32 bytes
-sign(secretKey, message, context?: Uint8Array)     // context: max 255 bytes
-verify(publicKey, message, signature, context?)
-params
-```
-
-### SLH-DSA
-
-```ts
-keygen(seed?: Uint8Array)                          // seed: 48/72/96 bytes by security level
-sign(secretKey, message, context?: Uint8Array)     // context: max 255 bytes
-verify(publicKey, message, signature, context?)
-params
-```
-
-### Errors
-
-Standard API length and initialization errors use `FipsCryptoError` with codes `WASM_NOT_INITIALIZED`, `INVALID_KEY_LENGTH`, `INVALID_CIPHERTEXT_LENGTH`, `INVALID_SIGNATURE_LENGTH`, `INVALID_SEED_LENGTH` and `INVALID_CONTEXT_LENGTH`. ML-KEM also raises `INVALID_KEY` for a noncanonical encapsulation key or incorrect embedded public-key hash. Wrong byte-array types raise `TypeError`. The [draft APIs](docs/BITCOIN.md) describe their own verification and error behavior.
-
-## Algorithm parameters
-
-### ML-KEM
-
-| Parameter set | Security | Public key | Secret key | Ciphertext | Shared secret |
-|---------------|----------|------------|------------|------------|---------------|
-| ML-KEM-512 | Cat 1 | 800 B | 1632 B | 768 B | 32 B |
-| ML-KEM-768 | Cat 3 | 1184 B | 2400 B | 1088 B | 32 B |
-| ML-KEM-1024 | Cat 5 | 1568 B | 3168 B | 1568 B | 32 B |
-
-### ML-DSA
-
-| Parameter set | Security | Public key | Secret key | Signature |
-|---------------|----------|------------|------------|-----------|
-| ML-DSA-44 | Cat 2 | 1312 B | 2560 B | 2420 B |
-| ML-DSA-65 | Cat 3 | 1952 B | 4032 B | 3309 B |
-| ML-DSA-87 | Cat 5 | 2592 B | 4896 B | 4627 B |
-
-### SLH-DSA
-
-| Parameter set | Security | Public key | Secret key | Signature |
-|---------------|----------|------------|------------|-----------|
-| SLH-DSA-SHA2-128s | Cat 1 | 32 B | 64 B | 7,856 B |
-| SLH-DSA-SHA2-128f | Cat 1 | 32 B | 64 B | 17,088 B |
-| SLH-DSA-SHA2-192s | Cat 3 | 48 B | 96 B | 16,224 B |
-| SLH-DSA-SHA2-192f | Cat 3 | 48 B | 96 B | 35,664 B |
-| SLH-DSA-SHA2-256s | Cat 5 | 64 B | 128 B | 29,792 B |
-| SLH-DSA-SHA2-256f | Cat 5 | 64 B | 128 B | 49,856 B |
-| SLH-DSA-SHAKE-128s | Cat 1 | 32 B | 64 B | 7,856 B |
-| SLH-DSA-SHAKE-128f | Cat 1 | 32 B | 64 B | 17,088 B |
-| SLH-DSA-SHAKE-192s | Cat 3 | 48 B | 96 B | 16,224 B |
-| SLH-DSA-SHAKE-192f | Cat 3 | 48 B | 96 B | 35,664 B |
-| SLH-DSA-SHAKE-256s | Cat 5 | 64 B | 128 B | 29,792 B |
-| SLH-DSA-SHAKE-256f | Cat 5 | 64 B | 128 B | 49,856 B |
-
-## Security
-
-- The Rust core uses fixed-structure arithmetic where practical. Timing still depends on the runtime and operation.
-- ML-KEM implements implicit rejection during decapsulation
-- Rust key pairs zeroize on drop. Some intermediate buffers are explicitly cleared.
-- JS `Uint8Array` copies are subject to garbage collection &mdash; not reliably zeroized
-- WASM does not provide the same side-channel guarantees as a hardened native library
-
-For the full threat model, zeroization boundaries, and side-channel analysis, see [docs/SECURITY-MODEL.md](docs/SECURITY-MODEL.md).
-
-## Supply chain integrity
-
-```bash
-node ./node_modules/fips-crypto/dist/verify-integrity.cjs   # verify WASM checksums after install
-npm audit signatures               # verify npm provenance via Sigstore
-```
-
-The local verifier checks the two WASM binaries and their JS bindings against the included manifests. It assumes a trusted verifier and manifests. Check npm provenance against the expected repository, workflow and commit separately. See [SECURITY.md](SECURITY.md) for details.
+See the [Bitcoin API, draft revisions and Waystone proposal](docs/BITCOIN.md) for scope and limitations. Working with [libbitcoinpqc](https://github.com/cryptoquick/libbitcoinpqc/tree/616eb293205cd7e3c401e1710114a10dbd9d00b0/tests/vectors)? The standard API has cross-implementation tests for its ML-DSA-44 and SLH-DSA-SHA2-128s vectors.
 
 ## Validation and testing
 
-- [NIST ACVP](https://github.com/usnistgov/ACVP-Server/tree/c719d09ba78c58c8a2083f0967c23fafb2e088bc/gen-val/json-files) key generation checks for all 18 standard parameter sets
-- Interoperability checks for [libbitcoinpqc](https://github.com/cryptoquick/libbitcoinpqc/tree/616eb293205cd7e3c401e1710114a10dbd9d00b0/tests/vectors) ML-DSA-44 and SLH-DSA-SHA2-128s public keys and signatures
-- Independent draft SHRINCS reference fixtures, P2MR construction vectors and negative tests
-- v1 recovery regressions, Rust unit tests and installed-package smoke tests for CommonJS, ESM and TypeScript
-- [Pre-release security review](docs/SECURITY-REVIEW.md), three browser engines and two-way OpenSSL interoperability for all 18 standard parameter sets
+The [internal 2.0.0 security review](https://github.com/fzheng/fips-crypto/blob/v2.0.0/docs/SECURITY-REVIEW.md) records the test environment, results, fixes and remaining risks. The library has not had an independent security audit.
+
+| Evaluation question | Evidence for 2.0.0 |
+| --- | --- |
+| Do other implementations agree? | Two-way checks with Node.js 26 and OpenSSL 4.1.1 across all 18 standard parameter sets, plus 162 [NIST ACVP](https://github.com/usnistgov/ACVP-Server/tree/c719d09ba78c58c8a2083f0967c23fafb2e088bc/gen-val/json-files) key generation cases. |
+| Does the installed package work in browsers? | webpack 5 and Playwright ran [375 checks per engine](docs/SECURITY-REVIEW.md#browser-runs) in Chromium, Firefox and WebKit, including failure cases for randomness and WASM loading. |
+| Can I compare Bitcoin results? | [Pinned test fixtures](CONTRIBUTING.md#independent-fixtures) cover the Python SHRINCS implementation, BIP 360 examples and libbitcoinpqc signatures. |
+
+[Reproduce the tests](CONTRIBUTING.md#browser-and-release-checks) · [Read the release notes](https://github.com/fzheng/fips-crypto/releases/tag/v2.0.1) · [Verify your installation](#supply-chain-integrity)
+
+## API
+
+### Entrypoints
+
+| Import path | Initialization and purpose |
+| --- | --- |
+| `fips-crypto/auto` | All standard algorithms. Loads WASM on first use. |
+| `fips-crypto` | All standard algorithms. Call `await init()` once before use. |
+| `fips-crypto/ml-kem` | Call `await initMlKem()` for key encapsulation. |
+| `fips-crypto/ml-dsa` | Call `await initMlDsa()` for lattice-based signatures. |
+| `fips-crypto/slh-dsa` | Call `await initSlhDsa()` for hash-based signatures. |
+| `fips-crypto/bitcoin` | On-demand `shrincs` and `p2mr` for [offline experiments](docs/BITCOIN.md). |
+| `fips-crypto/legacy` | On-demand `recoverV1KeyPair` for [affected 1.0.0 seeds](docs/MIGRATION.md) only. |
+
+### Runtime support
+
+- **Node.js 20+** supports ESM and [CommonJS](examples/commonjs-usage.cjs). CI covers Linux, macOS and Windows.
+- **Browsers** need Web Crypto in a secure context. Our [tested webpack 5 setup](CONTRIBUTING.md#browser-and-release-checks) enables `experiments: { asyncWebAssembly: true }`. Serve the JS chunks and WASM from a trusted origin with `application/wasm` for the binary. Check your content security policy. Only the Node loader verifies an embedded WASM digest.
+- **Bun and Deno** remain untested.
+
+### Methods
+
+Operations are asynchronous. Binary inputs and outputs are `Uint8Array` values. The standard `/auto` API snapshots byte inputs before initialization. Read `.params` on any standard algorithm for its name and byte lengths.
+
+| Operation | Result |
+| --- | --- |
+| `await algorithm.keygen(seed?)` | `{ publicKey, secretKey }` |
+| `await kem.encapsulate(publicKey, seed?)` | `{ ciphertext, sharedSecret }` |
+| `await kem.decapsulate(secretKey, ciphertext)` | Shared secret bytes |
+| `await dsa.sign(secretKey, message, context?)` | Signature bytes for ML-DSA or SLH-DSA |
+| `await dsa.verify(publicKey, message, signature, context?)` | `true` or `false` for correctly sized inputs |
+
+Omit seeds for fresh randomness. Reserve fixed seeds for tests and recovery. Never reuse a seed across algorithms, parameter sets or protocols. Key generation accepts 64 bytes for ML-KEM, 32 for ML-DSA and 48, 72 or 96 for SLH-DSA at levels 128, 192 or 256 respectively. ML-KEM encapsulation takes an optional 32-byte seed. Signing contexts default to empty and may contain up to 255 bytes.
+
+### Errors
+
+Incorrect input types raise `TypeError`. For the standard API errors below, import `FipsCryptoError` and `ErrorCodes` from `fips-crypto` and check `error.code`.
+
+- `WASM_NOT_INITIALIZED` indicates missing or failed initialization.
+- `INVALID_KEY_LENGTH`, `INVALID_CIPHERTEXT_LENGTH`, `INVALID_SIGNATURE_LENGTH`, `INVALID_SEED_LENGTH` and `INVALID_CONTEXT_LENGTH` identify size errors.
+- `INVALID_KEY` indicates a noncanonical ML-KEM encapsulation key or an incorrect embedded public-key hash.
+
+See [Bitcoin verification behavior](docs/BITCOIN.md) for the draft APIs.
+
+## Algorithm parameters
+
+Sizes below are raw bytes before encoding. The category is the NIST security category. Choose the parameter set your protocol specifies.
+
+### ML-KEM
+
+| Export | Category | Public key | Secret key | Ciphertext | Shared secret |
+| --- | --- | --- | --- | --- | --- |
+| `ml_kem512` | 1 | 800 | 1,632 | 768 | 32 |
+| `ml_kem768` | 3 | 1,184 | 2,400 | 1,088 | 32 |
+| `ml_kem1024` | 5 | 1,568 | 3,168 | 1,568 | 32 |
+
+### ML-DSA
+
+| Export | Category | Public key | Secret key | Signature |
+| --- | --- | --- | --- | --- |
+| `ml_dsa44` | 2 | 1,312 | 2,560 | 2,420 |
+| `ml_dsa65` | 3 | 1,952 | 4,032 | 3,309 |
+| `ml_dsa87` | 5 | 2,592 | 4,896 | 4,627 |
+
+### SLH-DSA
+
+SHA2 and SHAKE variants share sizes. The `s` suffix favors smaller signatures and `f` favors faster signing.
+
+| SHA2 export | SHAKE export | Category | Public key | Secret key | Signature |
+| --- | --- | --- | --- | --- | --- |
+| `slh_dsa_sha2_128s` | `slh_dsa_shake_128s` | 1 | 32 | 64 | 7,856 |
+| `slh_dsa_sha2_128f` | `slh_dsa_shake_128f` | 1 | 32 | 64 | 17,088 |
+| `slh_dsa_sha2_192s` | `slh_dsa_shake_192s` | 3 | 48 | 96 | 16,224 |
+| `slh_dsa_sha2_192f` | `slh_dsa_shake_192f` | 3 | 48 | 96 | 35,664 |
+| `slh_dsa_sha2_256s` | `slh_dsa_shake_256s` | 5 | 64 | 128 | 29,792 |
+| `slh_dsa_sha2_256f` | `slh_dsa_shake_256f` | 5 | 64 | 128 | 49,856 |
+
+## Security
+
+- Rust key pairs are cleared on drop. Overwriting JavaScript arrays with `.fill(0)` is best effort. Garbage collection and WASM memory can leave copies.
+- The library makes no constant-time guarantee. Assess timing and memory handling on your deployment platform.
+- Cryptographic work can block the JavaScript thread. Use workers for latency-sensitive paths and bound message sizes and request rates.
+
+Read the [security model](docs/SECURITY-MODEL.md) and [report vulnerabilities privately](SECURITY.md#reporting-a-vulnerability).
+
+### Supply chain integrity
+
+```bash
+npm audit signatures
+node ./node_modules/fips-crypto/dist/verify-integrity.cjs
+```
+
+[Check the npm provenance](SECURITY.md#verifying-package-provenance) against the expected repository, workflow and commit. The local verifier checks both WASM binaries and their JavaScript bindings. It relies on trusted code and manifests inside the package.
 
 ## Building from source
 
-```bash
-# Development tools include Rust, wasm-pack and Node.js 26 for interoperability tests
-rustup target add wasm32-unknown-unknown
+Install [Rust, wasm-pack and Node.js 26](CONTRIBUTING.md#prerequisites) for the full development suite.
 
+```bash
 git clone https://github.com/fzheng/fips-crypto.git
 cd fips-crypto
-npm ci
+rustup target add wasm32-unknown-unknown
+npm ci --ignore-scripts
 npm run build
 npm test
 ```
 
-| Command | Description |
-|---------|-------------|
-| `npm run build` | Build Rust/WASM + TypeScript |
-| `npm test` | Run the JavaScript and TypeScript tests |
-| `npm run test:vectors` | Run cross-implementation and draft vector tests |
-| `npm run test:pack` | Install a local tarball in a temporary project and test it |
-| `npm run test:browser` | Run [browser checks](CONTRIBUTING.md#browser-and-release-checks) against a packed build |
-| `npm run test:interop` | Compare with native Node.js 26 / OpenSSL |
-| `node examples/bitcoin-proposals.mjs` | Run the offline Bitcoin example |
-| `npm run test:coverage` | Tests with coverage |
-| `cargo test` | Rust tests |
-| `npm run bench` | Benchmarks |
-| `npm run lint` | ESLint |
+Run `npm run bench -- --run` on your target hardware for timings. See [contributing](CONTRIBUTING.md#common-commands) for Rust tests, vectors, browser checks, interoperability and packaging.
 
-## Standards
+## More examples
 
-- [FIPS 203](https://csrc.nist.gov/pubs/fips/203/final) &mdash; ML-KEM
-- [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final) &mdash; ML-DSA
-- [FIPS 205](https://csrc.nist.gov/pubs/fips/205/final) &mdash; SLH-DSA
-- [NIST IR 8547](https://csrc.nist.gov/pubs/ir/8547/final) &mdash; Migration guidance
+- [ML-KEM key establishment](examples/key-encapsulation.mjs) and [CommonJS usage](examples/commonjs-usage.cjs)
+- [Browser messaging demo](https://github.com/fzheng/fips-crypto-demo) using ML-KEM and ML-DSA
+- [ML-DSA wallet simulation](examples/quantum-safe-wallet.mjs) for a fictional payment protocol
 
-## Contributing
+## Share your use case
 
-Contributions welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+[Ask an integration question](https://github.com/fzheng/fips-crypto/issues/new) with your runtime, algorithm or Bitcoin draft, and the constraint you're testing. Use disposable test data. [Report security issues privately](SECURITY.md#reporting-a-vulnerability).
 
-## License
-
-MIT
-
----
-
-If this library is useful to your project, please consider giving it a star on GitHub.
+[MIT license](LICENSE) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)

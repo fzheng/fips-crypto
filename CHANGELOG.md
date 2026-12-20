@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-20
+
+### Documentation
+
+- Try post-quantum migration with runnable examples for signing a release manifest, checking Base64 signature sizes and establishing a shared secret.
+- Run the [offline Bitcoin demo](examples/bitcoin-proposals.mjs) to check SHRINCS signatures and P2MR proofs with disposable keys.
+- Review parameter sizes, interoperability results and FIPS module validation requirements in the updated README.
+
+### Release automation
+
+- GitHub Actions now creates a GitHub release with changelog notes and the tested archive's SHA-256 digest after npm publication succeeds.
+
+The cryptographic algorithms and API signatures are unchanged from 2.0.0.
+
 ## [2.0.0] - 2026-12-18
 
 ### Migration
@@ -242,7 +256,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - TypeScript/JavaScript wrappers with ESM and CJS support
 - SLH-DSA parameter set definitions (stubs)
 
-[Unreleased]: https://github.com/fzheng/fips-crypto/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/fzheng/fips-crypto/compare/v2.0.1...HEAD
+[2.0.1]: https://github.com/fzheng/fips-crypto/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/fzheng/fips-crypto/compare/1.0.0...v2.0.0
 [1.0.0]: https://github.com/fzheng/fips-crypto/compare/0.7.0...1.0.0
 [0.7.0]: https://github.com/fzheng/fips-crypto/compare/v0.6.0...v0.7.0
