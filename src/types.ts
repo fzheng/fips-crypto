@@ -22,18 +22,14 @@
 // =============================================================================
 
 /**
- * Generic key pair containing public and secret keys.
- *
- * This is the base interface for all key pairs in the library.
- * Algorithm-specific key pairs extend this interface.
- *
- * @property publicKey - The public key (can be shared openly)
- * @property secretKey - The secret key (must be kept confidential)
+ * Raw key bytes for one parameter set. Store the parameter set name alongside
+ * the keys. Decode SPKI or PKCS#8 with a trusted parser first. If the parser
+ * returns a private seed, restore the key with the matching keygen method.
  */
 export interface KeyPair {
-  /** Public key (encapsulation key for KEM, verification key for signatures) */
+  /** Raw encapsulation or verification key. Authenticate its source before use. */
   publicKey: Uint8Array;
-  /** Secret key (decapsulation key for KEM, signing key for signatures) */
+  /** Full decapsulation or signing key. Keep this and any generation seed secret. */
   secretKey: Uint8Array;
 }
 
@@ -44,9 +40,7 @@ export interface KeyPair {
 /**
  * ML-KEM key pair for key encapsulation.
  *
- * Contains the encapsulation key (public) and decapsulation key (secret).
- * The public key can be shared with anyone who wants to send you an
- * encrypted shared secret.
+ * The secret key is the expanded FIPS 203 decapsulation key.
  *
  * @example
  * ```typescript
@@ -60,24 +54,19 @@ export interface MlKemKeyPair extends KeyPair {}
 /**
  * Result of ML-KEM encapsulation operation.
  *
- * Encapsulation generates:
- * 1. A ciphertext to send to the key holder
- * 2. A shared secret for symmetric encryption
- *
- * @property ciphertext - Encrypted key material to send to recipient
- * @property sharedSecret - 32-byte shared secret for symmetric encryption
+ * Send the ciphertext to the recipient. Keep the shared secret local and
+ * follow your protocol's key derivation and authentication requirements.
  *
  * @example
  * ```typescript
  * const encap: MlKemEncapsulation = await ml_kem768.encapsulate(publicKey);
- * // Send encap.ciphertext to the recipient
- * // Use encap.sharedSecret for AES-256-GCM encryption
+ * // Send only encap.ciphertext to the recipient.
  * ```
  */
 export interface MlKemEncapsulation {
   /** The ciphertext to send to the key holder */
   ciphertext: Uint8Array;
-  /** The shared secret (32 bytes) for symmetric encryption */
+  /** The 32-byte shared secret for use by the protocol. */
   sharedSecret: Uint8Array;
 }
 
@@ -97,7 +86,7 @@ export interface MlKemEncapsulation {
 export interface MlKemParams {
   /** Parameter set name (e.g., 'ML-KEM-768') */
   name: 'ML-KEM-512' | 'ML-KEM-768' | 'ML-KEM-1024';
-  /** NIST security category (1 ≈ AES-128, 3 ≈ AES-192, 5 ≈ AES-256) */
+  /** NIST security category (1, 3, or 5) */
   securityCategory: 1 | 3 | 5;
   /** Public key size in bytes */
   publicKeyBytes: number;
@@ -112,8 +101,8 @@ export interface MlKemParams {
 /**
  * ML-KEM algorithm interface.
  *
- * Defines the operations available for each ML-KEM parameter set.
- * All operations are asynchronous to support WASM loading.
+ * Methods always return promises. Once loaded, WASM runs on the calling thread.
+ * Incorrect byte-array types reject with TypeError.
  *
  * @example
  * ```typescript
@@ -130,22 +119,22 @@ export interface MlKemParams {
  */
 export interface MlKemAlgorithm {
   /**
-   * Generate a new key pair.
+   * Generate a key pair with fresh randomness by omitting the seed.
    *
-   * @param seed - Optional 64-byte seed for deterministic generation (testing only)
-   * @remarks To recover 1.0.0 seeds, use recoverV1KeyPair from fips-crypto/legacy.
-   * @returns Promise resolving to the key pair
-   * @throws {FipsCryptoError} If WASM is not initialized or seed is invalid
+   * @param seed - 64 bytes for deterministic tests or restoring a trusted seed backup.
+   * @remarks To restore 1.0.0 seeds, use recoverV1KeyPair from fips-crypto/legacy.
+   * @returns Raw public and expanded secret keys.
+   * @throws {FipsCryptoError} If WASM is uninitialized or the seed length is invalid.
    */
   keygen(seed?: Uint8Array): Promise<MlKemKeyPair>;
 
   /**
-   * Encapsulate a shared secret using a public key.
+   * Encapsulate a shared secret using fresh randomness by default.
    *
-   * @param publicKey - Recipient's public key
-   * @param seed - Optional 32-byte seed for deterministic encapsulation (testing only)
-   * @returns Promise resolving to ciphertext and shared secret
-   * @throws {FipsCryptoError} If the public key length or coefficient encoding is invalid
+   * @param publicKey - Recipient's authenticated raw encapsulation key.
+   * @param seed - 32 bytes for deterministic tests only. Omit in applications.
+   * @returns Raw ciphertext and a 32-byte shared secret.
+   * @throws {FipsCryptoError} If input lengths or the public key encoding are invalid.
    */
   encapsulate(
     publicKey: Uint8Array,
@@ -153,12 +142,14 @@ export interface MlKemAlgorithm {
   ): Promise<MlKemEncapsulation>;
 
   /**
-   * Decapsulate to recover the shared secret.
+   * Decapsulate with the expanded secret key. ML-KEM's implicit rejection
+   * returns a secret even for invalid ciphertexts of the expected length.
+   * The result alone cannot authenticate the exchange.
    *
-   * @param secretKey - Your secret key
-   * @param ciphertext - The ciphertext from encapsulation
-   * @returns Promise resolving to 32-byte shared secret
-   * @throws {FipsCryptoError} If lengths or the embedded public-key hash are invalid
+   * @param secretKey - Full decapsulation key returned by keygen.
+   * @param ciphertext - Raw ciphertext from encapsulation.
+   * @returns A 32-byte shared secret.
+   * @throws {FipsCryptoError} If lengths or the embedded public-key hash are invalid.
    */
   decapsulate(secretKey: Uint8Array, ciphertext: Uint8Array): Promise<Uint8Array>;
 
@@ -204,25 +195,26 @@ export interface MlDsaParams {
 /**
  * ML-DSA algorithm interface.
  *
- * Defines the operations available for each ML-DSA parameter set.
+ * Methods always return promises. Once loaded, WASM runs on the calling thread.
+ * Incorrect byte-array types reject with TypeError.
  */
 export interface MlDsaAlgorithm {
   /**
-   * Generate a new key pair.
+   * Generate a key pair with fresh randomness by omitting the seed.
    *
-   * @param seed - Optional 32-byte test seed for deterministic generation
+   * @param seed - 32 bytes for deterministic tests or restoring a trusted seed backup.
    * @remarks To recover 1.0.0 ML-DSA-44 or ML-DSA-87 seeds, use fips-crypto/legacy.
-   * @returns Promise resolving to the key pair
+   * @returns Raw public and expanded secret keys.
    */
   keygen(seed?: Uint8Array): Promise<MlDsaKeyPair>;
 
   /**
-   * Sign a message.
+   * Sign the exact message bytes with fresh randomness.
    *
-   * @param secretKey - Your signing key
-   * @param message - Message to sign (arbitrary length)
-   * @param context - Optional context string (max 255 bytes)
-   * @returns Promise resolving to the signature
+   * @param secretKey - Expanded signing key returned by keygen.
+   * @param message - Original message bytes for pure ML-DSA.
+   * @param context - Up to 255 bytes. Defaults to empty.
+   * @returns Raw signature bytes.
    */
   sign(
     secretKey: Uint8Array,
@@ -233,11 +225,12 @@ export interface MlDsaAlgorithm {
   /**
    * Verify a signature.
    *
-   * @param publicKey - Signer's verification key
-   * @param message - Original message
-   * @param signature - Signature to verify
-   * @param context - Optional context string (must match signing context)
-   * @returns Promise resolving to true if valid, false otherwise
+   * @param publicKey - Signer's trusted raw verification key.
+   * @param message - Exact bytes that were signed.
+   * @param signature - Raw signature bytes.
+   * @param context - Same bytes used for signing, up to 255 bytes. Defaults to empty.
+   * @returns A promise resolving to true for a valid signature or false for a failed check.
+   * @throws {FipsCryptoError} Invalid key, signature or context lengths reject the promise.
    */
   verify(
     publicKey: Uint8Array,
@@ -305,24 +298,26 @@ export interface SlhDsaParams {
 /**
  * SLH-DSA algorithm interface.
  *
- * Defines the operations available for each SLH-DSA parameter set.
+ * Methods always return promises. Once loaded, WASM runs on the calling thread.
+ * Incorrect byte-array types reject with TypeError.
  */
 export interface SlhDsaAlgorithm {
   /**
-   * Generate a new key pair.
+   * Generate a key pair with fresh randomness by omitting the seed.
    *
-   * @param seed - Optional seed for deterministic generation
-   * @returns Promise resolving to the key pair
+   * @param seed - For deterministic tests or restoring a trusted seed backup.
+   * Use 48, 72 or 96 bytes for levels 128, 192 or 256 respectively.
+   * @returns Raw public and expanded secret keys.
    */
   keygen(seed?: Uint8Array): Promise<SlhDsaKeyPair>;
 
   /**
-   * Sign a message.
+   * Sign the exact message bytes with fresh randomness.
    *
-   * @param secretKey - Your signing key
-   * @param message - Message to sign
-   * @param context - Optional context string
-   * @returns Promise resolving to the signature
+   * @param secretKey - Expanded signing key returned by keygen.
+   * @param message - Original message bytes for pure SLH-DSA.
+   * @param context - Up to 255 bytes. Defaults to empty.
+   * @returns Raw signature bytes.
    */
   sign(
     secretKey: Uint8Array,
@@ -333,11 +328,12 @@ export interface SlhDsaAlgorithm {
   /**
    * Verify a signature.
    *
-   * @param publicKey - Signer's verification key
-   * @param message - Original message
-   * @param signature - Signature to verify
-   * @param context - Optional context string
-   * @returns Promise resolving to true if valid
+   * @param publicKey - Signer's trusted raw verification key.
+   * @param message - Exact bytes that were signed.
+   * @param signature - Raw signature bytes.
+   * @param context - Same bytes used for signing, up to 255 bytes. Defaults to empty.
+   * @returns A promise resolving to true for a valid signature or false for a failed check.
+   * @throws {FipsCryptoError} Invalid key, signature or context lengths reject the promise.
    */
   verify(
     publicKey: Uint8Array,
@@ -400,11 +396,11 @@ export class FipsCryptoError extends Error {
  * Use these constants to check error types programmatically.
  */
 export const ErrorCodes = {
-  /** WASM module not initialized - call init() first */
+  /** WASM initialization is missing or failed. */
   WASM_NOT_INITIALIZED: 'WASM_NOT_INITIALIZED',
   /** Key has wrong length for the algorithm */
   INVALID_KEY_LENGTH: 'INVALID_KEY_LENGTH',
-  /** Correctly sized key failed the algorithm's internal checks */
+  /** ML-KEM key encoding or embedded hash check failed, or SHRINCS rejected a signing key. */
   INVALID_KEY: 'INVALID_KEY',
   /** Ciphertext has wrong length for the algorithm */
   INVALID_CIPHERTEXT_LENGTH: 'INVALID_CIPHERTEXT_LENGTH',
@@ -412,7 +408,7 @@ export const ErrorCodes = {
   INVALID_SIGNATURE_LENGTH: 'INVALID_SIGNATURE_LENGTH',
   /** Seed has wrong length */
   INVALID_SEED_LENGTH: 'INVALID_SEED_LENGTH',
-  /** Context string exceeds maximum length (255 bytes) */
+  /** Context exceeds 255 bytes. */
   INVALID_CONTEXT_LENGTH: 'INVALID_CONTEXT_LENGTH',
 } as const;
 

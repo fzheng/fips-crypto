@@ -1,21 +1,23 @@
 /**
  * ML-DSA (Module-Lattice-Based Digital Signature Algorithm)
  *
- * Implementation of FIPS 204 for post-quantum secure digital signatures.
+ * Pure ML-DSA signatures under FIPS 204. Use the parameter set specified by your protocol.
  *
  * @example
  * ```typescript
- * import { ml_dsa65 } from 'fips-crypto/auto';
+ * import { initMlDsa, ml_dsa65 } from 'fips-crypto/ml-dsa';
+ * await initMlDsa();
  *
  * // Generate a key pair
  * const { publicKey, secretKey } = await ml_dsa65.keygen();
  *
  * // Sign a message
  * const message = new TextEncoder().encode('Hello, world!');
- * const signature = await ml_dsa65.sign(secretKey, message);
+ * const context = new TextEncoder().encode('example/v1');
+ * const signature = await ml_dsa65.sign(secretKey, message, context);
  *
  * // Verify the signature
- * const valid = await ml_dsa65.verify(publicKey, message, signature);
+ * const valid = await ml_dsa65.verify(publicKey, message, signature, context);
  * ```
  */
 
@@ -28,7 +30,8 @@ let wasm: typeof import('../pkg/fips_crypto_wasm.js') | null = null;
 let wasmInitPromise: Promise<void> | null = null;
 
 /**
- * Initialize the ML-DSA WASM module
+ * Await once before using the algorithms from `fips-crypto/ml-dsa`.
+ * Repeated calls share the same initialization.
  */
 export async function initMlDsa(): Promise<void> {
   if (wasm) return;
@@ -146,7 +149,7 @@ export const ml_dsa44: MlDsaAlgorithm = {
 };
 
 // ============================================================================
-// ML-DSA-65 (Recommended)
+// ML-DSA-65
 // ============================================================================
 
 const ML_DSA_65_PARAMS: MlDsaParams = {
@@ -158,7 +161,7 @@ const ML_DSA_65_PARAMS: MlDsaParams = {
 };
 
 /**
- * ML-DSA-65 (Security Category 3) - **Recommended**
+ * ML-DSA-65 (Security Category 3)
  *
  * @example
  * ```typescript

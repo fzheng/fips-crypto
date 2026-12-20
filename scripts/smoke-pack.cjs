@@ -15,14 +15,31 @@ const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'fips-crypto-pack-smoke-'
 try {
   const projectDir = installPackage(tempRoot, process.argv[2]);
   const installedDir = path.join(projectDir, 'node_modules', 'fips-crypto');
-  for (const file of ['docs/BITCOIN.md', 'docs/MIGRATION.md', 'docs/SECURITY-MODEL.md', 'docs/SECURITY-REVIEW.md',
-    'examples/bitcoin-proposals.mjs', 'SECURITY.md', 'CHANGELOG.md', 'CONTRIBUTING.md']) {
+  const nativeExamples = ['examples/node-ml-dsa.mjs', 'examples/node-ml-kem.mjs'];
+  const bitcoinExample = 'examples/bitcoin-proposals.mjs';
+  for (const file of [
+    'docs/BITCOIN.md', 'docs/INTEROPERABILITY.md', 'docs/MIGRATION.md', 'docs/SECURITY-MODEL.md',
+    'docs/SECURITY-REVIEW.md', 'SECURITY.md', 'CHANGELOG.md', 'CONTRIBUTING.md',
+    bitcoinExample, ...nativeExamples,
+  ]) {
     if (!fs.existsSync(path.join(installedDir, file))) throw new Error(`Missing packed file: ${file}`);
   }
 
+  // Execute the installed examples as a consumer would. Native raw keys require Node 26+.
+  run(NODE_BIN, [path.join(installedDir, bitcoinExample)], projectDir);
+  if (Number(process.versions.node.split('.')[0]) >= 26) {
+    for (const file of nativeExamples) {
+      run(NODE_BIN, [path.join(installedDir, file)], projectDir);
+    }
+  }
+
+  const installedPkg = JSON.parse(
+    fs.readFileSync(path.join(installedDir, 'package.json'), 'utf8'),
+  );
   const cjsOutput = runNode(`
     (async () => {
       const mod = require('fips-crypto');
+      require('node:assert/strict').equal(mod.VERSION, ${JSON.stringify(installedPkg.version)});
       await mod.init();
       const { publicKey } = await mod.ml_kem512.keygen(new Uint8Array(64));
       console.log(publicKey.length);
@@ -39,6 +56,7 @@ try {
   const esmOutput = runNode(`
     (async () => {
       const mod = await import('fips-crypto');
+      require('node:assert/strict').equal(mod.VERSION, ${JSON.stringify(installedPkg.version)});
       await mod.init();
       const { publicKey } = await mod.ml_kem512.keygen(new Uint8Array(64));
       console.log(publicKey.length);
@@ -110,9 +128,6 @@ try {
   run(NODE_BIN, [require.resolve('typescript/bin/tsc'), '--noEmit', '--strict',
     '--target', 'ES2022', '--module', 'NodeNext', 'consumer.mts'], projectDir);
 
-  const installedPkg = JSON.parse(
-    fs.readFileSync(path.join(installedDir, 'package.json'), 'utf8'),
-  );
   const verifyBinRelative = installedPkg.bin?.['fips-crypto-verify-integrity'];
   if (verifyBinRelative !== './dist/verify-integrity.cjs') {
     throw new Error(`Unexpected bin target: ${String(verifyBinRelative)}`);

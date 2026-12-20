@@ -1,26 +1,21 @@
 # Security Model
 
-> **Compliance scope:** fips-crypto implements the cryptographic algorithms specified in FIPS 203 (ML-KEM), FIPS 204 (ML-DSA), and FIPS 205 (SLH-DSA). It has not undergone FIPS 140-2 or FIPS 140-3 CMVP validation. The "FIPS" in the package name refers to the algorithm standards implemented, not to module-level validation status.
+> **Compliance scope** — The standard API implements FIPS 203 (ML-KEM), FIPS 204 (ML-DSA) and FIPS 205 (SLH-DSA). The package has no FIPS 140-2 or 140-3 module validation. Where validation is required, restrict use to evaluation.
 
-The standard algorithms, the [experimental Bitcoin module](BITCOIN.md) and [v1 seed recovery](MIGRATION.md) have separate interfaces. Only the first group targets NIST FIPS algorithms. All use the same WASM artifact except P2MR hashing, which uses Web Crypto.
+The standard algorithms, the [experimental Bitcoin module](BITCOIN.md) and [v1 seed recovery](MIGRATION.md#upgrading-from-100-to-200) have separate interfaces. Only the first group targets NIST FIPS algorithms. All use the same WASM artifact except P2MR hashing, which uses Web Crypto.
 
-See the [pre-release review](SECURITY-REVIEW.md) for verified fixes, test scope and open questions.
+See the [2.0.0 review](SECURITY-REVIEW.md) for verified fixes, test scope and open questions.
 
 ## Quantum Threat Context
 
-Classical public-key cryptography (RSA, ECDSA, ECDH/X25519) is vulnerable to Shor's algorithm on a sufficiently powerful quantum computer. The specific threats:
+[NIST's transition guidance](https://csrc.nist.gov/pubs/ir/8547/final) covers moving away from quantum-vulnerable public-key algorithms. Inventory the protocols and data that depend on them before choosing replacements.
 
-| Classical algorithm | Used in | Quantum attack | fips-crypto replacement |
-|---------------------|---------|----------------|------------------------|
-| ECDSA and Schnorr on secp256k1 | Bitcoin transaction authorization | Private key recovery from public key | Protocol upgrade needed. SHRINCS remains a draft. |
-| RSA signing | HTTPS, S/MIME, code signing | Factorization in polynomial time | ML-DSA (FIPS 204), SLH-DSA (FIPS 205) |
-| RSA encryption | Key transport, S/MIME encryption | Factorization in polynomial time | ML-KEM (FIPS 203) |
-| ECDH / X25519 | TLS key exchange, Signal Protocol | Shared secret recovery | ML-KEM (FIPS 203) |
-| AES-256, SHA-256 | Symmetric encryption, hashing | Grover's gives ~128-bit equivalent | **Not considered at risk** at current key sizes |
-
-Note: hash functions and symmetric ciphers are not known to be broken by quantum algorithms at standard key sizes, though future cryptanalytic advances cannot be ruled out. fips-crypto replaces the asymmetric primitives that are at risk, not hash functions.
-
-See the [quantum-safe wallet example](../examples/quantum-safe-wallet.mjs) for a demonstration of replacing the ECDSA signature primitive in a cryptocurrency-style workflow. Note that a real blockchain migration would also require protocol-level changes (address derivation, serialization, consensus rules) beyond the cryptographic primitive swap.
+| Current use | Migration boundary |
+| --- | --- |
+| ECDH or X25519 in TLS | Use a TLS provider for hybrid negotiation, key derivation and authentication. Follow the [hybrid migration checklist](MIGRATION.md#hybrid-migration). |
+| RSA key transport | ML-KEM establishes a secret. The enclosing protocol must specify how to derive encryption keys and protect the payload. |
+| RSA or ECDSA signatures | Check that signers and verifiers support the same profile, [key encoding and signed message format](INTEROPERABILITY.md). A composite signature requires protocol support. |
+| Bitcoin transaction authorization | Consensus and wallet changes are required. The [wallet simulation](../examples/quantum-safe-wallet.mjs) uses a fictional protocol. |
 
 ## Bitcoin experiments
 
@@ -110,11 +105,13 @@ The Rust core uses the [getrandom](https://crates.io/crates/getrandom) crate wit
 - **Node.js**: `crypto.getRandomValues()` (backed by the OS CSPRNG via OpenSSL or BoringSSL)
 - **Browsers**: `crypto.getRandomValues()` (Web Crypto API, backed by the OS CSPRNG)
 
-The library does not implement its own PRNG. All randomness comes from the platform's cryptographically secure random number generator.
+Omit seeds for fresh key generation and encapsulation. The library relies on the platform's cryptographically secure random number generator. If it fails, stop the operation. The library does not silently switch to deterministic signing.
 
-Optional seeds enable deterministic tests. Omit them for fresh key generation. Never share a seed between algorithms, parameter sets or trees. The standard signers and SHRINCS use fresh randomness by default. SHRINCS alone accepts a fixed 16-byte OptRand for reference tests. The library does not silently switch to deterministic signing after a random-source failure.
+- Reserve `keygen(seed)` for test vectors and recovery from a trusted, integrity-protected backup. Protect the seed as a private key. Never share it between algorithms, parameter sets, protocols or trees. See [seed formats](INTEROPERABILITY.md#restoring-a-standard-key-from-a-seed).
+- The optional 32-byte ML-KEM encapsulation input exists for deterministic tests only. Always use fresh internal randomness for live exchanges. See [FIPS 203, section 3.3](https://nvlpubs.nist.gov/nistpubs/fips/nist.fips.203.pdf#page=25).
+- Standard signing uses fresh randomness. Only the experimental SHRINCS signer accepts a fixed 16-byte OptRand for reference tests.
 
-Before regenerating old keys, read the [v1 migration guide](MIGRATION.md). Recovery intentionally reproduces historical nonstandard seed derivations and is unsuitable for key generation in new protocols.
+Before regenerating old keys, read the [v1 migration guide](MIGRATION.md#upgrading-from-100-to-200). Recovery intentionally reproduces historical nonstandard seed derivations and is unsuitable for key generation in new protocols.
 
 ## Supply Chain Integrity
 

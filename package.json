@@ -1,6 +1,6 @@
 {
   "name": "fips-crypto",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Rust/WASM post-quantum cryptography for TypeScript and JavaScript. ML-KEM, ML-DSA, SLH-DSA and experimental Bitcoin SHRINCS (draft BIP 363) and P2MR (draft BIP 360).",
   "type": "module",
   "main": "./dist/cjs/index.js",
@@ -77,6 +77,7 @@
   "files": [
     "dist",
     "docs/BITCOIN.md",
+    "docs/INTEROPERABILITY.md",
     "docs/MIGRATION.md",
     "docs/SECURITY-MODEL.md",
     "docs/SECURITY-REVIEW.md",

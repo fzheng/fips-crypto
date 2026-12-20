@@ -40,6 +40,20 @@ npm test
 | `npm run verify:integrity` | Verify local built artifact checksums |
 | `cargo test` | Run Rust tests |
 
+## Interoperability and compatibility
+
+CI runs the JS suite on Node.js 22, 24 and 26 across Linux, macOS and Windows, plus a Linux compatibility job on the minimum Node.js 20. The Linux Node.js 26 job runs the native interoperability and packed browser checks. Use Node.js 26 locally for the full suite.
+
+After building, run both [interoperability examples](docs/INTEROPERABILITY.md) from the checkout.
+
+```bash
+node examples/node-ml-dsa.mjs
+node examples/node-ml-kem.mjs
+npm run test:interop
+```
+
+When changing a standard entry point, check the [2.x compatibility policy](SECURITY.md#maintenance-and-compatibility). Keep the ACVP key digests and parameter names consistent across explicit and auto initialization. Test successful calls, failed signature checks, implicit rejection and input errors separately. Update the byte format guide, API comments and migration guide alongside any relevant changes.
+
 ## Browser and release checks
 
 After building, install the pinned Playwright engines. Linux hosts may need the [Playwright system dependencies](https://playwright.dev/docs/browsers#install-system-dependencies) as well. To test exactly one tarball, run the following commands from the repository root in a POSIX shell.
@@ -55,7 +69,9 @@ npm run test:browser -- "./$archive"
 
 Both package tests install the archive offline with lifecycle scripts disabled. Omitting the archive builds a temporary tarball from the current distribution. The browser runner bundles that installation with webpack and routes an isolated HTTPS origin to the local files. Its CSP is `default-src 'none'` with `script-src 'self' 'wasm-unsafe-eval'` and `connect-src 'self'`. Each engine gets fresh contexts for successful operations, malformed WASM and an unavailable entropy source. A failed launch or skipped asset fails the test.
 
-The release workflow accepts tags matching `v` plus the exact package version. It tests one archive, uploads it, then checks its SHA-256 in a separate OIDC job. Review tag protections and the [trusted publisher](https://docs.npmjs.com/trusted-publishers/) settings before triggering a release. The [review record](docs/SECURITY-REVIEW.md) describes local results and remaining risks.
+The package smoke test requires the guides and runnable examples in the archive. It executes the offline Bitcoin example on all supported Node.js versions and both native examples on Node.js 26+. The broader interoperability suite runs against the built checkout.
+
+The release workflow accepts tags matching `v` plus the exact package version. It tests one archive, uploads it, then checks its SHA-256 in a separate OIDC job. Review tag protections and the [trusted publisher](https://docs.npmjs.com/trusted-publishers/) settings before triggering a release. The [2.0.0 review record](docs/SECURITY-REVIEW.md) describes local results and remaining risks for that release.
 
 Before tagging, move the relevant changes in `CHANGELOG.md` under a heading such as `## [2.1.0] - 2027-01-15`. After npm accepts the archive, a separate job creates the GitHub release for the existing tag. It includes the npm link, archive digest, matching changelog section and GitHub-generated notes. If the version has no changelog entry, GitHub still generates notes.
 

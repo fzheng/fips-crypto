@@ -1,19 +1,19 @@
 /**
  * @fileoverview fips-crypto - Post-Quantum Cryptography Library
  *
- * A high-performance, WebAssembly-based implementation of NIST post-quantum
- * cryptography standards for JavaScript and TypeScript.
+ * Rust/WebAssembly primitives for JavaScript and TypeScript. Match the
+ * parameter set and encoding to the protocol used by both peers.
  *
  * ## Supported Algorithms
  *
  * ### FIPS 203: ML-KEM (Key Encapsulation)
- * - `ml_kem512` - Security Category 1 (~AES-128)
- * - `ml_kem768` - Security Category 3 (~AES-192) **Recommended**
- * - `ml_kem1024` - Security Category 5 (~AES-256)
+ * - `ml_kem512` - Security Category 1
+ * - `ml_kem768` - Security Category 3
+ * - `ml_kem1024` - Security Category 5
  *
  * ### FIPS 204: ML-DSA (Digital Signatures)
  * - `ml_dsa44` - Security Category 2
- * - `ml_dsa65` - Security Category 3 **Recommended**
+ * - `ml_dsa65` - Security Category 3
  * - `ml_dsa87` - Security Category 5
  *
  * ### FIPS 205: SLH-DSA (Hash-Based Signatures)
@@ -45,7 +45,8 @@
  *
  * ## Security Notes
  *
- * - This entry point targets the final FIPS 203, 204 and 205 standards.
+ * - This entry point targets FIPS 203, 204 and 205. The package has no FIPS 140 validation.
+ * - Use a protocol implementation for TLS, hybrid key exchange and composite signatures.
  * - Draft BIP primitives and v1 seed recovery have separate entry points.
  * - Rust keypair structs are zeroized on drop. JS copies remain caller-owned.
  * - ML-KEM implements implicit rejection for CCA security
@@ -66,7 +67,7 @@
  * ML-KEM algorithms and initialization.
  *
  * - `ml_kem512` - Smallest keys/ciphertext, Category 1 security
- * - `ml_kem768` - Balanced choice, Category 3 security (recommended)
+ * - `ml_kem768` - Category 3 security
  * - `ml_kem1024` - Highest security, Category 5
  * - `initMlKem()` - Initialize WASM module
  */
@@ -80,7 +81,7 @@ export { ml_kem512, ml_kem768, ml_kem1024, initMlKem } from './ml-kem.js';
  * ML-DSA algorithms for digital signatures.
  *
  * - `ml_dsa44` - Smallest keys/signatures, Category 2 security
- * - `ml_dsa65` - Balanced choice, Category 3 security (recommended)
+ * - `ml_dsa65` - Category 3 security
  * - `ml_dsa87` - Highest security, Category 5
  * - `initMlDsa()` - Initialize WASM module
  */
@@ -158,11 +159,11 @@ export { FipsCryptoError, ErrorCodes } from './types.js';
 // =============================================================================
 
 /**
- * Initialize all WASM modules.
+ * Initialize the standard algorithms using the shared WASM module.
  *
- * This function must be called before using any cryptographic operations.
- * It loads and initializes the WebAssembly module containing the
- * cryptographic implementations.
+ * Call this before operations imported from the package root. The separate
+ * `fips-crypto/auto` entry point initializes on demand. Operations still return
+ * promises after initialization and run on the calling thread.
  *
  * @returns Promise that resolves when initialization is complete
  * @throws {FipsCryptoError} If WASM fails to load
@@ -205,5 +206,5 @@ export async function init(): Promise<void> {
  * console.log(`Using fips-crypto v${VERSION}`);
  * ```
  */
-export const VERSION = '2.0.1';
+export const VERSION = '2.0.2';
 

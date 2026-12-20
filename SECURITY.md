@@ -15,6 +15,15 @@ The [Bitcoin APIs](docs/BITCOIN.md) target specific draft revisions for offline 
 
 The [2.0.0 review](docs/SECURITY-REVIEW.md) covers changes before publication. **1.0.0 users of the auto entry point** should keep byte arrays unchanged until the promise settles and read the [buffer reuse guidance](docs/MIGRATION.md#mutable-inputs-in-100).
 
+## Maintenance and compatibility
+
+Security and correctness of the standard ML-KEM, ML-DSA and SLH-DSA APIs take priority. The [supported versions](#supported-versions) table covers security fixes. Check the [release notes](https://github.com/fzheng/fips-crypto/releases) for changes affecting your deployment.
+
+- **Standard API in 2.x.** Minor and patch releases preserve existing export names, parameter-set identifiers, [raw key, signature and ciphertext formats](docs/INTEROPERABILITY.md#standard-api-encodings) and key derivation for valid standard seeds. The same seed and parameter set must restore the same key pair. Randomized operations can produce different bytes on every call.
+- **Corrections.** Validation may tighten for invalid inputs. We document affected inputs, security implications and migration steps. A correction that would change a valid key identity requires a versioned migration path.
+- **Deprecations.** We announce deprecations in the changelog and [migration guide](docs/MIGRATION.md) before removing a standard API in a major release. The legacy entry point remains dedicated to the five affected 1.0.0 derivations.
+- **Bitcoin experiments.** Compatibility is specific to the [documented draft revisions](docs/BITCOIN.md). Review revision and fixture changes before updating a prototype. Future draft formats can differ.
+
 ## Reporting a Vulnerability
 
 If you discover a security vulnerability in fips-crypto, please report it responsibly.

@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-12-20
+
+### Added
+
+- Run the [ML-DSA-65](examples/node-ml-dsa.mjs) and [ML-KEM-768](examples/node-ml-kem.mjs) examples on Node.js 26+ to exchange signatures and ciphertexts with OpenSSL in both directions.
+- Check [raw byte formats and key containers](docs/INTEROPERABILITY.md) and [plan a hybrid migration](docs/MIGRATION.md#hybrid-migration) with your protocol provider.
+
+### Documentation
+
+- Clarified the standard API's initialization, error handling, seed recovery and 2.x compatibility policy. The [Bitcoin research guide](docs/BITCOIN.md) remains separate from the standard API.
+- Existing 2.x imports, key formats and algorithms are unchanged. Hybrid key exchange and composite signatures require a separate protocol implementation.
+
+### Testing
+
+- Added regression tests for seeded keys across all 18 standard parameter sets and for promise results, validation failures and implicit rejection.
+- Expanded CI to Node.js 22, 24 and 26 across three operating systems with a Linux compatibility check on 20. The Node.js 26 package check runs both new examples and the offline Bitcoin demo.
+
 ## [2.0.1] - 2026-12-20
 
 ### Documentation
@@ -256,7 +273,8 @@ The cryptographic algorithms and API signatures are unchanged from 2.0.0.
 - TypeScript/JavaScript wrappers with ESM and CJS support
 - SLH-DSA parameter set definitions (stubs)
 
-[Unreleased]: https://github.com/fzheng/fips-crypto/compare/v2.0.1...HEAD
+[Unreleased]: https://github.com/fzheng/fips-crypto/compare/v2.0.2...HEAD
+[2.0.2]: https://github.com/fzheng/fips-crypto/compare/v2.0.1...v2.0.2
 [2.0.1]: https://github.com/fzheng/fips-crypto/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/fzheng/fips-crypto/compare/1.0.0...v2.0.0
 [1.0.0]: https://github.com/fzheng/fips-crypto/compare/0.7.0...1.0.0

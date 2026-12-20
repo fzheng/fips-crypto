@@ -1,11 +1,12 @@
 /**
  * ML-KEM (Module-Lattice-Based Key-Encapsulation Mechanism)
  *
- * Implementation of FIPS 203 for post-quantum secure key encapsulation.
+ * FIPS 203 key encapsulation. Use the parameter set specified by your protocol.
  *
  * @example
  * ```typescript
- * import { ml_kem768 } from 'fips-crypto/auto';
+ * import { initMlKem, ml_kem768 } from 'fips-crypto/ml-kem';
+ * await initMlKem();
  *
  * // Generate a key pair
  * const { publicKey, secretKey } = await ml_kem768.keygen();
@@ -33,7 +34,8 @@ let wasm: typeof import('../pkg/fips_crypto_wasm.js') | null = null;
 let wasmInitPromise: Promise<void> | null = null;
 
 /**
- * Initialize the WASM module
+ * Await once before using the algorithms from `fips-crypto/ml-kem`.
+ * Repeated calls share the same initialization.
  */
 export async function initMlKem(): Promise<void> {
   if (wasm) return;
@@ -93,7 +95,7 @@ const ML_KEM_512_PARAMS: MlKemParams = {
 };
 
 /**
- * ML-KEM-512 (Security Category 1, ~AES-128 equivalent)
+ * ML-KEM-512 (Security Category 1)
  *
  * @example
  * ```typescript
@@ -165,7 +167,7 @@ export const ml_kem512: MlKemAlgorithm = {
 };
 
 // ============================================================================
-// ML-KEM-768 (Recommended)
+// ML-KEM-768
 // ============================================================================
 
 const ML_KEM_768_PARAMS: MlKemParams = {
@@ -178,7 +180,7 @@ const ML_KEM_768_PARAMS: MlKemParams = {
 };
 
 /**
- * ML-KEM-768 (Security Category 3, ~AES-192 equivalent) - **Recommended**
+ * ML-KEM-768 (Security Category 3)
  *
  * @example
  * ```typescript
@@ -263,7 +265,7 @@ const ML_KEM_1024_PARAMS: MlKemParams = {
 };
 
 /**
- * ML-KEM-1024 (Security Category 5, ~AES-256 equivalent)
+ * ML-KEM-1024 (Security Category 5)
  *
  * @example
  * ```typescript

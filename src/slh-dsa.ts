@@ -1,12 +1,12 @@
 /**
  * SLH-DSA (Stateless Hash-Based Digital Signature Algorithm)
  *
- * Implementation of FIPS 205 for post-quantum secure digital signatures
- * based on hash functions (SPHINCS+).
+ * Pure SLH-DSA signatures under FIPS 205. Use the parameter set specified by your protocol.
  *
  * @example
  * ```typescript
- * import { slh_dsa_sha2_192f } from 'fips-crypto/auto';
+ * import { initSlhDsa, slh_dsa_sha2_192f } from 'fips-crypto/slh-dsa';
+ * await initSlhDsa();
  *
  * // Generate a key pair
  * const { publicKey, secretKey } = await slh_dsa_sha2_192f.keygen();
@@ -29,7 +29,8 @@ let wasm: typeof import('../pkg/fips_crypto_wasm.js') | null = null;
 let wasmInitPromise: Promise<void> | null = null;
 
 /**
- * Initialize the SLH-DSA WASM module
+ * Await once before using the algorithms from `fips-crypto/slh-dsa`.
+ * Repeated calls share the same initialization.
  */
 export async function initSlhDsa(): Promise<void> {
   if (wasm) return;
@@ -83,7 +84,7 @@ interface WasmBindings {
 }
 
 /**
- * Create a fully-validated SLH-DSA algorithm from WASM binding names.
+ * Bind one parameter set and check input types and lengths before calling WASM.
  */
 function createSlhDsa(
   params: SlhDsaParams,
@@ -176,7 +177,7 @@ export const slh_dsa_sha2_192s: SlhDsaAlgorithm = createSlhDsa(
 );
 
 /**
- * SLH-DSA-SHA2-192f (fast signing) - **Recommended**
+ * SLH-DSA-SHA2-192f (fast signing)
  *
  * @example
  * ```typescript
@@ -225,7 +226,7 @@ export const slh_dsa_shake_192s: SlhDsaAlgorithm = createSlhDsa(
 );
 
 /**
- * SLH-DSA-SHAKE-192f (fast signing) - **Recommended**
+ * SLH-DSA-SHAKE-192f (fast signing)
  *
  * @example
  * ```typescript

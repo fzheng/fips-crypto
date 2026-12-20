@@ -26,6 +26,8 @@ SHRINCS uses SHA-256. Its stateless component reuses SLH-DSA operations with dif
 
 For experiments with [libbitcoinpqc](https://github.com/cryptoquick/libbitcoinpqc/tree/616eb293205cd7e3c401e1710114a10dbd9d00b0), use `ml_dsa44` or `slh_dsa_sha2_128s` from `fips-crypto/auto` with the original message and an empty context. Tests reproduce the C project's golden public keys from its test seeds and verify its signatures. For these vectors, the C interface receives at least 128 bytes and consumes the first 32 or 48 respectively. The JS key generators require those exact consumed lengths. The C signatures are deterministic and the JS signers use fresh randomness, so compare verification results. No C library, C ABI or wallet format is bundled.
 
+The [standard byte formats and Node.js examples](INTEROPERABILITY.md) apply to ML-DSA and SLH-DSA. Use the separate draft formats below for SHRINCS and P2MR. Check the [compatibility policy](../SECURITY.md#maintenance-and-compatibility) when comparing draft revisions.
+
 ## SHRINCS API
 
 ```ts

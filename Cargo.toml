@@ -3,7 +3,7 @@ resolver = "2"
 members = ["rust"]
 
 [workspace.package]
-version = "2.0.1"
+version = "2.0.2"
 edition = "2024"
 license = "MIT"
 authors = ["Feng Zheng <fzheng@users.noreply.github.com>"]

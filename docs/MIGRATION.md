@@ -1,4 +1,35 @@
-# Upgrading from 1.0.0 to 2.0.0
+# Migration guide
+
+**Upgrading from 2.0.0 or 2.0.1?** Keep your imports, keys and parameter sets. Version 2.0.2 adds interoperability examples and tests. See the [2.x compatibility policy](../SECURITY.md#maintenance-and-compatibility) for what stays stable.
+
+**Restoring 1.0.0 keys?** Check the [seed compatibility table](#upgrading-from-100-to-200) before generating anything.
+
+## Hybrid migration
+
+Start with the protocol and the capabilities of both peers. A hybrid exchange uses a traditional and a post-quantum component together. The protocol specifies how to combine the results, authenticate the handshake and handle failures. The standard entry points in `fips-crypto` provide individual KEM and signature operations. They do not implement TLS, a hybrid KEM, a combiner or composite signatures.
+
+### TLS 1.3 with X25519MLKEM768
+
+Use a TLS implementation that supports the group on **both** endpoints. For Node.js, check the build's supported groups and the [TLS configuration](https://nodejs.org/api/tls.html#tlscreatesecurecontextoptions). A raw ML-KEM round trip cannot establish that a TLS connection negotiated the group.
+
+| Bytes to budget | Client key share | Server key share |
+| --- | --- | --- |
+| ML-KEM-768 component | 1,184 (encapsulation key) | 1,088 (ciphertext) |
+| X25519MLKEM768 | 1,216 | 1,120 |
+
+These are the key exchange bytes before TLS framing. See [RFC 10024, sections 4.1 and 4.2](https://datatracker.ietf.org/doc/html/rfc10024#section-4.1).
+
+1. In staging, verify the negotiated group on a complete handshake. Check certificate authentication independently. Hybrid key agreement does not change the certificate signature algorithm.
+2. Test clients, proxies and servers with the larger handshake. Measure failures, retries and latency on real network paths.
+3. Test a peer without the group. If hybrid negotiation is required, the connection must fail. Document and monitor any permitted fallback separately.
+
+### Application protocols and signed data
+
+Use the [two-way Node.js examples](INTEROPERABILITY.md) to check individual algorithms against another implementation. For a hybrid protocol, use its specified key schedule and message encoding. Avoid inventing a combiner or retrying a failed exchange with weaker settings.
+
+When adding a second signature, agree on a versioned format that binds the algorithms, signer identities and exact signed bytes. Use the verification policy defined by that format. If it requires both signatures, test missing and invalid components separately. Keep trusted old public keys and version-specific verifiers for archived signatures.
+
+## Upgrading from 1.0.0 to 2.0.0
 
 **Check how your application stores keys before upgrading.** Version 2 corrects two seed expansion rules. Replaying the same bytes through the standard `keygen(seed)` can produce a different identity. The major version change keeps this out of normal 1.x semver updates.
 

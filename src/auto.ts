@@ -2,11 +2,13 @@
  * Auto-initializing entry point for fips-crypto.
  *
  * Import from `fips-crypto/auto` to skip the manual `init()` call.
- * WASM modules are loaded lazily on first use.
+ * Reading `.params` requires no WASM. Operations snapshot byte arguments
+ * before waiting for the first call to load WASM. Methods always return
+ * promises, but the cryptographic work runs on the calling thread.
  *
  * @example
  * ```typescript
- * import { ml_kem768, ml_dsa65 } from 'fips-crypto/auto';
+ * import { ml_kem768 } from 'fips-crypto/auto';
  *
  * // No init() needed — WASM loads automatically on first call
  * const { publicKey, secretKey } = await ml_kem768.keygen();
@@ -80,7 +82,7 @@ export const ml_kem512 = wrapKem(
   async () => (await import('./ml-kem.js')).ml_kem512,
 );
 
-/** ML-KEM-768 with auto-initialization - **Recommended** */
+/** ML-KEM-768 with auto-initialization */
 export const ml_kem768 = wrapKem(
   { name: 'ML-KEM-768', securityCategory: 3, publicKeyBytes: 1184, secretKeyBytes: 2400, ciphertextBytes: 1088, sharedSecretBytes: 32 },
   async () => (await import('./ml-kem.js')).ml_kem768,
@@ -98,7 +100,7 @@ export const ml_dsa44 = wrapDsa(
   async () => (await import('./ml-dsa.js')).ml_dsa44,
 );
 
-/** ML-DSA-65 with auto-initialization - **Recommended** */
+/** ML-DSA-65 with auto-initialization */
 export const ml_dsa65 = wrapDsa(
   { name: 'ML-DSA-65', securityCategory: 3, publicKeyBytes: 1952, secretKeyBytes: 4032, signatureBytes: 3309 },
   async () => (await import('./ml-dsa.js')).ml_dsa65,
