@@ -60,6 +60,7 @@ test('lockfile counts, digests, placements, and build scopes match the project',
   assert.deepEqual(crates.map(c => c.sha256).sort(), [...read('Cargo.lock').matchAll(/checksum = "([^"]+)"/g)].map(m => m[1]).sort());
   const role = name => crates.find(c => c.name === name).role;
   assert.equal(role('sha3'), 'wasm-target');
+  assert.equal(role('shake'), 'wasm-target');
   assert.equal(role('wasm-bindgen-macro'), 'rust-build');
   assert.equal(role('wasm-bindgen-test'), 'rust-lock-only');
 });
