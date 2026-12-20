@@ -184,9 +184,10 @@ mod tests {
     #[test]
     fn generated_key_layout_matches_both_tree_structures() {
         for structure in [[0, 3], [1, 3]] {
-            let seed = crate::primitives::random::Seed::<48>::random().unwrap();
-            let keys = keygen(Some(seed.as_bytes()), structure).unwrap();
-            assert_eq!(&keys.sk[..48], seed.as_bytes());
+            let keys = keygen(None, structure).unwrap();
+            let restored = keygen(Some(&keys.sk[..48]), structure).unwrap();
+            assert_eq!(keys.pk, restored.pk);
+            assert!(keys.sk == restored.sk);
             assert_eq!(&keys.sk[32..64], &keys.pk[..32]);
             assert_eq!(&keys.sk[64..66], &structure);
             assert_eq!(&keys.sk[66..], &keys.pk[32..]);

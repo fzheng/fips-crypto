@@ -257,6 +257,7 @@ fn sha2_h_msg(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::slh_dsa::keygen::slh_dsa_keygen;
     use crate::slh_dsa::params::*;
 
     #[test]
@@ -308,8 +309,8 @@ mod tests {
     #[test]
     fn test_prf_msg_output_length() {
         for p in &[SLH_DSA_SHAKE_128F, SLH_DSA_SHA2_128F, SLH_DSA_SHAKE_256S, SLH_DSA_SHA2_256S] {
-            let key = crate::primitives::random::Seed::<32>::random().unwrap();
-            let sk_prf = &key.as_bytes()[..p.n];
+            let keys = slh_dsa_keygen(None, p).unwrap();
+            let sk_prf = &keys.sk[p.n..2 * p.n];
             let opt_rand = vec![0u8; p.n];
             let msg = b"test message";
             let out = prf_msg(sk_prf, &opt_rand, msg, p);

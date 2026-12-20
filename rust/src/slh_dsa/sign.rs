@@ -179,11 +179,11 @@ mod tests {
     #[test]
     fn test_sign_invalid_sk_length() {
         let params = &SLH_DSA_SHAKE_128F;
-        const MAX_LEN: usize = SLH_DSA_SHAKE_128F.sk_bytes + 1;
-        let bytes = crate::primitives::random::Seed::<MAX_LEN>::random().unwrap();
+        // A key for the next parameter set also exercises a wrong-set input.
+        let other = slh_dsa_keygen(None, &SLH_DSA_SHAKE_192F).unwrap();
         let expected = params.sk_bytes;
-        for len in (0..expected).chain([MAX_LEN]) {
-            let err = slh_dsa_sign(&bytes.as_bytes()[..len], b"msg", &[], params).unwrap_err();
+        for len in (0..expected).chain([expected + 1, other.sk.len()]) {
+            let err = slh_dsa_sign(&other.sk[..len], b"msg", &[], params).unwrap_err();
             assert_eq!(err, format!("Invalid secret key length: expected {expected}, got {len}"));
         }
     }
