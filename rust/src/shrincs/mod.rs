@@ -48,13 +48,15 @@ pub fn keygen(seed: Option<&[u8]>, structure: [u8; 2]) -> Result<KeyPair, String
     let sf_root = fxmss::root(&sl.sk[..16], &sl.pk[..16], structure);
     let mut keys = KeyPair {
         pk: [0; 48],
-        sk: [0; 82],
+        // Build SK_SL || structure || PK.root_SF directly in the fixed-size key.
+        sk: std::array::from_fn(|i| match i {
+            0..64 => sl.sk[i],
+            64..66 => structure[i - 64],
+            _ => sf_root[i - 66],
+        }),
     };
     keys.pk[..32].copy_from_slice(&sl.pk);
     keys.pk[32..].copy_from_slice(&sf_root);
-    keys.sk[..64].copy_from_slice(&sl.sk);
-    keys.sk[64..66].copy_from_slice(&structure);
-    keys.sk[66..].copy_from_slice(&sf_root);
     Ok(keys)
 }
 
@@ -177,6 +179,18 @@ mod tests {
         sig[0] = 254;
         sig[17] = 2;
         assert!(!verify(&pk, b"", &sig, b""));
+    }
+
+    #[test]
+    fn generated_key_layout_matches_both_tree_structures() {
+        for structure in [[0, 3], [1, 3]] {
+            let seed = crate::primitives::random::Seed::<48>::random().unwrap();
+            let keys = keygen(Some(seed.as_bytes()), structure).unwrap();
+            assert_eq!(&keys.sk[..48], seed.as_bytes());
+            assert_eq!(&keys.sk[32..64], &keys.pk[..32]);
+            assert_eq!(&keys.sk[64..66], &structure);
+            assert_eq!(&keys.sk[66..], &keys.pk[32..]);
+        }
     }
 
     #[test]

@@ -308,11 +308,13 @@ mod tests {
     #[test]
     fn test_prf_msg_output_length() {
         for p in &[SLH_DSA_SHAKE_128F, SLH_DSA_SHA2_128F, SLH_DSA_SHAKE_256S, SLH_DSA_SHA2_256S] {
-            let sk_prf = vec![0u8; p.n];
+            let key = crate::primitives::random::Seed::<32>::random().unwrap();
+            let sk_prf = &key.as_bytes()[..p.n];
             let opt_rand = vec![0u8; p.n];
             let msg = b"test message";
-            let out = prf_msg(&sk_prf, &opt_rand, msg, p);
+            let out = prf_msg(sk_prf, &opt_rand, msg, p);
             assert_eq!(out.len(), p.n, "prf_msg output length for {}", p.name);
+            assert_eq!(out, prf_msg(sk_prf, &opt_rand, msg, p));
         }
     }
 
