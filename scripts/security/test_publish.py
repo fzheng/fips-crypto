@@ -75,7 +75,20 @@ class PublishGate(unittest.TestCase):
         for name, action, gate in (("attest", "uses: actions/attest@", "&verify-release"),
                                    ("publish", "npm publish ", "*verify-release"),
                                    ("release", "gh release create ", "*verify-release")):
-            job = re.split(r"\n  [a-z]+:\n", self.workflow.split("\n  " + name + ":\n")[1])[0]
+            job = re.split(r"\n  [a-z_][a-z0-9_-]*:\n", self.workflow.split("\n  " + name + ":\n")[1])[0]
             self.assertNotIn("actions/checkout@", job)
             self.assertLess(job.index("uses: actions/download-artifact@"), job.index(gate))
             self.assertLess(job.index(gate), job.index(action))
+
+    def test_post_release_verification_is_read_only_and_uses_the_tested_archive(self):
+        job = self.workflow.split("\n  verify_npm:\n")[1]
+        self.assertIn("needs: [build, release]", job)
+        self.assertIn("permissions:\n      contents: read", job)
+        for disallowed in (": write", "id-token:", "secrets.", "npm publish "):
+            self.assertNotIn(disallowed, job)
+        self.assertLess(job.index("uses: actions/download-artifact@"), job.index("*verify-release"))
+        self.assertLess(job.index("*verify-release"), job.index("uses: actions/checkout@"))
+        self.assertIn("ref: ${{ github.sha }}", job)
+        self.assertIn("persist-credentials: false", job)
+        self.assertIn("working-directory: source", job)
+        self.assertIn('scripts/security/verify_npm.py "$GITHUB_REF_NAME" "$GITHUB_SHA" ..', job)
