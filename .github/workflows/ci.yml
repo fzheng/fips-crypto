@@ -18,7 +18,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -28,7 +28,7 @@ jobs:
           rustup default stable
 
       - name: Cache cargo
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry
@@ -55,11 +55,12 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
         node-version: [22, 24, 26]
         include:
-          # Keep a compatibility check for the oldest supported Node.js major.
+          # Use a supported toolchain to build, then test both tarballs on Node 20.
           - os: ubuntu-latest
             node-version: 20
+            build-node: 26
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -69,7 +70,7 @@ jobs:
           rustup default stable
 
       - name: Cache cargo
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cargo/registry
@@ -81,18 +82,40 @@ jobs:
         run: cargo install wasm-pack --locked --version 0.14.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version: ${{ matrix.build-node || matrix.node-version }}
 
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
       - name: Build and run JS tests with coverage
-        if: matrix.os != 'ubuntu-latest' || matrix.node-version != 26
+        if: matrix.node-version != 20 && (matrix.os != 'ubuntu-latest' || matrix.node-version != 26)
         run: |
           npm run build
           npm run test:coverage
+
+      - name: Pack both distributions for Node.js 20
+        if: matrix.node-version == 20
+        run: |
+          npm run build
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
+          npm run build:standards -- "$RUNNER_TEMP"
+
+      - name: Switch to the minimum supported Node.js major
+        if: matrix.node-version == 20
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+          package-manager-cache: false
+
+      - name: Test both installed packages on Node.js 20
+        if: matrix.node-version == 20
+        run: |
+          node -e "require('node:assert/strict').equal(process.versions.node.split('.')[0], '20')"
+          version=$(node -p 'require("./package.json").version')
+          npm run test:pack -- "$RUNNER_TEMP/fips-crypto-$version.tgz"
+          npm run test:standards -- "$RUNNER_TEMP/fips-crypto-standards-$version.tgz"
 
       - name: Rebuild both packages and exercise the evidence workflow
         if: matrix.os == 'ubuntu-latest' && matrix.node-version == 26
@@ -125,7 +148,7 @@ jobs:
 
       - name: Run benchmarks
         if: matrix.os == 'ubuntu-latest' && matrix.node-version == 22
-        run: npx vitest bench --run
+        run: npm run bench -- --run --reporter=default --reporter=json --outputFile.json=benchmarks/results/benchmark-results.json
 
       - name: Upload benchmark results
         if: matrix.os == 'ubuntu-latest' && matrix.node-version == 22
@@ -133,12 +156,24 @@ jobs:
         with:
           name: benchmark-results
           path: benchmarks/results/benchmark-results.json
-          if-no-files-found: ignore
+          if-no-files-found: error
+
+      # PRs (including Dependabot and forks) must pass the same thresholds
+      # without an upload token. Keep their reports available for review.
+      - name: Save pull request coverage
+        if: github.event_name == 'pull_request' && matrix.os == 'ubuntu-latest' && matrix.node-version == 24
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: pull-request-coverage
+          path: coverage/coverage-final.json
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Upload coverage to Codecov
-        if: matrix.os == 'ubuntu-latest' && matrix.node-version == 24
-        uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5
+        if: github.event_name == 'push' && matrix.os == 'ubuntu-latest' && matrix.node-version == 24
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           files: coverage/coverage-final.json
+          disable_search: true
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: true

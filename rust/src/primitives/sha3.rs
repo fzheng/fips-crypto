@@ -9,10 +9,8 @@
 //!
 //! Feng Zheng (https://github.com/fzheng)
 
-use sha3::{
-    digest::{ExtendableOutput, Update, XofReader},
-    Digest, Sha3_256, Sha3_512, Shake128, Shake256,
-};
+use sha3::{Digest, Sha3_256, Sha3_512};
+use shake::{ExtendableOutput, Shake128, Shake256, Update, XofReader};
 
 /// Compute SHA3-256 hash.
 ///
@@ -87,7 +85,7 @@ pub fn shake256(input: &[u8], output_len: usize) -> Vec<u8> {
 /// This allows incremental reading of arbitrary-length output from
 /// a SHAKE128 hash, which is useful for sampling operations in ML-KEM.
 pub struct Shake128Xof {
-    reader: sha3::Shake128Reader,
+    reader: shake::Shake128Reader,
 }
 
 impl Shake128Xof {
@@ -122,7 +120,7 @@ impl Shake128Xof {
 /// This allows incremental reading of arbitrary-length output from
 /// a SHAKE256 hash, which is useful for PRF operations in ML-KEM.
 pub struct Shake256Xof {
-    reader: sha3::Shake256Reader,
+    reader: shake::Shake256Reader,
 }
 
 impl Shake256Xof {
@@ -208,27 +206,41 @@ mod tests {
 
     #[test]
     fn test_shake128() {
-        let input = b"test";
-        let output = shake128(input, 32);
-        assert_eq!(output.len(), 32);
+        // NIST SHAKE128_Msg0, first 32 output bytes for the empty message.
+        let expected = [
+            0x7f, 0x9c, 0x2b, 0xa4, 0xe8, 0x8f, 0x82, 0x7d,
+            0x61, 0x60, 0x45, 0x50, 0x76, 0x05, 0x85, 0x3e,
+            0xd7, 0x3b, 0x80, 0x93, 0xf6, 0xef, 0xbc, 0x88,
+            0xeb, 0x1a, 0x6e, 0xac, 0xfa, 0x66, 0xef, 0x26,
+        ];
+        assert_eq!(shake128(b"", expected.len()), expected);
     }
 
     #[test]
     fn test_shake256() {
-        let input = b"test";
-        let output = shake256(input, 64);
-        assert_eq!(output.len(), 64);
+        // NIST SHAKE256_Msg0, first 32 output bytes for the empty message.
+        let expected = [
+            0x46, 0xb9, 0xdd, 0x2b, 0x0b, 0xa8, 0x8d, 0x13,
+            0x23, 0x3b, 0x3f, 0xeb, 0x74, 0x3e, 0xeb, 0x24,
+            0x3f, 0xcd, 0x52, 0xea, 0x62, 0xb8, 0x1b, 0x82,
+            0xb5, 0x0c, 0x27, 0x64, 0x6e, 0xd5, 0x76, 0x2f,
+        ];
+        assert_eq!(shake256(b"", expected.len()), expected);
     }
 
     #[test]
     fn test_xof_streaming() {
         let seed = [0u8; 32];
-        let mut xof = Shake128Xof::new(&seed);
-        let out1 = xof.squeeze(16);
-        let out2 = xof.squeeze(16);
-        assert_eq!(out1.len(), 16);
-        assert_eq!(out2.len(), 16);
-        // Outputs should be different (streaming)
-        assert_ne!(out1, out2);
+        let mut xof128 = Shake128Xof::new(&seed);
+        let mut xof256 = Shake256Xof::new(&seed);
+        let mut out128 = Vec::new();
+        let mut out256 = Vec::new();
+        // Cross the 136-byte and 168-byte rate boundaries, including empty reads.
+        for size in [0, 135, 1, 1, 30, 1, 0, 1, 200] {
+            out128.extend(xof128.squeeze(size));
+            out256.extend(xof256.squeeze(size));
+        }
+        assert_eq!(out128, shake128(&seed, 369));
+        assert_eq!(out256, shake256(&seed, 369));
     }
 }

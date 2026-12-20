@@ -73,6 +73,12 @@ npm run bench:bundle -- ./tmp/fips-crypto-standards-2.1.0.tgz
 
 The full samples, batch counts, package versions and bundle measurements for these tables are in `benchmarks/reports/2.1.0/` in the source repository. Use `npm run bench:compare -- --smoke` for the same functional checks and one call per case without a performance threshold. For the broader parameter-set and Bitcoin microbenchmarks, run `npm run bench -- --run`.
 
+On the development branch, the Vitest 5 microbenchmarks store measurements under each test's `benchmarks` field in the JSON report. To reproduce the CI artifact locally, run the following command after building.
+
+```sh
+npm run bench -- --run --reporter=default --reporter=json --outputFile.json=benchmarks/results/benchmark-results.json
+```
+
 To compare a local release archive or the previous public version, pass the archive path to the bundle harness. It installs the supplied archive offline with scripts disabled. The first command below downloads the baseline.
 
 ```bash

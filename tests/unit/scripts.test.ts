@@ -241,13 +241,25 @@ describe('scripts/patch-wasm.cjs', () => {
     ['pkg', BINDINGS],
     ['pkg-node', LOADER],
   ])('removes eval-like debug strings from %s/%s and its published copy', (target, name) => {
-    const safe = 'return `[Function ${name}]`;';
-    const unsafe = 'return `Function(${name})`;';
     for (const base of [dir, join(ROOT, 'dist')]) {
       const content = readFileSync(join(base, target, name), 'utf8');
-      expect(content).not.toContain(unsafe);
-      expect(content).toContain(safe);
+      expect(content).not.toContain('`Function(');
+      expect(content).toMatch(/`\[Function \$\{(?:val\.)?name\}\]`/);
     }
+  });
+
+  it('rewrites both wasm-bindgen debug labels without changing the surrounding expressions', () => {
+    const path = join(dir, 'pkg', 'sample.js');
+    const source = [
+      'function oldLabel(name) { return `Function(${name})`; }',
+      'function newLabel(val) { return val.name ? `Function(${val.name})` : "Function"; }',
+    ];
+    writeFileSync(path, source.join('\n'));
+    expect(run('scripts', PATCH).status).toBe(0);
+    expect(readFileSync(path, 'utf8')).toBe([
+      'function oldLabel(name) { return `[Function ${name}]`; }',
+      'function newLabel(val) { return val.name ? `[Function ${val.name}]` : "Function"; }',
+    ].join('\n'));
   });
 
   it('embeds the current hash before instantiation and can run again unchanged', () => {

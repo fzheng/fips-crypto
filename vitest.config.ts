@@ -21,7 +21,6 @@ export default defineConfig({
     },
     benchmark: {
       include: ['benchmarks/**/*.bench.ts'],
-      outputFile: './benchmarks/results/benchmark-results.json',
     },
   },
   resolve: {

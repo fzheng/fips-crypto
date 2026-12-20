@@ -14,8 +14,8 @@ use crate::slh_dsa::address::Adrs;
 use crate::slh_dsa::params::{HashFamily, SlhDsaParams};
 
 use sha2::{Sha256, Sha512, Digest as Sha2Digest};
-use sha3::digest::{Update, ExtendableOutput, XofReader};
-use hmac::{Hmac, Mac};
+use shake::{ExtendableOutput, Update, XofReader};
+use hmac::{Hmac, KeyInit, Mac};
 use zeroize::Zeroizing;
 
 type HmacSha256 = Hmac<Sha256>;
@@ -80,7 +80,7 @@ pub fn h_msg(
 
 // Absorb slices directly to avoid heap copies of seeds and chain preimages.
 fn shake256_output(parts: &[&[u8]], out_len: usize) -> Vec<u8> {
-    let mut hasher = sha3::Shake256::default();
+    let mut hasher = shake::Shake256::default();
     for part in parts {
         hasher.update(part);
     }

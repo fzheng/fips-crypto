@@ -31,6 +31,43 @@ function checkInstalled(project) {
     }
   }
   assert.match(verify(), /All checksums verified OK/);
+  checkKeygenVectors(project);
+}
+
+// Run the same NIST cases on installed packages even when the consumer's
+// Node.js version is older than the test runner's minimum supported version.
+function checkKeygenVectors(project) {
+  const vectors = join(__dirname, '..', '..', 'tests', 'vectors', 'nist-keygen.json');
+  const output = run(process.execPath, ['--input-type=module', '-e', `
+    import assert from 'node:assert/strict';
+    import { createHash } from 'node:crypto';
+    import { readFileSync } from 'node:fs';
+    import * as auto from 'fips-crypto/auto';
+    const { groups } = JSON.parse(readFileSync(process.argv[1], 'utf8'));
+    const algorithms = new Map(Object.values(auto).map(alg => [alg.params.name, alg]));
+    const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+    assert.equal(algorithms.size, 18);
+    let count = 0;
+    for (const { variant, tests } of groups) {
+      const alg = algorithms.get(variant);
+      assert(alg && tests.length, variant);
+      algorithms.delete(variant);
+      for (const test of tests) {
+        const { publicKey, secretKey } = await alg.keygen(Buffer.from(test.seed, 'hex'));
+        try {
+          assert.equal(digest(publicKey), test.sha256PublicKey, variant + ' public key ' + test.tcId);
+          assert.equal(digest(secretKey), test.sha256SecretKey, variant + ' secret key ' + test.tcId);
+        } finally {
+          secretKey.fill(0);
+        }
+        count++;
+      }
+    }
+    assert.equal(algorithms.size, 0);
+    assert.equal(count, 162);
+    console.log(count + ' NIST key generation cases passed on ' + process.version);
+  `, vectors], project);
+  process.stdout.write(output);
 }
 
 function checkLoaderFailure(project) {

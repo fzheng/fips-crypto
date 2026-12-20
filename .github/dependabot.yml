@@ -5,11 +5,19 @@ updates:
     schedule:
       interval: weekly
     target-branch: dev
+    groups:
+      vitest:
+        patterns: ["vitest", "@vitest/*"]
   - package-ecosystem: cargo
     directory: /
     schedule:
       interval: weekly
     target-branch: dev
+    groups:
+      rustcrypto:
+        patterns: ["sha2", "sha3", "shake", "hmac"]
+      wasm-bindgen:
+        patterns: ["wasm-bindgen", "wasm-bindgen-test", "js-sys"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

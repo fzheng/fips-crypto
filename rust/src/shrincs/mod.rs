@@ -185,8 +185,13 @@ mod tests {
         let seed = std::array::from_fn::<_, 48, _>(|i| i as u8);
         let keys = keygen(Some(&seed), [0, 3]).unwrap();
         let sig = sign(&keys.sk, b"stateless", b"fips-crypto", Some(&keys.pk[..16])).unwrap();
+        use std::fmt::Write;
+        let mut digest = String::with_capacity(64);
+        for byte in Sha256::digest(&sig) {
+            write!(digest, "{byte:02x}").unwrap();
+        }
         assert_eq!(
-            format!("{:x}", Sha256::digest(&sig)),
+            digest,
             "6321e728e234a7a86450cb55d73f3c4568596ec12267f907ac5f62b94a3adf2e"
         );
         assert!(verify(&keys.pk, b"stateless", &sig, b"fips-crypto"));
