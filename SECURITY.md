@@ -6,7 +6,7 @@ For acquisition or deployment review, use the [Government Security Assurance Cen
 
 | Version | Supported |
 |---------|-----------|
-| 2.2.x   | In development |
+| 2.2.x   | Yes       |
 | 2.1.x   | Yes       |
 | 2.0.x   | Yes       |
 | 1.0.x   | Yes       |
