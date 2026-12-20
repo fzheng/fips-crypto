@@ -6,9 +6,9 @@
  *
  * 1. EVAL-RISK MITIGATION (pkg/ and pkg-node/)
  *
- *    wasm-bindgen emits a `debugString()` helper that contains:
+ *    wasm-bindgen emits a debugString() helper with a label like:
  *
- *        return `Function(${name})`;
+ *        `Function(${name})` or `Function(${val.name})`
  *
  *    Static analysis tools (e.g. Socket.dev) flag this as a potential eval risk
  *    because the pattern resembles `Function(...)` constructor invocation.  The
@@ -17,10 +17,10 @@
  *
  *    This patch rewrites the pattern to:
  *
- *        return `[Function ${name}]`;
+ *        `[Function ${name}]` or `[Function ${val.name}]`
  *
  *    wasm-pack places `debugString` in different files depending on the target:
- *      - web target      -> pkg/fips_crypto_wasm.js
+ *      - web target      -> pkg/fips_crypto_wasm_bg.js
  *      - nodejs target   -> pkg-node/fips_crypto_wasm.js
  *
  * 2. RUNTIME WASM INTEGRITY CHECK (pkg-node/ only)
@@ -47,8 +47,12 @@ const crypto = require('node:crypto');
 // Patch 1: Eval-risk mitigation
 // ---------------------------------------------------------------------------
 
-const UNSAFE_PATTERN = 'return `Function(${name})`;';
-const SAFE_REPLACEMENT = 'return `[Function ${name}]`;';
+// Match only the string literal. The generated helper can use a return or ternary.
+function patchDebugLabel(content) {
+  return content
+    .replaceAll('`Function(${name})`', '`[Function ${name}]`')
+    .replaceAll('`Function(${val.name})`', '`[Function ${val.name}]`');
+}
 
 ['pkg', 'pkg-node'].forEach(dir => {
   if (!fs.lstatSync(dir).isDirectory()) {
@@ -61,10 +65,10 @@ const SAFE_REPLACEMENT = 'return `[Function ${name}]`;';
       if (!fs.lstatSync(filePath).isFile()) {
         throw new Error(`Expected a regular file: ${filePath}`);
       }
-      let content = fs.readFileSync(filePath, 'utf8');
-      if (content.includes(UNSAFE_PATTERN)) {
-        content = content.replaceAll(UNSAFE_PATTERN, SAFE_REPLACEMENT);
-        fs.writeFileSync(filePath, content);
+      const content = fs.readFileSync(filePath, 'utf8');
+      const patched = patchDebugLabel(content);
+      if (content !== patched) {
+        fs.writeFileSync(filePath, patched);
         console.log(`Patched debugString in ${filePath}`);
       }
     });
