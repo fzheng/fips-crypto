@@ -3,11 +3,11 @@
 // the JavaScript export map would miss an accidentally shared full binary.
 import assert from 'node:assert/strict';
 import { copyFileSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { installPackage, run } from './packed-project.cjs';
 import { checkInstalled } from './security/check-installed.cjs';
+import { checkTypes } from './typescript.cjs';
 
 function checkWasm(bytes) {
   // wasm-bindgen 0.2.130 exposes two runtime globals for abort handling.
@@ -117,9 +117,7 @@ try {
     createClient(nodeProvider, ['ML-KEM-768']);
   `);
   const declarations = files.filter(name => name.endsWith('.d.ts')).map(name => join(installed, name));
-  const tsc = createRequire(import.meta.url).resolve('typescript/bin/tsc');
-  run(process.execPath, [tsc, '--strict', '--noEmit', '--target', 'ES2022', '--module', 'NodeNext',
-    '--noUncheckedSideEffectImports', 'consumer.mts', ...declarations], project);
+  checkTypes(project, declarations);
 
   if (Number(process.versions.node.split('.')[0]) >= 26) {
     run(process.execPath, [join(installed, 'examples', 'providers.mjs')], project);

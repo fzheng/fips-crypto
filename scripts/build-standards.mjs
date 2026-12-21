@@ -6,7 +6,6 @@ import {
   copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync,
   rmSync, symlinkSync, writeFileSync,
 } from 'node:fs';
-import { createRequire } from 'node:module';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -69,10 +68,7 @@ try {
   run(process.execPath, 'scripts/patch-wasm.cjs');
   run(process.execPath, 'scripts/generate-checksums.cjs');
   symlinkSync(join(root, 'node_modules'), join(stage, 'node_modules'), 'junction');
-  const tsc = createRequire(import.meta.url).resolve('typescript/bin/tsc');
-  for (const config of ['tsconfig.json', 'tsconfig.cjs.json']) {
-    run(process.execPath, tsc, '-p', config);
-  }
+  run(process.execPath, join(root, 'scripts/typescript.cjs'));
   run(process.execPath, 'scripts/prepare-dist.cjs');
   run(process.execPath, 'dist/verify-integrity.cjs');
 

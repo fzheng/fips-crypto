@@ -25,6 +25,8 @@ npm run build
 npm test
 ```
 
+Both distributions use TypeScript 7 for ESM, CommonJS and declaration output. The `typescript7` npm alias keeps the compiler separate from the TypeScript 5 API used by ESLint and the editor tests. Use `npm run build:ts` after building WASM. It selects the compiler explicitly because both packages provide a `tsc` command. The package smoke tests check installed declarations with both compilers.
+
 ## Common Commands
 
 | Command | Description |
