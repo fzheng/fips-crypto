@@ -1,6 +1,6 @@
 # Government Security Assurance Center
 
-Use this guide to decide whether to pilot **fips-crypto 2.2.0** in a JavaScript or TypeScript system. Start with test data. Identify the system owner, its cryptographic requirements, where private keys may reside and who can approve residual risks.
+Use this guide to decide whether to pilot **fips-crypto 2.2.1** in a JavaScript or TypeScript system. Start with test data. Identify the system owner, its cryptographic requirements, where private keys may reside and who can approve residual risks.
 
 **Approval boundary.** This project has no CAVP algorithm validation, FIPS 140 module validation, independent security audit or government endorsement. Where a validated module is required, limit this library to evaluation until your authorizing official has reviewed a deployment that meets the requirement. Neither an algorithm name nor a provider selection establishes that status.
 
@@ -17,7 +17,7 @@ Use this guide to decide whether to pilot **fips-crypto 2.2.0** in a JavaScript 
 
 ## Review one version
 
-From [GitHub Releases](https://github.com/fzheng/fips-crypto/releases), select the exact version under review. For releases built with the 2.2.0 workflow, collect both tarballs, `SHA256SUMS` and `fips-crypto-2.2.0-security-evidence.zip`. [Verify them before installation](SUPPLY-CHAIN.md#verify-a-release). Start with the PDF summary, then check the [evidence index](SECURITY-ASSURANCE.md). A local build without release attestations is suitable for rehearsing these steps.
+From [GitHub Releases](https://github.com/fzheng/fips-crypto/releases), select the exact version under review. For releases built with the 2.2.1 workflow, collect both tarballs, `SHA256SUMS` and `fips-crypto-2.2.1-security-evidence.zip`. [Verify them before installation](SUPPLY-CHAIN.md#verify-a-release). Start with the PDF summary, then check the [evidence index](SECURITY-ASSURANCE.md). A local build without release attestations is suitable for rehearsing these steps.
 
 1. Inventory the existing algorithm, protocol, stored keys, confidentiality lifetime, message limits, peer versions and fallback paths. Record the applicable agency requirements.
 2. Pilot one flow, such as ML-DSA-65 verification of a signed manifest. Test an altered message, wrong context, disabled provider and oversized input. Confirm that failures stop processing. [Measure first use, warmed latency and payload size](PERFORMANCE.md) in your environment.

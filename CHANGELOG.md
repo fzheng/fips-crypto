@@ -7,10 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-21
+
 ### Added
 
+- Try [PQC Messenger](https://fzheng.github.io/fips-crypto-demo/#messenger) and [Bitcoin Lab](https://fzheng.github.io/fips-crypto-demo/#bitcoin) from the README. The demos use sample data and run in your browser.
 - The Publish workflow [verifies the public npm package and README](docs/SUPPLY-CHAIN.md#automatic-npm-verification) after each GitHub release. It retries while npm serves stale data and checks the downloaded archive, clean install, signatures and provenance against the tested release.
 - Maintainers can [verify an existing npm release from GitHub Actions](docs/SUPPLY-CHAIN.md#manual-npm-verification) using its signed GitHub release archive, even after build artifacts expire.
+
+### Changed
+
+- Simplify the Quick Start, show the expected signature output and link to the [key exchange example](docs/API.md#establish-a-shared-secret-with-a-provider). The README now explains how to choose a distribution and find [security evidence](docs/SECURITY-ASSURANCE.md).
+- Build with TypeScript 7 and check declarations with both the new compiler and the existing editor toolchain. Update fast-check for development tests. The cryptographic APIs and key formats are unchanged.
 
 ## [2.2.0] - 2026-12-20
 
@@ -327,7 +335,8 @@ The cryptographic algorithms and API signatures are unchanged from 2.0.0.
 - TypeScript/JavaScript wrappers with ESM and CJS support
 - SLH-DSA parameter set definitions (stubs)
 
-[Unreleased]: https://github.com/fzheng/fips-crypto/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/fzheng/fips-crypto/compare/v2.2.1...HEAD
+[2.2.1]: https://github.com/fzheng/fips-crypto/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/fzheng/fips-crypto/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/fzheng/fips-crypto/compare/v2.0.2...v2.1.0
 [2.0.2]: https://github.com/fzheng/fips-crypto/compare/v2.0.1...v2.0.2

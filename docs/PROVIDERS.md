@@ -2,7 +2,7 @@
 
 Use `createClient` to pin a backend and the exact standard parameter sets an application may use. The provider API works in both package distributions and covers ML-KEM, pure ML-DSA and pure SLH-DSA.
 
-New application code can keep seeds out of its interface. Call `client.keygen(name)` and `client.encapsulate(name, publicKey)`. The built-in providers generate fresh randomness. Require the same behavior from custom adapters. Keep [backup recovery and deterministic fixtures](https://github.com/fzheng/fips-crypto/blob/v2.2.0/docs/MIGRATION.md#upgrading-to-220) outside this code path.
+New application code can keep seeds out of its interface. Call `client.keygen(name)` and `client.encapsulate(name, publicKey)`. The built-in providers generate fresh randomness. Require the same behavior from custom adapters. Keep [backup recovery and deterministic fixtures](https://github.com/fzheng/fips-crypto/blob/v2.2.1/docs/MIGRATION.md#upgrading-to-220) outside this code path.
 
 | Backend | Import | Private key location |
 | --- | --- | --- |

@@ -98,7 +98,7 @@ For a particular build, pass a local npm archive to the cold-start or bundle com
 
 ```bash
 npm run build:standards -- ./tmp
-archive=./tmp/fips-crypto-standards-2.2.0.tgz
+archive=./tmp/fips-crypto-standards-2.2.1.tgz
 npm run --silent bench:cold -- --json "$archive" > benchmarks/results/cold-standards.json
 npm run --silent bench:cold -- --browser --json "$archive" > benchmarks/results/cold-browser-standards.json
 npm run --silent bench:bundle -- --json "$archive" > benchmarks/results/standards.json

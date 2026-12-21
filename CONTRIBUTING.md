@@ -37,7 +37,7 @@ Both distributions use TypeScript 7 for ESM, CommonJS and declaration output. Th
 | `node examples/bitcoin-proposals.mjs` | Run the offline draft example |
 | `npm run test:coverage` | Run tests with coverage |
 | `npm run build:standards -- ./tmp` | Compile and pack a separate standards-only release |
-| `npm run test:standards -- ./tmp/fips-crypto-standards-2.2.0.tgz` | Check its WASM exports, API isolation, types, providers and interoperability |
+| `npm run test:standards -- ./tmp/fips-crypto-standards-2.2.1.tgz` | Check its WASM exports, API isolation, types, providers and interoperability |
 | `npm run test:security` | Test the inventory generators, package policy, scanner failures and evidence verification after building |
 | `npm run security:evidence -- --rebuild` | Produce both tested archives and a local evidence ZIP from a clean checkout |
 | `npm run security:verify -- ZIP FULL_TGZ STANDARDS_TGZ` | Check the bundle against the two archives. Add `--release` for tagged release evidence |
@@ -58,7 +58,7 @@ CI runs the JS suite with coverage on Node.js 22, 24 and 26 across Linux, macOS 
 
 Pull requests enforce the same coverage thresholds as branch builds. Download `pull-request-coverage` from the CI run for the JSON report. Only pushes to `dev` and `main` upload coverage to Codecov, so contributors and Dependabot can run all PR checks without the upload secret.
 
-Keep Vitest aligned with its coverage provider. Review the RustCrypto crates together when their shared digest traits change. After updating wasm-bindgen, test the generated loaders, the standards-only export list and both installed packages. Dependabot groups these related updates in [its configuration](https://github.com/fzheng/fips-crypto/blob/v2.2.0/.github/dependabot.yml).
+Keep Vitest aligned with its coverage provider. Review the RustCrypto crates together when their shared digest traits change. After updating wasm-bindgen, test the generated loaders, the standards-only export list and both installed packages. Dependabot groups these related updates in [its configuration](https://github.com/fzheng/fips-crypto/blob/v2.2.1/.github/dependabot.yml).
 
 After building, run both [interoperability examples](docs/INTEROPERABILITY.md) from the checkout.
 
