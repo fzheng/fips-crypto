@@ -51,6 +51,8 @@ test('lockfile counts, digests, placements, and build scopes match the project',
   assert.equal(dev.length, Object.keys(npm).length - 1);
   assert.equal(components.length, cargo.length + dev.length);
   for (const c of dev) {
+    // npm aliases such as typescript7 must identify the published package.
+    assert.equal(c.name, npm[c.path].name ?? c.path.split('node_modules/').at(-1));
     assert.equal(npm[c.path].integrity, 'sha512-' + Buffer.from(c.sha512, 'hex').toString('base64'));
     assert.equal(decodeURIComponent(c.purl), 'pkg:npm/' + c.name + '@' + c.version);
     assert.equal(c.purl.split('@').length, 2, 'Only the version separator should remain unescaped');
