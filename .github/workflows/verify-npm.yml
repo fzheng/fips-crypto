@@ -1,0 +1,70 @@
+name: Verify npm package and README
+run-name: Verify fips-crypto on npm for ${{ inputs.tag }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag or version (e.g. v2.2.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  attestations: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.15.1'
+          package-manager-cache: false
+
+      - name: Resolve the release tag and authenticate the full archive
+        id: release
+        shell: bash
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v${INPUT_TAG#v}"
+          if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]; then
+            echo "::error::Expected a version or release tag such as v2.2.0"
+            exit 1
+          fi
+          ref="refs/tags/$tag"
+          git check-ref-format "$ref"
+          commit=$(git rev-parse --verify "$ref^{commit}")
+          echo "Verifying $tag at $commit"
+
+          # Older tags predate the verifier. Read only data from the release commit.
+          work="$RUNNER_TEMP/release"
+          mkdir "$work"
+          git show "$commit:package.json" > "$work/package.json"
+          git show "$commit:README.md" > "$work/README.md"
+          archive="fips-crypto-${tag#v}.tgz"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$work" --pattern "$archive"
+          gh attestation verify "$work/$archive" --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/publish.yml" \
+            --source-ref "$ref" --source-digest "$commit"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+      - name: Verify npm archive, README, clean installation and provenance
+        shell: bash
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+          COMMIT: ${{ steps.release.outputs.commit }}
+        run: |
+          cd "$RUNNER_TEMP/release"
+          python3 -B "$GITHUB_WORKSPACE/scripts/security/verify_npm.py" "$TAG" "$COMMIT" . --allow-older \
+            | tee -a "$GITHUB_STEP_SUMMARY"

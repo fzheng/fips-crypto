@@ -6,6 +6,7 @@ const os = require('os');
 const path = require('path');
 const { installPackage, run } = require('./packed-project.cjs');
 const { checkInstalled } = require('./security/check-installed.cjs');
+const { checkTypes } = require('./typescript.cjs');
 const NODE_BIN = process.execPath;
 
 function runNode(script, cwd) {
@@ -250,8 +251,7 @@ try {
   const typesDir = path.join(installedDir, 'dist', 'types');
   const declarations = fs.readdirSync(typesDir)
     .filter(file => file.endsWith('.d.ts')).map(file => path.join(typesDir, file));
-  run(NODE_BIN, [require.resolve('typescript/bin/tsc'), '--noEmit', '--strict',
-    '--target', 'ES2022', '--module', 'NodeNext', 'consumer.mts', ...declarations], projectDir);
+  checkTypes(projectDir, declarations);
 
   const verifyBinRelative = installedPkg.bin?.['fips-crypto-verify-integrity'];
   if (verifyBinRelative !== './dist/verify-integrity.cjs') {

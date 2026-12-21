@@ -25,6 +25,8 @@ npm run build
 npm test
 ```
 
+Both distributions use TypeScript 7 for ESM, CommonJS and declaration output. The `typescript7` npm alias keeps the compiler separate from the TypeScript 5 API used by ESLint and the editor tests. Use `npm run build:ts` after building WASM. It selects the compiler explicitly because both packages provide a `tsc` command. The package smoke tests check installed declarations with both compilers.
+
 ## Common Commands
 
 | Command | Description |
@@ -99,7 +101,11 @@ The release workflow accepts tags matching `v` plus the exact package version. I
 
 Before tagging, move the relevant changes in `CHANGELOG.md` under a heading such as `## [2.1.1] - 2027-01-15`. After npm accepts the archive, a separate job creates the GitHub release for the existing tag. It includes both tarballs, security evidence, checksums, the npm link, matching changelog section and GitHub-generated notes. If the version has no changelog entry, GitHub still generates notes.
 
-If only the GitHub release fails, select **Re-run failed jobs** in the original Publish run to avoid publishing to npm again. The job downloads and verifies all four assets. It leaves published releases unchanged and stops for review if a draft exists or any published file differs or is missing.
+After the GitHub release, a read-only job [verifies the public npm package and README](docs/SUPPLY-CHAIN.md#automatic-npm-verification). It retries propagation delays every 30 seconds for up to 25 minutes. Run `npm run test:security` to exercise the retry and failure cases offline.
+
+To recheck an existing release such as `v2.2.0`, use the separate [manual npm verification workflow](docs/SUPPLY-CHAIN.md#manual-npm-verification). It reads the authenticated GitHub release asset and has no publishing permissions.
+
+If npm publication succeeded but a later job failed, inspect the failed step in the original Publish run. The release job checks all four assets and stops for review if a draft exists or a published file differs or is missing. Investigate any integrity or provenance mismatch before retrying. For a temporary failure, select **Re-run failed jobs** while the build artifact is available (seven days). This leaves successful jobs alone. Never rerun the publisher to fix a verification failure.
 
 ## Pull Request Checklist
 
