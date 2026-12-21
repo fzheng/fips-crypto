@@ -28,7 +28,7 @@ For experiments with [libbitcoinpqc](https://github.com/cryptoquick/libbitcoinpq
 
 The [standard byte formats and Node.js examples](INTEROPERABILITY.md) apply to ML-DSA and SLH-DSA. Use the separate draft formats below for SHRINCS and P2MR. Check the [compatibility policy](../SECURITY.md#maintenance-and-compatibility) when comparing draft revisions.
 
-Version 2.2.0 keeps the same draft formats in the full npm package. The [standards-only build](STANDARDS-BUILD.md) excludes both drafts, and the [provider interface](PROVIDERS.md) accepts only standard algorithms. See the [Bitcoin bundle size](PERFORMANCE.md#browser-bundle-sizes) and [browser deployment guide](BROWSERS.md). P2MR uses Web Crypto. SHRINCS loads the shared WASM binary. The worker demos use standard ML-DSA-65 and do not sign Bitcoin transactions.
+Version 2.2.1 keeps the same draft formats in the full npm package. The [standards-only build](STANDARDS-BUILD.md) excludes both drafts, and the [provider interface](PROVIDERS.md) accepts only standard algorithms. See the [Bitcoin bundle size](PERFORMANCE.md#browser-bundle-sizes) and [browser deployment guide](BROWSERS.md). P2MR uses Web Crypto. SHRINCS loads the shared WASM binary. The worker demos use standard ML-DSA-65 and do not sign Bitcoin transactions.
 
 ## SHRINCS API
 

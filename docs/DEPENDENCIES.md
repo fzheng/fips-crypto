@@ -2,7 +2,7 @@
 
 Both distributions have **zero runtime npm dependencies** and no automatic installation scripts. The full package declares development tools, including `@noble/post-quantum` for comparative benchmarks. The [standards-only package](STANDARDS-BUILD.md) omits those declarations. Both use a Rust core compiled to WebAssembly. Node.js, the browser and any [external provider](PROVIDERS.md) need their own security review.
 
-The [2.2.0 manifest](https://github.com/fzheng/fips-crypto/blob/v2.2.0/rust/Cargo.toml) declares eight direct Rust dependencies. `wasm-bindgen` and `js-sys` connect Rust and JavaScript, `getrandom` interfaces with host randomness, `sha2`, `sha3`, `shake` and `hmac` provide cryptographic primitives, and `zeroize` helps clear selected buffers. The separate `wasm-bindgen-test` dependency supports testing. Transitive packages and platform-specific packages appear in the inventories.
+The [2.2.1 manifest](https://github.com/fzheng/fips-crypto/blob/v2.2.1/rust/Cargo.toml) declares eight direct Rust dependencies. `wasm-bindgen` and `js-sys` connect Rust and JavaScript, `getrandom` interfaces with host randomness, `sha2`, `sha3`, `shake` and `hmac` provide cryptographic primitives, and `zeroize` helps clear selected buffers. The separate `wasm-bindgen-test` dependency supports testing. Transitive packages and platform-specific packages appear in the inventories.
 
 The [2.1.0 release](https://github.com/fzheng/fips-crypto/blob/v2.1.0/rust/Cargo.toml) had seven direct Rust dependencies. After that release, RustCrypto's [dedicated SHAKE crate](https://docs.rs/shake/0.1.0/shake/) replaced the SHAKE exports previously supplied by `sha3`. Both builds still use SHAKE128 and SHAKE256. Check the lockfile and inventory for the exact commit you deploy.
 

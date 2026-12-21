@@ -208,5 +208,5 @@ export async function init(): Promise<void> {
  * console.log(`Using fips-crypto v${VERSION}`);
  * ```
  */
-export const VERSION = '2.2.0';
+export const VERSION = '2.2.1';
 
