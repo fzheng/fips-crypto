@@ -6,6 +6,11 @@
 [![CI](https://github.com/fzheng/fips-crypto/actions/workflows/ci.yml/badge.svg)](https://github.com/fzheng/fips-crypto/actions/workflows/ci.yml)
 [![license](https://img.shields.io/npm/l/fips-crypto.svg)](https://github.com/fzheng/fips-crypto/blob/v2.2.0/LICENSE)
 
+[![Try it live – PQC Messenger](https://img.shields.io/badge/Try%20it%20live-PQC%20Messenger-1d4ed8?style=for-the-badge)](https://fzheng.github.io/fips-crypto-demo/#messenger)
+[![Try it live – Bitcoin Lab](https://img.shields.io/badge/Try%20it%20live-Bitcoin%20Lab-b45309?style=for-the-badge)](https://fzheng.github.io/fips-crypto-demo/#bitcoin)
+
+Send an encrypted message between two tabs in the same browser profile, or sign a sample message and flip a bit in a Bitcoin Merkle proof. Both demos run in your browser. Use sample data only.
+
 [Quick start](#quick-start) · [Government Security Assurance Center](https://github.com/fzheng/fips-crypto/blob/v2.2.0/docs/GOVERNMENT.md) · [Bitcoin research](#bitcoin-post-quantum-research) · [Benchmarks](#startup-and-performance) · [API reference](https://github.com/fzheng/fips-crypto/blob/v2.2.0/docs/API.md)
 
 - **One JavaScript and TypeScript client** for ML-KEM, ML-DSA and SLH-DSA. Choose a provider and keep private key handles scoped to that client.
@@ -136,7 +141,7 @@ The full package includes `fips-crypto/bitcoin` for **offline experiments**. Tes
 node ./node_modules/fips-crypto/examples/bitcoin-proposals.mjs
 ```
 
-The [demo](https://github.com/fzheng/fips-crypto/blob/v2.2.0/examples/bitcoin-proposals.mjs) rejects a mismatched signing context and an altered proof. [Read the pinned drafts, API and limitations](https://github.com/fzheng/fips-crypto/blob/v2.2.0/docs/BITCOIN.md).
+Try [Bitcoin Lab in your browser](https://fzheng.github.io/fips-crypto-demo/#bitcoin) or run the [Node.js example](https://github.com/fzheng/fips-crypto/blob/v2.2.0/examples/bitcoin-proposals.mjs) to see why a mismatched signing context and an altered proof fail verification. [Read the pinned drafts, API and limitations](https://github.com/fzheng/fips-crypto/blob/v2.2.0/docs/BITCOIN.md).
 
 > **Use disposable keys only. Never use wallet keys or send bitcoin to these outputs.** These helpers cannot sign transactions or migrate a wallet.
 
