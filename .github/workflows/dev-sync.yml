@@ -1,0 +1,72 @@
+name: Check for a dev sync
+run-name: Check main results · ${{ github.workflow }} · ${{ github.ref_name }}
+
+on:
+  workflow_call:
+    outputs:
+      reuse:
+        description: The calling workflow already passed on main for this commit
+        value: ${{ jobs.lookup.outputs.reuse }}
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  lookup:
+    name: Check matching main run
+    runs-on: ubuntu-latest
+    outputs:
+      reuse: ${{ steps.check.outputs.reuse }}
+    steps:
+      # No checkout. Read the push event and the calling workflow's own run history.
+      - id: check
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CALLER_REF: ${{ github.workflow_ref }}
+        run: |
+          import json
+          import os
+          import subprocess
+          from pathlib import Path
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          sha = os.environ["GITHUB_SHA"]
+          workflow = Path(os.environ["CALLER_REF"].split("@")[0]).name
+
+          def api(path):
+              return json.loads(subprocess.check_output(
+                  ["gh", "api", f"repos/{repo}/{path}"], timeout=15))
+
+          def matching_run():
+              push = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())
+              if (workflow not in ("ci.yml", "security.yml") or
+                      push["ref"] != "refs/heads/dev" or push["after"] != sha or
+                      push["forced"] is not False or push["created"] is not False or
+                      push["deleted"] is not False):
+                  return None
+              if api("git/ref/heads/main")["object"]["sha"] != sha:
+                  return None
+              # Filtering by success would hide pending or failed runs.
+              data = api(f"actions/workflows/{workflow}/runs?branch=main&event=push&head_sha={sha}&per_page=1")
+              if data["total_count"] != 1:
+                  return None
+              run = data["workflow_runs"][0]
+              if (run["path"] == f".github/workflows/{workflow}" and run["head_branch"] == "main" and
+                      run["event"] == "push" and run["head_sha"] == sha and
+                      run["status"] == "completed" and run["conclusion"] == "success"):
+                  return run["html_url"]
+
+          try:
+              url = matching_run()
+          except (OSError, subprocess.SubprocessError, ValueError, KeyError, IndexError, TypeError):
+              print("::warning::Could not confirm a successful main run. Running all checks.")
+              url = None
+
+          message = (f"Reusing [the successful main run]({url}) for `{sha}`."
+                     if url else "Running all checks on dev.")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              print(message, file=summary)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print("reuse=" + ("true" if url else "false"), file=output)

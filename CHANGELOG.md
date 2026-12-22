@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Give GitHub Actions runs descriptive titles. When `dev` catches up to `main`, CI and security checks can each reuse their successful `main` run for the same commit. New commits and pull requests keep all checks.
+
 ## [2.2.1] - 2026-12-21
 
 ### Added

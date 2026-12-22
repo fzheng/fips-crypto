@@ -1,4 +1,8 @@
 name: CI
+run-name: >-
+  CI · ${{ github.event_name == 'pull_request' &&
+  format('PR #{0} → {1}', github.event.number, github.base_ref) ||
+  format('{0} · {1}', github.ref_name, github.sha) }}
 
 on:
   push:
@@ -10,8 +14,18 @@ permissions:
   contents: read
 
 jobs:
+  sync:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev' && github.run_attempt == '1'
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/dev-sync.yml
+
   rust-tests:
     name: Rust Tests (${{ matrix.os }})
+    needs: sync
+    # A skipped or unsuccessful lookup must still allow the entire matrix to run.
+    if: ${{ !cancelled() && (needs.sync.result != 'success' || needs.sync.outputs.reuse != 'true') }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -48,6 +62,8 @@ jobs:
 
   js-tests:
     name: JS Tests (node ${{ matrix.node-version }}, ${{ matrix.os }})
+    needs: sync
+    if: ${{ !cancelled() && (needs.sync.result != 'success' || needs.sync.outputs.reuse != 'true') }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false

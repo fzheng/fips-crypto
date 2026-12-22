@@ -38,7 +38,7 @@ Both distributions use TypeScript 7 for ESM, CommonJS and declaration output. Th
 | `npm run test:coverage` | Run tests with coverage |
 | `npm run build:standards -- ./tmp` | Compile and pack a separate standards-only release |
 | `npm run test:standards -- ./tmp/fips-crypto-standards-2.2.1.tgz` | Check its WASM exports, API isolation, types, providers and interoperability |
-| `npm run test:security` | Test the inventory generators, package policy, scanner failures and evidence verification after building |
+| `npm run test:security` | Test the workflow checks, inventory generators, package policy, scanner failures and evidence verification after building |
 | `npm run security:evidence -- --rebuild` | Produce both tested archives and a local evidence ZIP from a clean checkout |
 | `npm run security:verify -- ZIP FULL_TGZ STANDARDS_TGZ` | Check the bundle against the two archives. Add `--release` for tagged release evidence |
 | `npm run test:pack` | Smoke-test the packed npm artifact |
@@ -51,6 +51,14 @@ Both distributions use TypeScript 7 for ESM, CommonJS and declaration output. Th
 | `npm run lint` | Run ESLint |
 | `npm run verify:integrity` | Verify local built artifact checksums |
 | `cargo test` | Run Rust tests |
+
+## GitHub Actions and branch syncs
+
+CI and Security checks run on pushes and pull requests to `dev` and `main`. Push titles show the branch and commit. Pull request titles show the PR number and target branch. Scheduled scans, manual checks and tag releases have separate titles.
+
+When you fast-forward `dev` to `main`, two short runs still appear in Actions. Each workflow checks its own successful `main` push for that exact commit and links to it in the run summary. CI can then skip the Rust and JavaScript matrices, including the Codecov upload. Security checks can independently skip CodeQL.
+
+New commits, pull requests, force pushes and branch creation run the full applicable checks. A missing, ambiguous, pending or unsuccessful result, or a GitHub API error, also runs the affected checks. Select **Re-run all jobs** to force a fresh run after a sync. Scheduled and manual security scans always run as usual.
 
 ## Interoperability and compatibility
 

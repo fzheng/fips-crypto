@@ -1,5 +1,5 @@
 name: Verify npm package and README
-run-name: Verify fips-crypto on npm for ${{ inputs.tag }}
+run-name: Verify npm package and README · ${{ inputs.tag }} · ${{ github.ref_name }}
 
 on:
   workflow_dispatch:
