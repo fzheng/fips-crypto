@@ -1,4 +1,10 @@
 name: Security checks
+run-name: >-
+  Security checks · ${{ github.event_name == 'pull_request' &&
+  format('PR #{0} → {1}', github.event.number, github.base_ref) ||
+  github.event_name == 'schedule' && format('Scheduled · {0}', github.ref_name) ||
+  github.event_name == 'workflow_dispatch' && format('Manual · {0}', github.ref_name) ||
+  format('{0} · {1}', github.ref_name, github.sha) }}
 
 on:
   push:
@@ -13,6 +19,13 @@ permissions:
   contents: read
 
 jobs:
+  sync:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev' && github.run_attempt == '1'
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/dev-sync.yml
+
   review:
     name: Review dependency changes
     if: github.event_name == 'pull_request'
@@ -27,6 +40,9 @@ jobs:
 
   analysis:
     name: CodeQL (${{ matrix.language }})
+    needs: sync
+    # PRs, scheduled scans and manual runs skip the lookup and always run CodeQL.
+    if: ${{ !cancelled() && (needs.sync.result != 'success' || needs.sync.outputs.reuse != 'true') }}
     permissions:
       contents: read
       security-events: write
