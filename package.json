@@ -171,7 +171,7 @@
   "homepage": "https://github.com/fzheng/fips-crypto#readme",
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@noble/post-quantum": "0.8.0",
+    "@noble/post-quantum": "0.8.1",
     "@types/node": "^26.6.12",
     "@typescript-eslint/eslint-plugin": "^8.57.1",
     "@typescript-eslint/parser": "^8.57.1",
