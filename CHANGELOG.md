@@ -7,8 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.2] - 2027-01-02
+
+### Security
+
+- Update the development lockfile to `minimatch` 11.0.31 and `@isaacs/nonrecursive-glob-match` 1.1.14 to address [excessive CPU use](https://github.com/advisories/GHSA-p9q2-3w37-w9wr) and [memory retention](https://github.com/advisories/GHSA-69rp-mmxg-f33g) during glob matching. Neither package ships in the library. The cryptographic implementations, public APIs and key formats are unchanged.
+
 ### Changed
 
+- Build with TypeScript 7.1.2 while retaining TypeScript 5.9.3 for ESLint and editor compatibility. Update the paired ESLint tools, Vite, webpack, the Noble benchmark dependency and the pinned Codecov action.
 - Give GitHub Actions runs descriptive titles. When `dev` catches up to `main`, CI and security checks can each reuse their successful `main` run for the same commit. New commits and pull requests keep all checks.
 
 ## [2.2.1] - 2026-12-21
@@ -339,7 +346,8 @@ The cryptographic algorithms and API signatures are unchanged from 2.0.0.
 - TypeScript/JavaScript wrappers with ESM and CJS support
 - SLH-DSA parameter set definitions (stubs)
 
-[Unreleased]: https://github.com/fzheng/fips-crypto/compare/v2.2.1...HEAD
+[Unreleased]: https://github.com/fzheng/fips-crypto/compare/v2.2.2...HEAD
+[2.2.2]: https://github.com/fzheng/fips-crypto/compare/v2.2.1...v2.2.2
 [2.2.1]: https://github.com/fzheng/fips-crypto/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/fzheng/fips-crypto/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/fzheng/fips-crypto/compare/v2.0.2...v2.1.0

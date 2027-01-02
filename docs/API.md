@@ -21,7 +21,7 @@ Start with the [provider client](PROVIDERS.md) for an algorithm allowlist, priva
 
 | Runtime | Test scope |
 | --- | --- |
-| Node.js 22, 24, 26 | [CI matrix](https://github.com/fzheng/fips-crypto/blob/v2.2.1/.github/workflows/ci.yml) for Linux, macOS and Windows. Supports ESM and [CommonJS](../examples/commonjs-usage.cjs). Native OpenSSL examples require 26+. |
+| Node.js 22, 24, 26 | [CI matrix](https://github.com/fzheng/fips-crypto/blob/v2.2.2/.github/workflows/ci.yml) for Linux, macOS and Windows. Supports ESM and [CommonJS](../examples/commonjs-usage.cjs). Native OpenSSL examples require 26+. |
 | Node.js 20 | Minimum compatible major, with a Linux CI check. Use a [maintained Node.js release](https://nodejs.org/en/about/previous-releases) for deployment. |
 | Chromium, Firefox, WebKit | [Production builds with webpack 5, Vite 8 and esbuild](../CONTRIBUTING.md#browser-and-release-checks). Requires Web Crypto in a secure context. |
 | Bun and Deno | No runtime test coverage. |
@@ -174,7 +174,7 @@ Save this as `manifest.mjs` and run `node manifest.mjs`. The context ties the si
 import { ml_dsa65 } from 'fips-crypto/auto';
 
 const utf8 = new TextEncoder();
-const manifest = utf8.encode('{"release":"2.2.1"}');
+const manifest = utf8.encode('{"release":"2.2.2"}');
 const context = utf8.encode('example.org/release-manifest/v1');
 const { publicKey, secretKey } = await ml_dsa65.keygen();
 

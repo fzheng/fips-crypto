@@ -5,7 +5,14 @@ updates:
     schedule:
       interval: weekly
     target-branch: dev
+    # ESLint and editor tests use the TypeScript 5 API. Upgrade the build
+    # compiler through the typescript7 alias in package.json.
+    ignore:
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
     groups:
+      typescript-eslint:
+        patterns: ["@typescript-eslint/*"]
       vitest:
         patterns: ["vitest", "@vitest/*"]
   - package-ecosystem: cargo
